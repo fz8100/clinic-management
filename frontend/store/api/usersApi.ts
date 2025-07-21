@@ -29,7 +29,9 @@ interface ApprovalRequest {
 export const usersApi = createApi({
   reducerPath: "usersApi",
   baseQuery: fetchBaseQuery({
-    baseUrl: `${process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4341/api"}/users`,
+    baseUrl: `${
+      process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4379/api"
+    }/users`,
     prepareHeaders: (headers, { getState }) => {
       const token = (getState() as RootState).auth.accessToken;
       if (token) {

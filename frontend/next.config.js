@@ -32,7 +32,9 @@ const nextConfig = {
           {
             key: "Content-Security-Policy",
             value:
-              "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' http://localhost:4341 https://api.clinic-management.com;",
+              process.env.NODE_ENV === "development"
+                ? "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' http://localhost:* ws://localhost:*; frame-src 'none'; object-src 'none';"
+                : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://api.clinic-management.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self';",
           },
         ],
       },
@@ -41,7 +43,7 @@ const nextConfig = {
 
   // Environment variables
   env: {
-    API_BASE_URL: process.env.API_BASE_URL || "http://localhost:4341/api",
+    API_BASE_URL: process.env.API_BASE_URL || "http://localhost:4379/api",
     NEXT_PUBLIC_APP_NAME: "Clinic Management System",
     NEXT_PUBLIC_APP_VERSION: "1.0.0",
   },
@@ -55,10 +57,8 @@ const nextConfig = {
     formats: ["image/webp", "image/avif"],
   },
 
-  // Experimental features
-  experimental: {
-    appDir: true,
-  },
+  // Experimental features (appDir is now stable in Next.js 14)
+  experimental: {},
 };
 
 module.exports = nextConfig;

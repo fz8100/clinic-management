@@ -70,7 +70,13 @@ const navigationItems: NavigationItem[] = [
     name: 'Patients',
     href: '/dashboard/clinic-admin/patients',
     icon: Users,
-    roles: ['super_admin', 'clinic_admin', 'staff']
+    roles: ['super_admin', 'clinic_admin']
+  },
+  {
+    name: 'My Patients',
+    href: '/dashboard/staff/patients',
+    icon: Users,
+    roles: ['staff']
   },
   {
     name: 'Inventory',

@@ -46,7 +46,7 @@ export const appointmentsApi = createApi({
   reducerPath: "appointmentsApi",
   baseQuery: fetchBaseQuery({
     baseUrl: `${
-      process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4341/api"
+      process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4379/api"
     }/appointments`,
     prepareHeaders: (headers, { getState }) => {
       const token = (getState() as RootState).auth.accessToken;

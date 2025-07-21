@@ -1,10 +1,9 @@
 const crypto = require('crypto');
 
 // Encryption configuration for HIPAA compliance
-const algorithm = 'aes-256-gcm';
+const algorithm = 'aes-256-cbc';
 const keyLength = 32; // 256 bits
 const ivLength = 16; // 128 bits
-const tagLength = 16; // 128 bits
 
 // Generate or use environment encryption key
 const getEncryptionKey = () => {
@@ -20,18 +19,15 @@ const encryptPHI = (plaintext) => {
   try {
     const key = getEncryptionKey();
     const iv = crypto.randomBytes(ivLength);
-    const cipher = crypto.createCipherGCM(algorithm, key, iv);
+    const cipher = crypto.createCipheriv(algorithm, key, iv);
     
     let encrypted = cipher.update(plaintext, 'utf8', 'hex');
     encrypted += cipher.final('hex');
     
-    const tag = cipher.getAuthTag();
-    
-    // Return base64 encoded string with IV and tag
+    // Return base64 encoded string with IV
     const result = {
       encrypted,
-      iv: iv.toString('hex'),
-      tag: tag.toString('hex')
+      iv: iv.toString('hex')
     };
     
     return Buffer.from(JSON.stringify(result)).toString('base64');
@@ -48,11 +44,9 @@ const decryptPHI = (encryptedData) => {
     const data = JSON.parse(Buffer.from(encryptedData, 'base64').toString('utf8'));
     
     const iv = Buffer.from(data.iv, 'hex');
-    const tag = Buffer.from(data.tag, 'hex');
     const encrypted = data.encrypted;
     
-    const decipher = crypto.createDecipherGCM(algorithm, key, iv);
-    decipher.setAuthTag(tag);
+    const decipher = crypto.createDecipheriv(algorithm, key, iv);
     
     let decrypted = decipher.update(encrypted, 'hex', 'utf8');
     decrypted += decipher.final('utf8');

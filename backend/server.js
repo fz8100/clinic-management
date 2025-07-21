@@ -24,15 +24,22 @@ const app = express();
 // Security middleware
 app.use(
   helmet({
-    contentSecurityPolicy: process.env.NODE_ENV === "production" ? {
-      directives: {
-        defaultSrc: ["'self'"],
-        styleSrc: ["'self'", "'unsafe-inline'"],
-        scriptSrc: ["'self'"],
-        imgSrc: ["'self'", "data:", "https:"],
-        connectSrc: ["'self'", "http://localhost:3000", "http://localhost:4341"],
-      },
-    } : false, // Disable CSP in development
+    contentSecurityPolicy:
+      process.env.NODE_ENV === "production"
+        ? {
+            directives: {
+              defaultSrc: ["'self'"],
+              styleSrc: ["'self'", "'unsafe-inline'"],
+              scriptSrc: ["'self'"],
+              imgSrc: ["'self'", "data:", "https:"],
+              connectSrc: [
+                "'self'",
+                "http://localhost:3000",
+                "http://localhost:4379",
+              ],
+            },
+          }
+        : false, // Disable CSP in development
   })
 );
 
@@ -52,7 +59,7 @@ app.use(
     origin:
       process.env.NODE_ENV === "production"
         ? ["https://your-clinic-domain.com"]
-        : ["http://localhost:3000"],
+        : ["http://localhost:3000", "https://localhost:3000"],
     credentials: true,
     optionsSuccessStatus: 200,
   })
@@ -94,7 +101,7 @@ app.use("*", (req, res) => {
   res.status(404).json({ error: "Route not found" });
 });
 
-const PORT = process.env.PORT || 4341;
+const PORT = process.env.PORT || 4379;
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);

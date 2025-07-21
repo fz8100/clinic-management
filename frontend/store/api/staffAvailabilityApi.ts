@@ -53,7 +53,7 @@ export const staffAvailabilityApi = createApi({
   reducerPath: "staffAvailabilityApi",
   baseQuery: fetchBaseQuery({
     baseUrl: `${
-      process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4341/api"
+      process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4379/api"
     }/staff-availability`,
     prepareHeaders: (headers, { getState }) => {
       const token = (getState() as RootState).auth.accessToken;
@@ -99,10 +99,7 @@ export const staffAvailabilityApi = createApi({
       providesTags: ["AvailableSlots"],
     }),
 
-    deleteStaffAvailability: builder.mutation<
-      { message: string },
-      string
-    >({
+    deleteStaffAvailability: builder.mutation<{ message: string }, string>({
       query: (availabilityId) => ({
         url: `/${availabilityId}`,
         method: "DELETE",

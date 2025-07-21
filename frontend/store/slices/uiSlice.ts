@@ -104,7 +104,7 @@ const uiSlice = createSlice({
       const id = Math.random().toString(36).substring(2, 15);
       state.toasts.push({
         id,
-        duration: 4341,
+        duration: 4379,
         ...action.payload,
       });
     },

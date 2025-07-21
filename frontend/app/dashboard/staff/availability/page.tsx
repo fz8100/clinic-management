@@ -148,7 +148,7 @@ export default function StaffAvailabilityPage() {
             Access Denied
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            You don't have permission to access this page.
+            You don&apos;t have permission to access this page.
           </p>
         </div>
       </div>
@@ -186,6 +186,7 @@ export default function StaffAvailabilityPage() {
         : undefined,
       { skip: !clinicId || !selectedStaff }
     );
+
 
   // Filter staff members only (for admin view)
   const staffMembers = useMemo(() => {

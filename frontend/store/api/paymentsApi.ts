@@ -17,7 +17,7 @@ export const paymentsApi = createApi({
   reducerPath: "paymentsApi",
   baseQuery: fetchBaseQuery({
     baseUrl: `${
-      process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4341/api"
+      process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4379/api"
     }/payments`,
     prepareHeaders: (headers, { getState }) => {
       const token = (getState() as RootState).auth.accessToken;

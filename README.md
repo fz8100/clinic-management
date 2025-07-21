@@ -145,7 +145,7 @@ npm run dev
 
 ```env
 NODE_ENV=development
-PORT=4341
+PORT=4379
 JWT_SECRET=your_secure_jwt_secret_key_here
 JWT_EXPIRES_IN=1h
 
@@ -164,7 +164,7 @@ RATE_LIMIT_MAX_REQUESTS=100
 
 ```javascript
 env: {
-  API_BASE_URL: 'http://localhost:4341/api',
+  API_BASE_URL: 'http://localhost:4379/api',
   NEXT_PUBLIC_APP_NAME: 'Clinic Management System',
 }
 ```

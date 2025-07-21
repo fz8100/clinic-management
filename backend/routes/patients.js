@@ -1,27 +1,433 @@
 const express = require('express');
+const { body, validationResult } = require('express-validator');
 const { docClient } = require('../config/database');
 const { authenticate, authorize, authorizePatientAccess } = require('../middleware/auth');
+const { encryptPHI } = require('../utils/encryption');
+const { generatePassword, generateUsername } = require('../utils/passwordGenerator');
+const bcrypt = require('bcryptjs');
+const { v4: uuidv4 } = require('uuid');
+
 const router = express.Router();
 
-// Get patients (with proper authorization)
+// Get patients with search (with proper authorization)
 router.get('/', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res) => {
   try {
-    const { clinicId } = req.query;
+    const { clinicId, search, limit = 50 } = req.query;
     const user = req.user;
+    
+    // Determine which clinic to query
+    const targetClinicId = user.role === 'super_admin' ? (clinicId || user.clinicId) : user.clinicId;
     
     const params = {
       TableName: 'clinic_patients',
       IndexName: 'clinic-patients-index',
       KeyConditionExpression: 'clinicId = :clinicId',
       ExpressionAttributeValues: {
-        ':clinicId': user.role === 'super_admin' ? clinicId || user.clinicId : user.clinicId
-      }
+        ':clinicId': targetClinicId
+      },
+      Limit: parseInt(limit)
     };
 
     const result = await docClient.query(params).promise();
-    res.json({ patients: result.Items });
+    let patients = result.Items;
+    
+    // Apply search filter if provided
+    if (search && search.trim()) {
+      const searchTerm = search.toLowerCase().trim();
+      patients = patients.filter(patient => 
+        patient.firstName.toLowerCase().includes(searchTerm) ||
+        patient.lastName.toLowerCase().includes(searchTerm) ||
+        patient.email?.toLowerCase().includes(searchTerm) ||
+        patient.patientId.toLowerCase().includes(searchTerm) ||
+        `${patient.firstName} ${patient.lastName}`.toLowerCase().includes(searchTerm)
+      );
+    }
+    
+    res.json({ 
+      patients,
+      count: patients.length 
+    });
   } catch (error) {
+    console.error('Get patients error:', error);
     res.status(500).json({ error: 'Failed to retrieve patients' });
+  }
+});
+
+// Get single patient
+router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res) => {
+  try {
+    const { patientId } = req.params;
+    const user = req.user;
+
+    const params = {
+      TableName: 'clinic_patients',
+      Key: { patientId }
+    };
+
+    const result = await docClient.get(params).promise();
+    
+    if (!result.Item) {
+      return res.status(404).json({ error: 'Patient not found' });
+    }
+
+    const patient = result.Item;
+
+    // Check clinic access for non-super admins
+    if (user.role !== 'super_admin' && user.clinicId !== patient.clinicId) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    res.json({ patient });
+
+  } catch (error) {
+    console.error('Get patient error:', error);
+    res.status(500).json({ error: 'Failed to retrieve patient' });
+  }
+});
+
+// Create new patient
+router.post('/', [
+  authenticate,
+  authorize('super_admin', 'clinic_admin', 'staff'),
+  body('firstName').notEmpty().trim().isLength({ min: 1, max: 50 }),
+  body('lastName').notEmpty().trim().isLength({ min: 1, max: 50 }),
+  body('email').optional().isEmail().normalizeEmail(),
+  body('phoneNumber').optional().isMobilePhone(),
+  body('dateOfBirth').optional().isISO8601(),
+  body('gender').optional().isIn(['male', 'female', 'other']),
+  body('address').optional().trim().isLength({ max: 200 }),
+  body('emergencyContact').optional().trim().isLength({ max: 100 }),
+  body('emergencyPhone').optional().isMobilePhone(),
+  body('medicalHistory').optional().trim(),
+  body('allergies').optional().trim(),
+  body('generateCredentials').optional().isBoolean()
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
+    const { 
+      firstName, 
+      lastName, 
+      email, 
+      phoneNumber,
+      dateOfBirth,
+      gender,
+      address,
+      emergencyContact,
+      emergencyPhone,
+      medicalHistory,
+      allergies,
+      generateCredentials = false 
+    } = req.body;
+    const user = req.user;
+
+    // Check if email already exists (if provided)
+    if (email) {
+      const existingPatientParams = {
+        TableName: 'clinic_patients',
+        IndexName: 'patient-email-index',
+        KeyConditionExpression: 'email = :email',
+        ExpressionAttributeValues: { ':email': email }
+      };
+
+      const existingPatientResult = await docClient.query(existingPatientParams).promise();
+      if (existingPatientResult.Items.length > 0) {
+        return res.status(400).json({ error: 'Email already exists' });
+      }
+    }
+
+    const patientId = uuidv4();
+    const now = new Date().toISOString();
+    
+    // Generate credentials if requested and email is provided
+    let generatedUsername, generatedPassword, hashedPassword, userAccount;
+    if (generateCredentials && email) {
+      generatedUsername = generateUsername(firstName, lastName);
+      generatedPassword = generatePassword();
+      hashedPassword = await bcrypt.hash(generatedPassword, 12);
+
+      // Create user account for patient
+      const userId = uuidv4();
+      userAccount = {
+        userId,
+        firstName,
+        lastName,
+        email,
+        role: 'patient',
+        status: 'active',
+        clinicId: user.clinicId,
+        password: hashedPassword,
+        createdAt: now,
+        updatedAt: now,
+        createdBy: user.userId
+      };
+    }
+
+    // Prepare encrypted sensitive data
+    const sensitiveData = {
+      phoneNumber: phoneNumber || '',
+      dateOfBirth: dateOfBirth || '',
+      address: address || '',
+      emergencyContact: emergencyContact || '',
+      emergencyPhone: emergencyPhone || '',
+      medicalHistory: medicalHistory || '',
+      allergies: allergies || ''
+    };
+
+    const patient = {
+      patientId,
+      firstName,
+      lastName,
+      email: email || '',
+      gender: gender || '',
+      clinicId: user.clinicId,
+      encryptedData: encryptPHI(JSON.stringify(sensitiveData)),
+      status: 'active',
+      createdAt: now,
+      updatedAt: now,
+      createdBy: user.userId
+    };
+
+    if (userAccount) {
+      patient.userId = userAccount.userId;
+    }
+
+    // Save patient
+    const patientParams = {
+      TableName: 'clinic_patients',
+      Item: patient
+    };
+
+    await docClient.put(patientParams).promise();
+
+    // Save user account if credentials were generated
+    if (userAccount) {
+      const userParams = {
+        TableName: 'clinic_users',
+        Item: userAccount
+      };
+      await docClient.put(userParams).promise();
+    }
+
+    // Prepare response (exclude sensitive data)
+    const { encryptedData, ...safePatient } = patient;
+    const response = {
+      message: 'Patient created successfully',
+      patient: safePatient
+    };
+
+    if (generateCredentials && email) {
+      response.credentials = {
+        username: generatedUsername,
+        password: generatedPassword
+      };
+    }
+
+    res.status(201).json(response);
+
+  } catch (error) {
+    console.error('Create patient error:', error);
+    res.status(500).json({ error: 'Failed to create patient' });
+  }
+});
+
+// Update patient
+router.put('/:patientId', [
+  authenticate,
+  authorize('super_admin', 'clinic_admin', 'staff'),
+  body('firstName').optional().trim().isLength({ min: 1, max: 50 }),
+  body('lastName').optional().trim().isLength({ min: 1, max: 50 }),
+  body('email').optional().isEmail().normalizeEmail(),
+  body('phoneNumber').optional().isMobilePhone(),
+  body('dateOfBirth').optional().isISO8601(),
+  body('gender').optional().isIn(['male', 'female', 'other']),
+  body('address').optional().trim().isLength({ max: 200 }),
+  body('emergencyContact').optional().trim().isLength({ max: 100 }),
+  body('emergencyPhone').optional().isMobilePhone(),
+  body('medicalHistory').optional().trim(),
+  body('allergies').optional().trim(),
+  body('status').optional().isIn(['active', 'inactive'])
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
+    const { patientId } = req.params;
+    const updateData = req.body;
+    const user = req.user;
+
+    // Get existing patient
+    const params = {
+      TableName: 'clinic_patients',
+      Key: { patientId }
+    };
+
+    const result = await docClient.get(params).promise();
+    if (!result.Item) {
+      return res.status(404).json({ error: 'Patient not found' });
+    }
+
+    const existingPatient = result.Item;
+
+    // Check clinic access for non-super admins
+    if (user.role !== 'super_admin' && user.clinicId !== existingPatient.clinicId) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    // Check email uniqueness if email is being updated
+    if (updateData.email && updateData.email !== existingPatient.email) {
+      const existingEmailParams = {
+        TableName: 'clinic_patients',
+        IndexName: 'patient-email-index',
+        KeyConditionExpression: 'email = :email',
+        ExpressionAttributeValues: { ':email': updateData.email }
+      };
+
+      const existingEmailResult = await docClient.query(existingEmailParams).promise();
+      if (existingEmailResult.Items.length > 0) {
+        return res.status(400).json({ error: 'Email already exists' });
+      }
+    }
+
+    // Prepare update expression
+    let updateExpression = 'SET updatedAt = :now';
+    let expressionAttributeValues = {
+      ':now': new Date().toISOString()
+    };
+    let expressionAttributeNames = {};
+
+    // Basic fields
+    const basicFields = ['firstName', 'lastName', 'email', 'gender', 'status'];
+    basicFields.forEach(field => {
+      if (updateData[field] !== undefined) {
+        updateExpression += `, #${field} = :${field}`;
+        expressionAttributeNames[`#${field}`] = field;
+        expressionAttributeValues[`:${field}`] = updateData[field];
+      }
+    });
+
+    // Handle encrypted sensitive data
+    const sensitiveFields = [
+      'phoneNumber', 'dateOfBirth', 'address', 'emergencyContact', 
+      'emergencyPhone', 'medicalHistory', 'allergies'
+    ];
+    const hasSensitiveUpdates = sensitiveFields.some(field => updateData[field] !== undefined);
+    
+    if (hasSensitiveUpdates) {
+      const currentSensitiveData = existingPatient.encryptedData ? 
+        JSON.parse(require('../utils/encryption').decryptPHI(existingPatient.encryptedData)) : {};
+      
+      const newSensitiveData = { ...currentSensitiveData };
+      sensitiveFields.forEach(field => {
+        if (updateData[field] !== undefined) {
+          newSensitiveData[field] = updateData[field];
+        }
+      });
+
+      updateExpression += ', encryptedData = :encryptedData';
+      expressionAttributeValues[':encryptedData'] = encryptPHI(JSON.stringify(newSensitiveData));
+    }
+
+    // Perform update
+    const updateParams = {
+      TableName: 'clinic_patients',
+      Key: { patientId },
+      UpdateExpression: updateExpression,
+      ExpressionAttributeValues: expressionAttributeValues,
+      ExpressionAttributeNames: Object.keys(expressionAttributeNames).length > 0 ? 
+        expressionAttributeNames : undefined,
+      ReturnValues: 'ALL_NEW'
+    };
+
+    const updateResult = await docClient.update(updateParams).promise();
+    
+    // Remove sensitive data from response
+    const { encryptedData, ...safePatient } = updateResult.Attributes;
+
+    res.json({
+      message: 'Patient updated successfully',
+      patient: safePatient
+    });
+
+  } catch (error) {
+    console.error('Update patient error:', error);
+    res.status(500).json({ error: 'Failed to update patient' });
+  }
+});
+
+// Delete patient (soft delete)
+router.delete('/:patientId', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res) => {
+  try {
+    const { patientId } = req.params;
+    const user = req.user;
+
+    // Get patient
+    const params = {
+      TableName: 'clinic_patients',
+      Key: { patientId }
+    };
+
+    const result = await docClient.get(params).promise();
+    if (!result.Item) {
+      return res.status(404).json({ error: 'Patient not found' });
+    }
+
+    const patient = result.Item;
+
+    // Check clinic access for non-super admins
+    if (user.role !== 'super_admin' && user.clinicId !== patient.clinicId) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    // Soft delete - deactivate patient
+    const updateParams = {
+      TableName: 'clinic_patients',
+      Key: { patientId },
+      UpdateExpression: 'SET #status = :status, updatedAt = :now, deactivatedBy = :deactivatedBy, deactivatedAt = :deactivatedAt',
+      ExpressionAttributeNames: {
+        '#status': 'status'
+      },
+      ExpressionAttributeValues: {
+        ':status': 'inactive',
+        ':now': new Date().toISOString(),
+        ':deactivatedBy': user.userId,
+        ':deactivatedAt': new Date().toISOString()
+      }
+    };
+
+    await docClient.update(updateParams).promise();
+
+    // Also deactivate associated user account if exists
+    if (patient.userId) {
+      const userUpdateParams = {
+        TableName: 'clinic_users',
+        Key: { userId: patient.userId },
+        UpdateExpression: 'SET #status = :status, updatedAt = :now, deactivatedBy = :deactivatedBy, deactivatedAt = :deactivatedAt, refreshToken = :null',
+        ExpressionAttributeNames: {
+          '#status': 'status'
+        },
+        ExpressionAttributeValues: {
+          ':status': 'inactive',
+          ':now': new Date().toISOString(),
+          ':deactivatedBy': user.userId,
+          ':deactivatedAt': new Date().toISOString(),
+          ':null': null
+        }
+      };
+
+      await docClient.update(userUpdateParams).promise();
+    }
+
+    res.json({ message: 'Patient removed successfully' });
+
+  } catch (error) {
+    console.error('Delete patient error:', error);
+    res.status(500).json({ error: 'Failed to remove patient' });
   }
 });
 

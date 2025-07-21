@@ -2,10 +2,70 @@ import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import type { RootState } from "../index";
 import { User } from "../slices/authSlice";
 
+interface StaffSearchParams {
+  search?: string;
+  clinicId?: string;
+  limit?: number;
+}
+
+interface StaffCreateData {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phoneNumber?: string;
+  specialization?: string;
+  department?: string;
+  role?: string;
+  bio?: string;
+  clinicId?: string;
+  generateCredentials?: boolean;
+  username?: string;
+  password?: string;
+}
+
+interface StaffUpdateData {
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  phoneNumber?: string;
+  specialization?: string;
+  department?: string;
+  status?: "active" | "inactive" | "suspended";
+}
+
+interface StaffResponse {
+  staff: User;
+}
+
+interface StaffListResponse {
+  staff: User[];
+  count: number;
+}
+
+interface StaffCreateResponse {
+  message: string;
+  staff: User;
+  credentials?: {
+    username: string;
+    password: string;
+  };
+}
+
+interface StaffUpdateResponse {
+  message: string;
+  staff: User;
+}
+
+interface StaffDeleteResponse {
+  message: string;
+}
+
 export const staffApi = createApi({
   reducerPath: "staffApi",
   baseQuery: fetchBaseQuery({
-    baseUrl: `${process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4341/api"}/staff`,
+    baseUrl: `${
+      process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4379/api"
+    }/staff`,
     prepareHeaders: (headers, { getState }) => {
       const token = (getState() as RootState).auth.accessToken;
       if (token) {
@@ -16,11 +76,50 @@ export const staffApi = createApi({
   }),
   tagTypes: ["Staff"],
   endpoints: (builder) => ({
-    getStaff: builder.query<{ staff: User[] }, void>({
-      query: () => "/",
+    getStaff: builder.query<StaffListResponse, StaffSearchParams | void>({
+      query: (params) => ({
+        url: "/",
+        params: params || {},
+      }),
       providesTags: ["Staff"],
+    }),
+    getStaffById: builder.query<StaffResponse, string>({
+      query: (staffId) => `/${staffId}`,
+      providesTags: ["Staff"],
+    }),
+    createStaff: builder.mutation<StaffCreateResponse, StaffCreateData>({
+      query: (data) => ({
+        url: "/",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Staff"],
+    }),
+    updateStaff: builder.mutation<
+      StaffUpdateResponse,
+      { staffId: string; data: StaffUpdateData }
+    >({
+      query: ({ staffId, data }) => ({
+        url: `/${staffId}`,
+        method: "PUT",
+        body: data,
+      }),
+      invalidatesTags: ["Staff"],
+    }),
+    deleteStaff: builder.mutation<StaffDeleteResponse, string>({
+      query: (staffId) => ({
+        url: `/${staffId}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Staff"],
     }),
   }),
 });
 
-export const { useGetStaffQuery } = staffApi;
+export const {
+  useGetStaffQuery,
+  useGetStaffByIdQuery,
+  useCreateStaffMutation,
+  useUpdateStaffMutation,
+  useDeleteStaffMutation,
+} = staffApi;

@@ -50,10 +50,10 @@ import {
 const appointmentTrendsData = [
   { name: "Jan", appointments: 120, revenue: 18000 },
   { name: "Feb", appointments: 135, revenue: 22000 },
-  { name: "Mar", appointments: 149, revenue: 24341 },
+  { name: "Mar", appointments: 149, revenue: 24379 },
   { name: "Apr", appointments: 162, revenue: 28000 },
   { name: "May", appointments: 178, revenue: 32000 },
-  { name: "Jun", appointments: 185, revenue: 34341 },
+  { name: "Jun", appointments: 185, revenue: 34379 },
 ];
 
 const appointmentStatusData = [
@@ -78,9 +78,12 @@ export default function ClinicAdminDashboard() {
       skip: !clinicId,
     });
   const { data: patientsData, isLoading: isLoadingPatients } =
-    useGetPatientsQuery({ clinicId: clinicId || "" }, {
-      skip: !clinicId,
-    });
+    useGetPatientsQuery(
+      { clinicId: clinicId || "" },
+      {
+        skip: !clinicId,
+      }
+    );
 
   // Redirect if not clinic admin
   if (userRole !== "clinic_admin") {
@@ -412,9 +415,11 @@ export default function ClinicAdminDashboard() {
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
-            <Button 
+            <Button
               className="h-20 flex flex-col gap-2"
-              onClick={() => router.push('/dashboard/clinic-admin/appointments')}
+              onClick={() =>
+                router.push("/dashboard/clinic-admin/appointments")
+              }
             >
               <Calendar className="h-5 w-5" />
               <span className="text-sm">Appointments</span>

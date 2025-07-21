@@ -23,6 +23,7 @@ interface AuthState {
   sessionExpiry: number | null
   mfaRequired: boolean
   lastActivity: number
+  initializing: boolean
 }
 
 const initialState: AuthState = {
@@ -34,6 +35,7 @@ const initialState: AuthState = {
   sessionExpiry: null,
   mfaRequired: false,
   lastActivity: Date.now(),
+  initializing: true,
 }
 
 const authSlice = createSlice({
@@ -125,6 +127,7 @@ const authSlice = createSlice({
       state.sessionExpiry = null
       state.mfaRequired = false
       state.lastActivity = Date.now()
+      state.initializing = false
 
       // Clear localStorage
       if (typeof window !== 'undefined') {
@@ -159,6 +162,8 @@ const authSlice = createSlice({
           }
         }
       }
+      // Mark initialization as complete
+      state.initializing = false
     },
   },
   
@@ -248,3 +253,4 @@ export const selectSessionExpiry = (state: { auth: AuthState }) => state.auth.se
 export const selectMfaRequired = (state: { auth: AuthState }) => state.auth.mfaRequired
 export const selectUserRole = (state: { auth: AuthState }) => state.auth.user?.role
 export const selectUserClinic = (state: { auth: AuthState }) => state.auth.user?.clinicId
+export const selectAuthInitializing = (state: { auth: AuthState }) => state.auth.initializing
