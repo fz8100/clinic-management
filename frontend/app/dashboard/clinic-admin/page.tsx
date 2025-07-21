@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useRouter } from "next/navigation";
 import { useAppSelector } from "@/hooks/redux";
 import {
   selectUserRole,
@@ -63,6 +64,7 @@ const appointmentStatusData = [
 ];
 
 export default function ClinicAdminDashboard() {
+  const router = useRouter();
   const userRole = useAppSelector(selectUserRole);
   const user = useAppSelector(selectCurrentUser);
   const clinicId = useAppSelector(selectUserClinic);
@@ -410,9 +412,12 @@ export default function ClinicAdminDashboard() {
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
-            <Button className="h-20 flex flex-col gap-2">
+            <Button 
+              className="h-20 flex flex-col gap-2"
+              onClick={() => router.push('/dashboard/clinic-admin/appointments')}
+            >
               <Calendar className="h-5 w-5" />
-              <span className="text-sm">New Appointment</span>
+              <span className="text-sm">Appointments</span>
             </Button>
             <Button variant="outline" className="h-20 flex flex-col gap-2">
               <Users className="h-5 w-5" />

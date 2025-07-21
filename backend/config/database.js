@@ -211,6 +211,38 @@ const tableSchemas = {
     BillingMode: 'PAY_PER_REQUEST'
   },
 
+  StaffAvailability: {
+    TableName: 'clinic_staff_availability',
+    KeySchema: [
+      { AttributeName: 'availabilityId', KeyType: 'HASH' }
+    ],
+    AttributeDefinitions: [
+      { AttributeName: 'availabilityId', AttributeType: 'S' },
+      { AttributeName: 'staffId', AttributeType: 'S' },
+      { AttributeName: 'date', AttributeType: 'S' },
+      { AttributeName: 'clinicId', AttributeType: 'S' }
+    ],
+    GlobalSecondaryIndexes: [
+      {
+        IndexName: 'staff-availability-index',
+        KeySchema: [
+          { AttributeName: 'staffId', KeyType: 'HASH' },
+          { AttributeName: 'date', KeyType: 'RANGE' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      },
+      {
+        IndexName: 'clinic-staff-availability-index',
+        KeySchema: [
+          { AttributeName: 'clinicId', KeyType: 'HASH' },
+          { AttributeName: 'date', KeyType: 'RANGE' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      }
+    ],
+    BillingMode: 'PAY_PER_REQUEST'
+  },
+
   AuditLogs: {
     TableName: 'clinic_audit_logs',
     KeySchema: [

@@ -74,7 +74,7 @@ router.post('/', [
 // Get appointments
 router.get('/', authenticate, async (req, res) => {
   try {
-    const { clinicId, patientId, staffId, date, limit = 50 } = req.query;
+    const { clinicId, patientId, staffId, date, startDate, endDate, limit = 50 } = req.query;
     const user = req.user;
 
     let params = {
@@ -95,6 +95,10 @@ router.get('/', authenticate, async (req, res) => {
       if (date) {
         params.KeyConditionExpression += ' AND begins_with(appointmentDate, :date)';
         params.ExpressionAttributeValues[':date'] = date;
+      } else if (startDate && endDate) {
+        params.KeyConditionExpression += ' AND appointmentDate BETWEEN :startDate AND :endDate';
+        params.ExpressionAttributeValues[':startDate'] = startDate;
+        params.ExpressionAttributeValues[':endDate'] = endDate + 'T23:59:59.999Z';
       }
     } else if (patientId) {
       // Patient can only see their own appointments
@@ -105,6 +109,12 @@ router.get('/', authenticate, async (req, res) => {
       params.IndexName = 'patient-appointments-index';
       params.KeyConditionExpression = 'patientId = :patientId';
       params.ExpressionAttributeValues = { ':patientId': patientId };
+
+      if (startDate && endDate) {
+        params.KeyConditionExpression += ' AND appointmentDate BETWEEN :startDate AND :endDate';
+        params.ExpressionAttributeValues[':startDate'] = startDate;
+        params.ExpressionAttributeValues[':endDate'] = endDate + 'T23:59:59.999Z';
+      }
     } else if (staffId) {
       // Staff can see their own appointments
       if (user.role === 'staff' && user.userId !== staffId) {
@@ -114,6 +124,12 @@ router.get('/', authenticate, async (req, res) => {
       params.IndexName = 'staff-appointments-index';
       params.KeyConditionExpression = 'staffId = :staffId';
       params.ExpressionAttributeValues = { ':staffId': staffId };
+
+      if (startDate && endDate) {
+        params.KeyConditionExpression += ' AND appointmentDate BETWEEN :startDate AND :endDate';
+        params.ExpressionAttributeValues[':startDate'] = startDate;
+        params.ExpressionAttributeValues[':endDate'] = endDate + 'T23:59:59.999Z';
+      }
     } else {
       // Default: get appointments based on user role
       if (user.role === 'patient') {
@@ -129,6 +145,12 @@ router.get('/', authenticate, async (req, res) => {
         params.IndexName = 'clinic-appointments-index';
         params.KeyConditionExpression = 'clinicId = :clinicId';
         params.ExpressionAttributeValues = { ':clinicId': user.clinicId };
+      }
+
+      if (startDate && endDate) {
+        params.KeyConditionExpression += ' AND appointmentDate BETWEEN :startDate AND :endDate';
+        params.ExpressionAttributeValues[':startDate'] = startDate;
+        params.ExpressionAttributeValues[':endDate'] = endDate + 'T23:59:59.999Z';
       }
     }
 

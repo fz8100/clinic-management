@@ -2,6 +2,7 @@ import { configureStore } from '@reduxjs/toolkit'
 import { authApi } from './api/authApi'
 import { usersApi } from './api/usersApi'
 import { appointmentsApi } from './api/appointmentsApi'
+import { staffAvailabilityApi } from './api/staffAvailabilityApi'
 import { patientsApi } from './api/patientsApi'
 import { staffApi } from './api/staffApi'
 import { inventoryApi } from './api/inventoryApi'
@@ -18,6 +19,7 @@ export const store = configureStore({
     [authApi.reducerPath]: authApi.reducer,
     [usersApi.reducerPath]: usersApi.reducer,
     [appointmentsApi.reducerPath]: appointmentsApi.reducer,
+    [staffAvailabilityApi.reducerPath]: staffAvailabilityApi.reducer,
     [patientsApi.reducerPath]: patientsApi.reducer,
     [staffApi.reducerPath]: staffApi.reducer,
     [inventoryApi.reducerPath]: inventoryApi.reducer,
@@ -44,6 +46,7 @@ export const store = configureStore({
       authApi.middleware,
       usersApi.middleware,
       appointmentsApi.middleware,
+      staffAvailabilityApi.middleware,
       patientsApi.middleware,
       staffApi.middleware,
       inventoryApi.middleware,

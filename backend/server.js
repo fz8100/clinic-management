@@ -7,6 +7,7 @@ require("dotenv").config();
 const authRoutes = require("./routes/auth");
 const userRoutes = require("./routes/users");
 const appointmentRoutes = require("./routes/appointments");
+const staffAvailabilityRoutes = require("./routes/staffAvailability");
 const patientRoutes = require("./routes/patients");
 const staffRoutes = require("./routes/staff");
 const inventoryRoutes = require("./routes/inventory");
@@ -76,6 +77,7 @@ app.get("/health", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/appointments", appointmentRoutes);
+app.use("/api/staff-availability", staffAvailabilityRoutes);
 app.use("/api/patients", patientRoutes);
 app.use("/api/staff", staffRoutes);
 app.use("/api/inventory", inventoryRoutes);

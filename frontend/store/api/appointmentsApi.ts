@@ -37,6 +37,8 @@ interface GetAppointmentsParams {
   patientId?: string;
   staffId?: string;
   date?: string;
+  startDate?: string;
+  endDate?: string;
   limit?: number;
 }
 
