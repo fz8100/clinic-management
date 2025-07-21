@@ -9,6 +9,7 @@ import { inventoryApi } from './api/inventoryApi'
 import { invoicesApi } from './api/invoicesApi'
 import { paymentsApi } from './api/paymentsApi'
 import { expensesApi } from './api/expensesApi'
+import { alertsApi } from './api/alertsApi'
 import authReducer from './slices/authSlice'
 import uiReducer from './slices/uiSlice'
 import { rtkQueryErrorLogger } from './middleware/errorMiddleware'
@@ -26,6 +27,7 @@ export const store = configureStore({
     [invoicesApi.reducerPath]: invoicesApi.reducer,
     [paymentsApi.reducerPath]: paymentsApi.reducer,
     [expensesApi.reducerPath]: expensesApi.reducer,
+    [alertsApi.reducerPath]: alertsApi.reducer,
     
     // Regular slices
     auth: authReducer,
@@ -53,6 +55,7 @@ export const store = configureStore({
       invoicesApi.middleware,
       paymentsApi.middleware,
       expensesApi.middleware,
+      alertsApi.middleware,
       
       // Custom middleware
       rtkQueryErrorLogger

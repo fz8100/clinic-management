@@ -36,7 +36,7 @@ interface NavigationItem {
 const navigationItems: NavigationItem[] = [
   {
     name: 'Dashboard',
-    href: '/dashboard',
+    href: '/',
     icon: LayoutDashboard,
     roles: ['super_admin', 'clinic_admin', 'staff', 'patient']
   },
@@ -56,95 +56,95 @@ const navigationItems: NavigationItem[] = [
   // Admin features
   {
     name: 'Appointments',
-    href: '/dashboard/clinic-admin/appointments',
+    href: '/clinic-admin/appointments',
     icon: Calendar,
     roles: ['clinic_admin']
   },
   {
     name: 'Staff',
-    href: '/dashboard/clinic-admin/staff',
+    href: '/clinic-admin/staff',
     icon: UserCheck,
     roles: ['super_admin', 'clinic_admin']
   },
   {
     name: 'Patients',
-    href: '/dashboard/clinic-admin/patients',
+    href: '/clinic-admin/patients',
     icon: Users,
     roles: ['super_admin', 'clinic_admin']
   },
   {
     name: 'My Patients',
-    href: '/dashboard/staff/patients',
+    href: '/staff/patients',
     icon: Users,
     roles: ['staff']
   },
   {
     name: 'Inventory',
-    href: '/dashboard/clinic-admin/inventory',
+    href: '/clinic-admin/inventory',
     icon: Package,
     roles: ['super_admin', 'clinic_admin']
   },
   {
     name: 'Invoices',
-    href: '/dashboard/clinic-admin/invoices',
+    href: '/clinic-admin/invoices',
     icon: FileText,
     roles: ['super_admin', 'clinic_admin']
   },
   {
     name: 'Payments',
-    href: '/dashboard/clinic-admin/payments',
+    href: '/clinic-admin/payments',
     icon: CreditCard,
     roles: ['super_admin', 'clinic_admin']
   },
   {
     name: 'Expenses',
-    href: '/dashboard/clinic-admin/expenses',
+    href: '/clinic-admin/expenses',
     icon: TrendingDown,
     roles: ['super_admin', 'clinic_admin']
   },
   {
     name: 'Communications',
-    href: '/dashboard/clinic-admin/communications',
+    href: '/clinic-admin/communications',
     icon: MessageSquare,
     roles: ['super_admin', 'clinic_admin']
   },
   // Staff features
   {
     name: 'My Appointments',
-    href: '/dashboard/staff/appointments',
+    href: '/staff/appointments',
     icon: Calendar,
     roles: ['staff']
   },
   {
     name: 'My Availability',
-    href: '/dashboard/staff/availability',
+    href: '/staff/availability',
     icon: Activity,
     roles: ['staff']
   },
   // Super Admin features
   {
     name: 'All Appointments',
-    href: '/dashboard/super-admin/appointments',
+    href: '/super-admin/appointments',
     icon: Calendar,
     roles: ['super_admin']
   },
   // Patient features
   {
     name: 'My Appointments',
-    href: '/dashboard/patient/appointments',
+    href: '/patient/appointments',
     icon: Calendar,
     roles: ['patient']
   },
   // Settings and help for all
   {
     name: 'Settings',
-    href: '/dashboard/settings',
+    href: '/settings',
     icon: Settings,
     roles: ['super_admin', 'clinic_admin', 'staff', 'patient']
   },
   {
     name: 'Help',
-    href: '/dashboard/help',
+    href: '/help',
     icon: HelpCircle,
     roles: ['super_admin', 'clinic_admin', 'staff', 'patient']
   }

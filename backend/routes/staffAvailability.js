@@ -331,6 +331,193 @@ router.get('/available-slots', [
   }
 });
 
+
+// Get complete daily availability for all staff in a clinic
+router.get('/daily-overview', [
+  authenticate,
+  authorize('clinic_admin', 'super_admin'),
+  query('clinicId').isUUID(),
+  query('date').isISO8601()
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      console.error('Validation errors in daily-overview:', errors.array());
+      return res.status(400).json({ errors: errors.array() });
+    }
+
+    const { clinicId, date } = req.query;
+    const user = req.user;
+
+    console.log('Daily overview request:', { clinicId, date, userRole: user.role });
+
+    // Authorization check
+    if (user.role !== 'super_admin' && user.clinicId !== clinicId) {
+      console.error('Authorization failed:', { userRole: user.role, userClinicId: user.clinicId, requestedClinicId: clinicId });
+      return res.status(403).json({ error: 'Access denied to this clinic' });
+    }
+
+    // Get all staff in the clinic
+    console.log('Fetching staff members...');
+    const staffParams = {
+      TableName: 'clinic_users',
+      IndexName: 'clinic-users-index',
+      KeyConditionExpression: 'clinicId = :clinicId',
+      FilterExpression: '#role = :role AND #status = :status',
+      ExpressionAttributeNames: {
+        '#role': 'role',
+        '#status': 'status'
+      },
+      ExpressionAttributeValues: {
+        ':clinicId': clinicId,
+        ':role': 'staff',
+        ':status': 'active'
+      }
+    };
+
+    let staffResult;
+    try {
+      staffResult = await docClient.query(staffParams).promise();
+      console.log('Staff query successful, found:', staffResult.Items?.length || 0);
+    } catch (staffError) {
+      console.error('Error fetching staff:', staffError);
+      return res.status(500).json({ error: 'Failed to fetch staff members', details: staffError.message });
+    }
+    const staffMembers = staffResult.Items;
+
+    // Get availability for all staff for the specific date
+    console.log('Fetching availability data...');
+    const availabilityParams = {
+      TableName: 'clinic_staff_availability',
+      IndexName: 'clinic-staff-availability-index',
+      KeyConditionExpression: 'clinicId = :clinicId AND #date = :date',
+      ExpressionAttributeNames: { '#date': 'date' },
+      ExpressionAttributeValues: {
+        ':clinicId': clinicId,
+        ':date': date
+      }
+    };
+
+    let availabilityResult;
+    try {
+      availabilityResult = await docClient.query(availabilityParams).promise();
+      console.log('Availability query successful, found:', availabilityResult.Items?.length || 0);
+    } catch (availabilityError) {
+      console.error('Error fetching availability:', availabilityError);
+      return res.status(500).json({ error: 'Failed to fetch availability data', details: availabilityError.message });
+    }
+    const availabilityData = availabilityResult.Items;
+
+    // Get existing appointments for all staff for the date
+    console.log('Fetching appointments...');
+    const appointmentsParams = {
+      TableName: 'clinic_appointments',
+      IndexName: 'clinic-appointments-index',
+      KeyConditionExpression: 'clinicId = :clinicId AND begins_with(appointmentDate, :date)',
+      ExpressionAttributeValues: {
+        ':clinicId': clinicId,
+        ':date': date
+      }
+    };
+
+    let appointmentsResult;
+    try {
+      appointmentsResult = await docClient.query(appointmentsParams).promise();
+      console.log('Appointments query successful, found:', appointmentsResult.Items?.length || 0);
+    } catch (appointmentsError) {
+      console.error('Error fetching appointments:', appointmentsError);
+      return res.status(500).json({ error: 'Failed to fetch appointments', details: appointmentsError.message });
+    }
+    const appointments = appointmentsResult.Items.filter(
+      apt => apt.status !== 'cancelled' && apt.status !== 'no-show'
+    );
+
+    // Build comprehensive daily overview
+    const dailyOverview = staffMembers.map(staff => {
+      const staffAvailability = availabilityData.find(av => av.staffId === staff.userId);
+      const staffAppointments = appointments.filter(apt => apt.staffId === staff.userId);
+
+      // Create hourly breakdown (8 AM to 8 PM)
+      const hourlySchedule = [];
+      for (let hour = 8; hour < 20; hour++) {
+        const timeSlot = `${hour.toString().padStart(2, '0')}:00`;
+        const nextHour = `${(hour + 1).toString().padStart(2, '0')}:00`;
+        
+        // Check availability
+        let isAvailable = false;
+        let availabilityNotes = '';
+        
+        if (staffAvailability) {
+          const availableSlot = staffAvailability.timeSlots.find(slot => {
+            const slotStart = slot.startTime;
+            const slotEnd = slot.endTime;
+            return slotStart <= timeSlot && slotEnd > timeSlot && slot.isAvailable;
+          });
+          
+          if (availableSlot) {
+            isAvailable = true;
+          }
+          availabilityNotes = staffAvailability.notes || '';
+        }
+
+        // Check for existing appointments
+        const appointmentInSlot = staffAppointments.find(apt => {
+          const aptDate = new Date(apt.appointmentDate);
+          const aptHour = aptDate.getHours();
+          return aptHour === hour;
+        });
+
+        hourlySchedule.push({
+          hour: timeSlot,
+          isAvailable,
+          isBooked: !!appointmentInSlot,
+          appointment: appointmentInSlot ? {
+            appointmentId: appointmentInSlot.appointmentId,
+            patientId: appointmentInSlot.patientId,
+            type: appointmentInSlot.type,
+            duration: appointmentInSlot.duration,
+            status: appointmentInSlot.status,
+            startTime: new Date(appointmentInSlot.appointmentDate).toTimeString().substring(0, 5)
+          } : null
+        });
+      }
+
+      return {
+        staffId: staff.userId,
+        staffName: `${staff.firstName} ${staff.lastName}`,
+        email: staff.email,
+        specialization: staff.specialization || 'General',
+        hasAvailabilitySet: !!staffAvailability,
+        availabilityNotes: staffAvailability?.notes || '',
+        totalAppointments: staffAppointments.length,
+        hourlySchedule,
+        timeSlots: staffAvailability?.timeSlots || [],
+        lastUpdated: staffAvailability?.updatedAt || null
+      };
+    });
+
+    console.log('Returning daily overview with', dailyOverview.length, 'staff members');
+
+    res.json({
+      date,
+      clinicId,
+      staffOverview: dailyOverview,
+      totalStaff: staffMembers.length,
+      totalWithAvailability: dailyOverview.filter(s => s.hasAvailabilitySet).length,
+      totalAppointments: appointments.length
+    });
+
+  } catch (error) {
+    console.error('Get daily overview error:', error);
+    console.error('Full error stack:', error.stack);
+    res.status(500).json({ 
+      error: 'Failed to retrieve daily overview', 
+      details: error.message,
+      stack: process.env.NODE_ENV === 'development' ? error.stack : undefined
+    });
+  }
+});
+
 // Delete staff availability
 router.delete('/:availabilityId', [
   authenticate,

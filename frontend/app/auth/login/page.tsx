@@ -1,79 +1,101 @@
-'use client'
+"use client";
 
-import React, { useState, useEffect } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { useForm } from 'react-hook-form'
-import { useAppDispatch, useAppSelector } from '@/hooks/redux'
-import { useLoginMutation } from '@/store/api/authApi'
-import { setCredentials, selectIsAuthenticated } from '@/store/slices/authSlice'
-import { addToast } from '@/store/slices/uiSlice'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Stethoscope, Shield, Eye, EyeOff } from 'lucide-react'
+import React, { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { useAppDispatch, useAppSelector } from "@/hooks/redux";
+import { useLoginMutation } from "@/store/api/authApi";
+import {
+  setCredentials,
+  selectIsAuthenticated,
+  selectUserRole,
+} from "@/store/slices/authSlice";
+import { addToast } from "@/store/slices/uiSlice";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Stethoscope, Shield, Eye, EyeOff } from "lucide-react";
 
 interface LoginForm {
-  email: string
-  password: string
+  email: string;
+  password: string;
 }
 
 export default function LoginPage() {
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const dispatch = useAppDispatch()
-  const isAuthenticated = useAppSelector(selectIsAuthenticated)
-  const [showPassword, setShowPassword] = useState(false)
-  const [login, { isLoading }] = useLoginMutation()
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const dispatch = useAppDispatch();
+  const isAuthenticated = useAppSelector(selectIsAuthenticated);
+  const [showPassword, setShowPassword] = useState(false);
+  const [login, { isLoading }] = useLoginMutation();
+  const userRole = useAppSelector(selectUserRole);
+
+  const route = userRole ? `/${userRole}` : "/login";
 
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<LoginForm>()
+  } = useForm<LoginForm>();
 
   useEffect(() => {
     if (isAuthenticated) {
-      router.push('/dashboard')
+      router.push("/dashboard");
     }
-  }, [isAuthenticated, router])
+  }, [isAuthenticated, router]);
 
   useEffect(() => {
-    const reason = searchParams.get('reason')
-    if (reason === 'timeout') {
-      dispatch(addToast({
-        title: 'Session Expired',
-        description: 'Your session has expired for security reasons. Please log in again.',
-        type: 'warning'
-      }))
+    const reason = searchParams.get("reason");
+    if (reason === "timeout") {
+      dispatch(
+        addToast({
+          title: "Session Expired",
+          description:
+            "Your session has expired for security reasons. Please log in again.",
+          type: "warning",
+        })
+      );
     }
-  }, [searchParams, dispatch])
+  }, [searchParams, dispatch]);
 
   const onSubmit = async (data: LoginForm) => {
     try {
-      const response = await login(data).unwrap()
-      
-      dispatch(setCredentials({
-        user: response.user,
-        accessToken: response.accessToken,
-        refreshToken: response.refreshToken,
-        expiresIn: response.expiresIn
-      }))
+      const response = await login(data).unwrap();
 
-      dispatch(addToast({
-        title: 'Welcome back!',
-        description: 'You have been successfully logged in.',
-        type: 'success'
-      }))
+      dispatch(
+        setCredentials({
+          user: response.user,
+          accessToken: response.accessToken,
+          refreshToken: response.refreshToken,
+          expiresIn: response.expiresIn,
+        })
+      );
 
-      router.push('/dashboard')
+      dispatch(
+        addToast({
+          title: "Welcome back!",
+          description: "You have been successfully logged in.",
+          type: "success",
+        })
+      );
+
+      router.push("/dashboard");
     } catch (error: any) {
-      dispatch(addToast({
-        title: 'Login Failed',
-        description: error.data?.error || 'Invalid email or password',
-        type: 'error'
-      }))
+      dispatch(
+        addToast({
+          title: "Login Failed",
+          description: error.data?.error || "Invalid email or password",
+          type: "error",
+        })
+      );
     }
-  }
+  };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-cyan-50 to-cyan-100 px-4">
@@ -106,12 +128,12 @@ export default function LoginPage() {
                   type="email"
                   placeholder="Enter your email"
                   error={errors.email?.message}
-                  {...register('email', {
-                    required: 'Email is required',
+                  {...register("email", {
+                    required: "Email is required",
                     pattern: {
                       value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                      message: 'Please enter a valid email'
-                    }
+                      message: "Please enter a valid email",
+                    },
                   })}
                 />
               </div>
@@ -123,15 +145,15 @@ export default function LoginPage() {
                 <div className="relative">
                   <Input
                     id="password"
-                    type={showPassword ? 'text' : 'password'}
+                    type={showPassword ? "text" : "password"}
                     placeholder="Enter your password"
                     error={errors.password?.message}
-                    {...register('password', {
-                      required: 'Password is required',
+                    {...register("password", {
+                      required: "Password is required",
                       minLength: {
                         value: 1,
-                        message: 'Password is required'
-                      }
+                        message: "Password is required",
+                      },
                     })}
                   />
                   <Button
@@ -150,9 +172,9 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              <Button 
-                type="submit" 
-                className="w-full" 
+              <Button
+                type="submit"
+                className="w-full"
                 loading={isLoading}
                 disabled={isLoading}
               >
@@ -162,11 +184,11 @@ export default function LoginPage() {
 
             <div className="mt-6 text-center">
               <p className="text-sm text-muted-foreground">
-                Don't have an account?{' '}
-                <Button 
-                  variant="link" 
+                Don't have an account?{" "}
+                <Button
+                  variant="link"
                   className="p-0 font-medium"
-                  onClick={() => router.push('/auth/register')}
+                  onClick={() => router.push("/auth/register")}
                 >
                   Sign up
                 </Button>
@@ -181,9 +203,12 @@ export default function LoginPage() {
             <div className="flex items-start space-x-3">
               <Shield className="h-5 w-5 text-cyan-600 mt-0.5 flex-shrink-0" />
               <div>
-                <h4 className="text-sm font-medium text-cyan-800">Secure Healthcare Platform</h4>
+                <h4 className="text-sm font-medium text-cyan-800">
+                  Secure Healthcare Platform
+                </h4>
                 <p className="text-sm text-cyan-700 mt-1">
-                  This system is HIPAA compliant and uses enterprise-grade security to protect patient data.
+                  This system is HIPAA compliant and uses enterprise-grade
+                  security to protect patient data.
                 </p>
                 <div className="flex items-center gap-4 mt-3 text-xs text-cyan-600">
                   <span>✓ HIPAA Compliant</span>
@@ -227,5 +252,5 @@ export default function LoginPage() {
         </Card>
       </div>
     </div>
-  )
+  );
 }

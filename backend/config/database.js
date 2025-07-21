@@ -20,7 +20,8 @@ const tableSchemas = {
     AttributeDefinitions: [
       { AttributeName: 'userId', AttributeType: 'S' },
       { AttributeName: 'email', AttributeType: 'S' },
-      { AttributeName: 'role', AttributeType: 'S' }
+      { AttributeName: 'role', AttributeType: 'S' },
+      { AttributeName: 'clinicId', AttributeType: 'S' }
     ],
     GlobalSecondaryIndexes: [
       {
@@ -34,6 +35,13 @@ const tableSchemas = {
         IndexName: 'role-index',
         KeySchema: [
           { AttributeName: 'role', KeyType: 'HASH' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      },
+      {
+        IndexName: 'clinic-users-index',
+        KeySchema: [
+          { AttributeName: 'clinicId', KeyType: 'HASH' }
         ],
         Projection: { ProjectionType: 'ALL' }
       }

@@ -5,6 +5,7 @@ const { encryptPHI, decryptPHI } = require('../utils/encryption');
 // Authentication middleware
 const authenticate = async (req, res, next) => {
   try {
+
     const token = req.header('Authorization')?.replace('Bearer ', '');
     
     if (!token) {

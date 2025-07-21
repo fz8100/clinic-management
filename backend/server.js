@@ -15,6 +15,7 @@ const invoiceRoutes = require("./routes/invoices");
 const paymentRoutes = require("./routes/payments");
 const expenseRoutes = require("./routes/expenses");
 const communicationRoutes = require("./routes/communications");
+const alertRoutes = require("./routes/alerts");
 
 const { auditLogger } = require("./middleware/auditLog");
 const { errorHandler } = require("./middleware/errorHandler");
@@ -92,6 +93,7 @@ app.use("/api/invoices", invoiceRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/expenses", expenseRoutes);
 app.use("/api/communications", communicationRoutes);
+app.use("/api/alerts", alertRoutes);
 
 // Error handling middleware
 app.use(errorHandler);

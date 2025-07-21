@@ -49,6 +49,47 @@ interface GetAvailableSlotsParams {
   duration?: number;
 }
 
+interface GetDailyOverviewParams {
+  clinicId: string;
+  date: string;
+}
+
+export interface HourlySlot {
+  hour: string;
+  isAvailable: boolean;
+  isBooked: boolean;
+  appointment?: {
+    appointmentId: string;
+    patientId: string;
+    type: string;
+    duration: number;
+    status: string;
+    startTime: string;
+  } | null;
+}
+
+export interface StaffDailyOverview {
+  staffId: string;
+  staffName: string;
+  email: string;
+  specialization: string;
+  hasAvailabilitySet: boolean;
+  availabilityNotes: string;
+  totalAppointments: number;
+  hourlySchedule: HourlySlot[];
+  timeSlots: TimeSlot[];
+  lastUpdated: string | null;
+}
+
+export interface DailyOverviewResponse {
+  date: string;
+  clinicId: string;
+  staffOverview: StaffDailyOverview[];
+  totalStaff: number;
+  totalWithAvailability: number;
+  totalAppointments: number;
+}
+
 export const staffAvailabilityApi = createApi({
   reducerPath: "staffAvailabilityApi",
   baseQuery: fetchBaseQuery({
@@ -99,6 +140,17 @@ export const staffAvailabilityApi = createApi({
       providesTags: ["AvailableSlots"],
     }),
 
+    getDailyOverview: builder.query<
+      DailyOverviewResponse,
+      GetDailyOverviewParams
+    >({
+      query: (params) => ({
+        url: "/daily-overview",
+        params,
+      }),
+      providesTags: ["StaffAvailability", "AvailableSlots"],
+    }),
+
     deleteStaffAvailability: builder.mutation<{ message: string }, string>({
       query: (availabilityId) => ({
         url: `/${availabilityId}`,
@@ -113,5 +165,6 @@ export const {
   useGetStaffAvailabilityQuery,
   useCreateStaffAvailabilityMutation,
   useGetAvailableSlotsQuery,
+  useGetDailyOverviewQuery,
   useDeleteStaffAvailabilityMutation,
 } = staffAvailabilityApi;

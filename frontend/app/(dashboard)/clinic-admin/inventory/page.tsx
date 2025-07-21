@@ -1,0 +1,583 @@
+"use client";
+
+import React, { useState, useMemo } from "react";
+import { useAppSelector } from "@/hooks/redux";
+import { selectUserRole, selectUserClinic } from "@/store/slices/authSlice";
+import {
+  useGetInventoryQuery,
+  useGetCategoriesQuery,
+  useDeleteInventoryItemMutation,
+  type InventoryProduct,
+  type Category,
+} from "@/store/api/inventoryApi";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import { Badge } from "@/components/ui/badge";
+import {
+  Package,
+  Search,
+  Filter,
+  Plus,
+  Eye,
+  Edit,
+  Trash2,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  BarChart3,
+  AlertTriangle,
+  DollarSign,
+} from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useToast } from "@/hooks/useToast";
+
+const ITEMS_PER_PAGE = 10;
+
+export default function InventoryPage() {
+  const router = useRouter();
+  const { toast } = useToast();
+  const userRole = useAppSelector(selectUserRole);
+  const clinicId = useAppSelector(selectUserClinic);
+
+  // State for filters and pagination
+  const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<string>("");
+  const [currentPage, setCurrentPage] = useState(1);
+
+  // State for modals and dialogs
+  const [viewSidebarOpen, setViewSidebarOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<InventoryProduct | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [productToDelete, setProductToDelete] = useState<InventoryProduct | null>(null);
+  const [productDetailsExpanded, setProductDetailsExpanded] = useState(false);
+
+  const [deleteInventoryItem, { isLoading: isDeleting }] = useDeleteInventoryItemMutation();
+
+  // Calculate pagination offset
+  const offset = (currentPage - 1) * ITEMS_PER_PAGE;
+
+  // Fetch data - moved before conditional return
+  const { data: categoriesData } = useGetCategoriesQuery();
+  const { data: inventoryData, isLoading, error } = useGetInventoryQuery(
+    clinicId
+      ? {
+          clinicId,
+          search: search || undefined,
+          category: categoryFilter || undefined,
+          limit: ITEMS_PER_PAGE,
+          offset,
+        }
+      : undefined,
+    { skip: !clinicId }
+  );
+
+  // Access control
+  if (userRole !== "clinic_admin" && userRole !== "super_admin") {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="text-center">
+          <Package className="mx-auto h-12 w-12 text-muted-foreground" />
+          <h3 className="mt-2 text-sm font-medium text-foreground">
+            Access Denied
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            You don&apos;t have permission to access inventory management.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Process data
+  const categories = categoriesData?.categories || [];
+  const products = inventoryData?.inventory || [];
+  const totalPages = Math.ceil((inventoryData?.count || 0) / ITEMS_PER_PAGE);
+  const hasMore = inventoryData?.hasMore || false;
+
+  // Helper functions
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "active":
+        return "bg-green-100 text-green-800";
+      case "inactive":
+        return "bg-yellow-100 text-yellow-800";
+      case "discontinued":
+        return "bg-red-100 text-red-800";
+      default:
+        return "bg-gray-100 text-gray-800";
+    }
+  };
+
+  const getCategoryLabel = (categoryValue: string) => {
+    const category = categories.find((c) => c.value === categoryValue);
+    return category?.label || categoryValue;
+  };
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+    }).format(amount);
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString();
+  };
+
+  const isLowStock = (product: InventoryProduct) => {
+    return product.quantity <= product.minimumStock;
+  };
+
+  // Event handlers
+  const handleSearch = (value: string) => {
+    setSearch(value);
+    setCurrentPage(1);
+  };
+
+  const handleCategoryFilter = (value: string) => {
+    setCategoryFilter(value === "all" ? "" : value);
+    setCurrentPage(1);
+  };
+
+  const handleViewProduct = (product: InventoryProduct) => {
+    setSelectedProduct(product);
+    setViewSidebarOpen(true);
+  };
+
+  const handleEditProduct = (product: InventoryProduct) => {
+    router.push(`/clinic-admin/inventory/edit/${product.productId}`);
+  };
+
+  const handleDeleteProduct = (product: InventoryProduct) => {
+    setProductToDelete(product);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!productToDelete) return;
+
+    try {
+      await deleteInventoryItem(productToDelete.productId).unwrap();
+      toast.success("Product deleted", "The product has been successfully deleted.");
+      setDeleteDialogOpen(false);
+      setProductToDelete(null);
+    } catch (error) {
+      toast.error("Error", "Failed to delete product. Please try again.");
+    }
+  };
+
+  const handleAddProduct = () => {
+    router.push("/clinic-admin/inventory/add");
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+          <p className="mt-2 text-sm text-muted-foreground">Loading inventory...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="text-center">
+          <Package className="mx-auto h-12 w-12 text-muted-foreground" />
+          <h3 className="mt-2 text-sm font-medium text-foreground">
+            Error loading inventory
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Please try refreshing the page.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex-1 space-y-6 p-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-foreground">Inventory Management</h1>
+          <p className="text-muted-foreground">
+            Manage medical supplies, equipment, and medications
+          </p>
+        </div>
+        <Button onClick={handleAddProduct}>
+          <Plus className="h-4 w-4 mr-2" />
+          Add Product
+        </Button>
+      </div>
+
+      {/* Filters */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center space-x-2">
+            <Filter className="h-5 w-5" />
+            <span>Filters</span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-col md:flex-row gap-4">
+            {/* Search */}
+            <div className="flex-1">
+              <div className="relative">
+                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search products..."
+                  value={search}
+                  onChange={(e) => handleSearch(e.target.value)}
+                  className="pl-8"
+                />
+              </div>
+            </div>
+
+            {/* Category Filter */}
+            <div className="w-full md:w-48">
+              <Select value={categoryFilter || "all"} onValueChange={handleCategoryFilter}>
+                <SelectTrigger>
+                  <SelectValue placeholder="All Categories" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Categories</SelectItem>
+                  {categories.map((category) => (
+                    <SelectItem key={category.value} value={category.value}>
+                      {category.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Inventory Table */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Products</CardTitle>
+          <CardDescription>
+            {inventoryData?.count || 0} product(s) found
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Product</TableHead>
+                  <TableHead>Category</TableHead>
+                  <TableHead>Quantity</TableHead>
+                  <TableHead>Price</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {products.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center py-8">
+                      <Package className="mx-auto h-8 w-8 text-muted-foreground" />
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        No products found
+                      </p>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  products.map((product) => (
+                    <TableRow key={product.productId}>
+                      <TableCell>
+                        <div className="flex flex-col">
+                          <span className="font-medium">{product.productName}</span>
+                          {product.description && (
+                            <span className="text-sm text-muted-foreground">
+                              {product.description.slice(0, 50)}
+                              {product.description.length > 50 ? "..." : ""}
+                            </span>
+                          )}
+                          {isLowStock(product) && (
+                            <div className="flex items-center text-amber-600 text-xs mt-1">
+                              <AlertTriangle className="h-3 w-3 mr-1" />
+                              Low Stock
+                            </div>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>{getCategoryLabel(product.category)}</TableCell>
+                      <TableCell>
+                        <div className="flex flex-col">
+                          <span>{product.quantity}</span>
+                          <span className="text-xs text-muted-foreground">
+                            Min: {product.minimumStock}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell>{formatCurrency(product.unitPrice)}</TableCell>
+                      <TableCell>
+                        <Badge className={getStatusColor(product.status)}>
+                          {product.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center space-x-2">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleViewProduct(product)}
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleEditProduct(product)}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDeleteProduct(product)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between mt-4">
+              <div className="text-sm text-muted-foreground">
+                Page {currentPage} of {totalPages}
+              </div>
+              <div className="flex space-x-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                  disabled={currentPage === 1}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+                  disabled={currentPage === totalPages || !hasMore}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* View Product Sidebar */}
+      <Sheet open={viewSidebarOpen} onOpenChange={setViewSidebarOpen}>
+        <SheetContent side="right" className="w-96 overflow-y-auto">
+          <SheetHeader>
+            <SheetTitle>Product Details</SheetTitle>
+            <SheetDescription>
+              View detailed information about this product
+            </SheetDescription>
+          </SheetHeader>
+
+          {selectedProduct && (
+            <div className="mt-6 space-y-6">
+              {/* Product Image */}
+              {selectedProduct.imageUrl && (
+                <div className="aspect-square rounded-lg overflow-hidden bg-gray-100">
+                  <img
+                    src={selectedProduct.imageUrl}
+                    alt={selectedProduct.productName}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              )}
+
+              {/* Basic Info */}
+              <div className="space-y-4">
+                <div>
+                  <h3 className="font-semibold text-lg">{selectedProduct.productName}</h3>
+                  <p className="text-muted-foreground">{getCategoryLabel(selectedProduct.category)}</p>
+                </div>
+
+                {selectedProduct.description && (
+                  <div>
+                    <h4 className="font-medium text-sm text-muted-foreground mb-1">Description</h4>
+                    <p className="text-sm">{selectedProduct.description}</p>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <h4 className="font-medium text-sm text-muted-foreground mb-1">Quantity</h4>
+                    <p className="text-2xl font-semibold">{selectedProduct.quantity}</p>
+                  </div>
+                  <div>
+                    <h4 className="font-medium text-sm text-muted-foreground mb-1">Unit Price</h4>
+                    <p className="text-2xl font-semibold">{formatCurrency(selectedProduct.unitPrice)}</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <h4 className="font-medium text-sm text-muted-foreground mb-1">Min Stock</h4>
+                    <p className="text-sm">{selectedProduct.minimumStock}</p>
+                  </div>
+                  <div>
+                    <h4 className="font-medium text-sm text-muted-foreground mb-1">Status</h4>
+                    <Badge className={getStatusColor(selectedProduct.status)}>
+                      {selectedProduct.status}
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+
+              {/* Stock Chart Placeholder */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center text-sm">
+                    <BarChart3 className="h-4 w-4 mr-2" />
+                    Stock Level Chart
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-32 bg-gray-50 rounded flex items-center justify-center">
+                    <p className="text-sm text-muted-foreground">Chart visualization placeholder</p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Additional Details */}
+              <Collapsible
+                open={productDetailsExpanded}
+                onOpenChange={setProductDetailsExpanded}
+              >
+                <CollapsibleTrigger asChild>
+                  <Button variant="outline" className="w-full justify-between">
+                    <span>Additional Details</span>
+                    {productDetailsExpanded ? (
+                      <ChevronUp className="h-4 w-4" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4" />
+                    )}
+                  </Button>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="mt-2 space-y-4">
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <h4 className="font-medium text-muted-foreground mb-1">Supplier</h4>
+                      <p>{selectedProduct.supplier || "Not specified"}</p>
+                    </div>
+                    {selectedProduct.expiryDate && (
+                      <div>
+                        <h4 className="font-medium text-muted-foreground mb-1">Expiry Date</h4>
+                        <p>{formatDate(selectedProduct.expiryDate)}</p>
+                      </div>
+                    )}
+                    <div>
+                      <h4 className="font-medium text-muted-foreground mb-1">Created</h4>
+                      <p>{formatDate(selectedProduct.createdAt)}</p>
+                    </div>
+                    <div>
+                      <h4 className="font-medium text-muted-foreground mb-1">Last Updated</h4>
+                      <p>{formatDate(selectedProduct.updatedAt)}</p>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <h4 className="font-medium text-muted-foreground mb-1">Total Value</h4>
+                    <div className="flex items-center text-lg font-semibold text-green-600">
+                      <DollarSign className="h-4 w-4 mr-1" />
+                      {formatCurrency(selectedProduct.quantity * selectedProduct.unitPrice)}
+                    </div>
+                  </div>
+                </CollapsibleContent>
+              </Collapsible>
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Product</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete &quot;{productToDelete?.productName}&quot;? This action
+              cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDelete}
+              disabled={isDeleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {isDeleting ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
