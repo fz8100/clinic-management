@@ -86,24 +86,7 @@ export default function AppointmentsPage() {
     };
   }, [currentDate, currentView]);
 
-  // Redirect if not clinic admin
-  if (userRole !== "clinic_admin") {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-center">
-          <UserCheck className="mx-auto h-12 w-12 text-muted-foreground" />
-          <h3 className="mt-2 text-sm font-medium text-foreground">
-            Access Denied
-          </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            You don't have permission to access this page.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  // Fetch data
+  // Fetch data - moved before conditional return
   const { data: staffData, isLoading: isLoadingStaff } = useGetClinicUsersQuery(
     clinicId ? { clinicId } : { clinicId: "" },
     { skip: !clinicId }

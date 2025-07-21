@@ -76,24 +76,7 @@ export default function NewAppointmentPage() {
 
   const [createAppointment, { isLoading: isCreating }] = useCreateAppointmentMutation();
 
-  // Redirect if not clinic admin
-  if (userRole !== "clinic_admin") {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-center">
-          <UserCheck className="mx-auto h-12 w-12 text-muted-foreground" />
-          <h3 className="mt-2 text-sm font-medium text-foreground">
-            Access Denied
-          </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            You don't have permission to access this page.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  // Fetch data
+  // Fetch data - moved before conditional return
   const { data: staffData } = useGetClinicUsersQuery(
     clinicId ? { clinicId } : { clinicId: "" },
     { skip: !clinicId }
@@ -147,7 +130,7 @@ export default function NewAppointmentPage() {
     if (watchedStaffId !== selectedStaff) {
       setSelectedStaff(watchedStaffId);
     }
-  }, [watchedStaffId]);
+  }, [watchedStaffId, selectedStaff]);
 
   // Refetch available slots when duration changes
   React.useEffect(() => {
@@ -155,6 +138,38 @@ export default function NewAppointmentPage() {
       refetchAvailableSlots();
     }
   }, [watchedDuration, selectedStaff, selectedDate, refetchAvailableSlots]);
+
+  // Generate time slots for quick selection (15-minute intervals from 8 AM to 8 PM)
+  const quickTimeSlots = useMemo(() => {
+    const slots = [];
+    for (let hour = 8; hour < 20; hour++) {
+      for (let minute = 0; minute < 60; minute += 15) {
+        const time = moment().hour(hour).minute(minute).format("HH:mm");
+        slots.push({
+          value: time,
+          label: moment().hour(hour).minute(minute).format("h:mm A"),
+        });
+      }
+    }
+    return slots;
+  }, []);
+
+  // Redirect if not clinic admin
+  if (userRole !== "clinic_admin") {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="text-center">
+          <UserCheck className="mx-auto h-12 w-12 text-muted-foreground" />
+          <h3 className="mt-2 text-sm font-medium text-foreground">
+            Access Denied
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            You don&apos;t have permission to access this page.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const handleDateChange = (newDate: string) => {
     setSelectedDate(newDate);
@@ -180,21 +195,6 @@ export default function NewAppointmentPage() {
       // Handle error (show toast, etc.)
     }
   };
-
-  // Generate time slots for quick selection (15-minute intervals from 8 AM to 8 PM)
-  const quickTimeSlots = useMemo(() => {
-    const slots = [];
-    for (let hour = 8; hour < 20; hour++) {
-      for (let minute = 0; minute < 60; minute += 15) {
-        const time = moment().hour(hour).minute(minute).format("HH:mm");
-        slots.push({
-          value: time,
-          label: moment().hour(hour).minute(minute).format("h:mm A"),
-        });
-      }
-    }
-    return slots;
-  }, []);
 
   return (
     <div className="flex-1 space-y-6 p-6">

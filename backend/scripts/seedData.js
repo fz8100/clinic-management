@@ -1,3 +1,4 @@
+require('dotenv').config();
 const bcrypt = require('bcryptjs');
 const { docClient } = require('../config/database');
 const { encryptPHI } = require('../utils/encryption');
@@ -129,6 +130,122 @@ async function seedDemoData() {
       };
       await docClient.put(params).promise();
       console.log(`✅ Created ${user.role}: ${user.email}`);
+    }
+
+    // Create sample patients
+    const patients = [
+      {
+        patientId: uuidv4(),
+        clinicId: demoClinicId,
+        firstName: 'John',
+        lastName: 'Doe',
+        email: 'john.doe@example.com',
+        encryptedData: encryptPHI(JSON.stringify({
+          phoneNumber: '+1-555-0201',
+          dateOfBirth: '1985-01-15',
+          address: '123 Main St, City, State 12345',
+          emergencyContact: 'Jane Doe - +1-555-0202',
+          medicalHistory: 'No known allergies'
+        })),
+        status: 'active',
+        createdAt: now,
+        updatedAt: now,
+        createdBy: users.find(u => u.role === 'clinic_admin').userId,
+        updatedBy: users.find(u => u.role === 'clinic_admin').userId
+      },
+      {
+        patientId: uuidv4(),
+        clinicId: demoClinicId,
+        firstName: 'Sarah',
+        lastName: 'Johnson',
+        email: 'sarah.j@example.com',
+        encryptedData: encryptPHI(JSON.stringify({
+          phoneNumber: '+1-555-0203',
+          dateOfBirth: '1990-07-22',
+          address: '456 Oak Ave, City, State 12345',
+          emergencyContact: 'Mike Johnson - +1-555-0204',
+          medicalHistory: 'Allergic to penicillin'
+        })),
+        status: 'active',
+        createdAt: now,
+        updatedAt: now,
+        createdBy: users.find(u => u.role === 'clinic_admin').userId,
+        updatedBy: users.find(u => u.role === 'clinic_admin').userId
+      }
+    ];
+
+    // Insert patients
+    for (const patient of patients) {
+      const params = {
+        TableName: 'clinic_patients',
+        Item: patient
+      };
+      await docClient.put(params).promise();
+      console.log(`✅ Created patient: ${patient.firstName} ${patient.lastName}`);
+    }
+
+    // Create sample invoices
+    const invoices = [
+      {
+        invoiceId: uuidv4(),
+        clinicId: demoClinicId,
+        patientId: patients[0].patientId,
+        patientName: `${patients[0].firstName} ${patients[0].lastName}`,
+        invoiceNumber: 'INV-2024-001',
+        items: [
+          {
+            description: 'Consultation',
+            quantity: 1,
+            unitPrice: 150.00,
+            total: 150.00
+          }
+        ],
+        subtotal: 150.00,
+        taxRate: 0.08,
+        taxAmount: 12.00,
+        total: 162.00,
+        status: 'sent',
+        dueDate: new Date(Date.now() + (30 * 24 * 60 * 60 * 1000)).toISOString(),
+        createdAt: now,
+        updatedAt: now,
+        createdBy: users.find(u => u.role === 'clinic_admin').userId,
+        updatedBy: users.find(u => u.role === 'clinic_admin').userId
+      },
+      {
+        invoiceId: uuidv4(),
+        clinicId: demoClinicId,
+        patientId: patients[1].patientId,
+        patientName: `${patients[1].firstName} ${patients[1].lastName}`,
+        invoiceNumber: 'INV-2024-002',
+        items: [
+          {
+            description: 'Physical Therapy Session',
+            quantity: 1,
+            unitPrice: 125.00,
+            total: 125.00
+          }
+        ],
+        subtotal: 125.00,
+        taxRate: 0.08,
+        taxAmount: 10.00,
+        total: 135.00,
+        status: 'sent',
+        dueDate: new Date(Date.now() + (30 * 24 * 60 * 60 * 1000)).toISOString(),
+        createdAt: now,
+        updatedAt: now,
+        createdBy: users.find(u => u.role === 'clinic_admin').userId,
+        updatedBy: users.find(u => u.role === 'clinic_admin').userId
+      }
+    ];
+
+    // Insert invoices
+    for (const invoice of invoices) {
+      const params = {
+        TableName: 'clinic_invoices',
+        Item: invoice
+      };
+      await docClient.put(params).promise();
+      console.log(`✅ Created invoice: ${invoice.invoiceNumber}`);
     }
     
     console.log('\n🎉 Demo data seeded successfully!');

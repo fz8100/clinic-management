@@ -1,26 +1,432 @@
 const express = require('express');
+const { body, validationResult, query } = require('express-validator');
 const { docClient } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
+const { v4: uuidv4 } = require('uuid');
 const router = express.Router();
 
-// Get invoices
-router.get('/', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res) => {
+// Tax rates for different countries
+const TAX_RATES = {
+  'US': { rate: 0.08, name: 'Sales Tax' }, // Average US sales tax
+  'CA': { rate: 0.13, name: 'HST' }, // Canadian HST
+  'MX': { rate: 0.16, name: 'IVA' }, // Mexican IVA
+  'UK': { rate: 0.20, name: 'VAT' }, // UK VAT
+  'AU': { rate: 0.10, name: 'GST' }  // Australian GST
+};
+
+// Helper function to calculate tax
+const calculateTax = (subtotal, country) => {
+  const taxInfo = TAX_RATES[country] || TAX_RATES['US'];
+  const taxAmount = subtotal * taxInfo.rate;
+  return {
+    taxRate: taxInfo.rate,
+    taxName: taxInfo.name,
+    taxAmount: parseFloat(taxAmount.toFixed(2)),
+    total: parseFloat((subtotal + taxAmount).toFixed(2))
+  };
+};
+
+// Get invoices with search, sorting, and pagination
+router.get('/', [
+  authenticate, 
+  authorize('super_admin', 'clinic_admin'),
+  query('search').optional().isString(),
+  query('sortBy').optional().isIn(['createdAt', 'amount', 'patientName']),
+  query('sortOrder').optional().isIn(['asc', 'desc']),
+  query('limit').optional().isInt({ min: 1, max: 100 }),
+  query('offset').optional().isInt({ min: 0 })
+], async (req, res) => {
   try {
-    const { clinicId } = req.query;
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
+    const { clinicId, search, sortBy = 'createdAt', sortOrder = 'desc', limit = 20, offset = 0 } = req.query;
+    const targetClinicId = clinicId || req.user.clinicId;
+    
+    // Authorization check
+    if (req.user.role !== 'super_admin' && req.user.clinicId !== targetClinicId) {
+      return res.status(403).json({ error: 'Access denied to this clinic' });
+    }
+
     const params = {
       TableName: 'clinic_invoices',
       IndexName: 'clinic-invoices-index',
       KeyConditionExpression: 'clinicId = :clinicId',
       ExpressionAttributeValues: {
-        ':clinicId': clinicId || req.user.clinicId
-      }
+        ':clinicId': targetClinicId
+      },
+      Limit: parseInt(limit)
     };
 
+    // Add search filter
+    if (search) {
+      params.FilterExpression = 'contains(invoiceNumber, :search) OR contains(patientName, :search)';
+      params.ExpressionAttributeValues[':search'] = search;
+    }
+
     const result = await docClient.query(params).promise();
-    res.json({ invoices: result.Items });
+    
+    // Sort and paginate results
+    let items = result.Items;
+    
+    // Simple sorting (not optimal for large datasets)
+    items.sort((a, b) => {
+      let aVal = a[sortBy];
+      let bVal = b[sortBy];
+      
+      if (sortBy === 'amount') {
+        aVal = parseFloat(aVal) || 0;
+        bVal = parseFloat(bVal) || 0;
+      }
+      
+      if (sortOrder === 'desc') {
+        return bVal > aVal ? 1 : -1;
+      }
+      return aVal > bVal ? 1 : -1;
+    });
+    
+    items = items.slice(parseInt(offset));
+    
+    res.json({ 
+      invoices: items, 
+      count: items.length,
+      hasMore: result.LastEvaluatedKey !== undefined
+    });
   } catch (error) {
+    console.error('Get invoices error:', error);
     res.status(500).json({ error: 'Failed to retrieve invoices' });
   }
 });
+
+// Get single invoice
+router.get('/:invoiceId', [
+  authenticate, 
+  authorize('super_admin', 'clinic_admin')
+], async (req, res) => {
+  try {
+    const { invoiceId } = req.params;
+    
+    const params = {
+      TableName: 'clinic_invoices',
+      Key: { invoiceId }
+    };
+
+    const result = await docClient.get(params).promise();
+    if (!result.Item) {
+      return res.status(404).json({ error: 'Invoice not found' });
+    }
+
+    // Authorization check
+    if (req.user.role !== 'super_admin' && req.user.clinicId !== result.Item.clinicId) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    res.json({ invoice: result.Item });
+  } catch (error) {
+    console.error('Get invoice error:', error);
+    res.status(500).json({ error: 'Failed to retrieve invoice' });
+  }
+});
+
+// Create invoice
+router.post('/', [
+  authenticate,
+  authorize('super_admin', 'clinic_admin'),
+  body('patientId').isUUID(),
+  body('patientName').isString().isLength({ min: 1, max: 100 }),
+  body('items').isArray({ min: 1 }),
+  body('items.*.description').isString().isLength({ min: 1 }),
+  body('items.*.quantity').isInt({ min: 1 }),
+  body('items.*.unitPrice').isFloat({ min: 0 }),
+  body('country').isString().isIn(['US', 'CA', 'MX', 'UK', 'AU']),
+  body('dueDate').isISO8601(),
+  body('notes').optional().isString()
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
+    const { patientId, patientName, items, country, dueDate, notes } = req.body;
+
+    const invoiceId = uuidv4();
+    const now = new Date().toISOString();
+    const currentYear = new Date().getFullYear();
+    
+    // Generate invoice number
+    const invoiceNumber = `INV-${currentYear}-${Math.random().toString(36).substr(2, 8).toUpperCase()}`;
+
+    // Calculate subtotal
+    const subtotal = items.reduce((sum, item) => {
+      return sum + (item.quantity * item.unitPrice);
+    }, 0);
+
+    // Calculate tax and total
+    const taxCalculation = calculateTax(subtotal, country);
+
+    const invoice = {
+      invoiceId,
+      invoiceNumber,
+      clinicId: req.user.clinicId,
+      patientId,
+      patientName,
+      items,
+      subtotal: parseFloat(subtotal.toFixed(2)),
+      taxRate: taxCalculation.taxRate,
+      taxName: taxCalculation.taxName,
+      taxAmount: taxCalculation.taxAmount,
+      total: taxCalculation.total,
+      country,
+      status: 'pending',
+      issueDate: now,
+      dueDate,
+      notes: notes || '',
+      createdAt: now,
+      updatedAt: now,
+      createdBy: req.user.userId,
+      updatedBy: req.user.userId
+    };
+
+    const params = {
+      TableName: 'clinic_invoices',
+      Item: invoice
+    };
+
+    await docClient.put(params).promise();
+    res.status(201).json({ message: 'Invoice created successfully', invoice });
+  } catch (error) {
+    console.error('Create invoice error:', error);
+    res.status(500).json({ error: 'Failed to create invoice' });
+  }
+});
+
+// Update invoice
+router.put('/:invoiceId', [
+  authenticate,
+  authorize('super_admin', 'clinic_admin'),
+  body('patientName').optional().isString().isLength({ min: 1, max: 100 }),
+  body('items').optional().isArray({ min: 1 }),
+  body('items.*.description').optional().isString().isLength({ min: 1 }),
+  body('items.*.quantity').optional().isInt({ min: 1 }),
+  body('items.*.unitPrice').optional().isFloat({ min: 0 }),
+  body('country').optional().isString().isIn(['US', 'CA', 'MX', 'UK', 'AU']),
+  body('dueDate').optional().isISO8601(),
+  body('status').optional().isIn(['pending', 'sent', 'paid', 'overdue', 'cancelled']),
+  body('notes').optional().isString()
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
+    const { invoiceId } = req.params;
+    
+    // First get the existing item
+    const getParams = {
+      TableName: 'clinic_invoices',
+      Key: { invoiceId }
+    };
+
+    const existingItem = await docClient.get(getParams).promise();
+    if (!existingItem.Item) {
+      return res.status(404).json({ error: 'Invoice not found' });
+    }
+
+    // Authorization check
+    if (req.user.role !== 'super_admin' && req.user.clinicId !== existingItem.Item.clinicId) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    const updates = { ...req.body };
+    
+    // Recalculate totals if items or country changed
+    if (updates.items || updates.country) {
+      const items = updates.items || existingItem.Item.items;
+      const country = updates.country || existingItem.Item.country;
+      
+      const subtotal = items.reduce((sum, item) => {
+        return sum + (item.quantity * item.unitPrice);
+      }, 0);
+
+      const taxCalculation = calculateTax(subtotal, country);
+      
+      updates.subtotal = parseFloat(subtotal.toFixed(2));
+      updates.taxRate = taxCalculation.taxRate;
+      updates.taxName = taxCalculation.taxName;
+      updates.taxAmount = taxCalculation.taxAmount;
+      updates.total = taxCalculation.total;
+    }
+
+    // Update only provided fields
+    const updateExpressions = [];
+    const expressionValues = {};
+    const expressionNames = {};
+
+    Object.keys(updates).forEach(key => {
+      if (updates[key] !== undefined) {
+        updateExpressions.push(`#${key} = :${key}`);
+        expressionValues[`:${key}`] = updates[key];
+        expressionNames[`#${key}`] = key;
+      }
+    });
+
+    // Always update updatedAt and updatedBy
+    updateExpressions.push('#updatedAt = :updatedAt', '#updatedBy = :updatedBy');
+    expressionValues[':updatedAt'] = new Date().toISOString();
+    expressionValues[':updatedBy'] = req.user.userId;
+    expressionNames['#updatedAt'] = 'updatedAt';
+    expressionNames['#updatedBy'] = 'updatedBy';
+
+    const updateParams = {
+      TableName: 'clinic_invoices',
+      Key: { invoiceId },
+      UpdateExpression: `SET ${updateExpressions.join(', ')}`,
+      ExpressionAttributeNames: expressionNames,
+      ExpressionAttributeValues: expressionValues,
+      ReturnValues: 'ALL_NEW'
+    };
+
+    const result = await docClient.update(updateParams).promise();
+    res.json({ message: 'Invoice updated successfully', invoice: result.Attributes });
+  } catch (error) {
+    console.error('Update invoice error:', error);
+    res.status(500).json({ error: 'Failed to update invoice' });
+  }
+});
+
+// Send invoice (update status)
+router.post('/:invoiceId/send', [
+  authenticate,
+  authorize('super_admin', 'clinic_admin')
+], async (req, res) => {
+  try {
+    const { invoiceId } = req.params;
+    
+    // First get the existing item
+    const getParams = {
+      TableName: 'clinic_invoices',
+      Key: { invoiceId }
+    };
+
+    const existingItem = await docClient.get(getParams).promise();
+    if (!existingItem.Item) {
+      return res.status(404).json({ error: 'Invoice not found' });
+    }
+
+    // Authorization check
+    if (req.user.role !== 'super_admin' && req.user.clinicId !== existingItem.Item.clinicId) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    const updateParams = {
+      TableName: 'clinic_invoices',
+      Key: { invoiceId },
+      UpdateExpression: 'SET #status = :status, #sentDate = :sentDate, #updatedAt = :updatedAt, #updatedBy = :updatedBy',
+      ExpressionAttributeNames: {
+        '#status': 'status',
+        '#sentDate': 'sentDate',
+        '#updatedAt': 'updatedAt',
+        '#updatedBy': 'updatedBy'
+      },
+      ExpressionAttributeValues: {
+        ':status': 'sent',
+        ':sentDate': new Date().toISOString(),
+        ':updatedAt': new Date().toISOString(),
+        ':updatedBy': req.user.userId
+      }
+    };
+
+    await docClient.update(updateParams).promise();
+    res.json({ message: 'Invoice sent successfully' });
+  } catch (error) {
+    console.error('Send invoice error:', error);
+    res.status(500).json({ error: 'Failed to send invoice' });
+  }
+});
+
+// Delete invoice
+router.delete('/:invoiceId', [
+  authenticate,
+  authorize('super_admin', 'clinic_admin')
+], async (req, res) => {
+  try {
+    const { invoiceId } = req.params;
+    
+    // First get the existing item for authorization
+    const getParams = {
+      TableName: 'clinic_invoices',
+      Key: { invoiceId }
+    };
+
+    const existingItem = await docClient.get(getParams).promise();
+    if (!existingItem.Item) {
+      return res.status(404).json({ error: 'Invoice not found' });
+    }
+
+    // Authorization check
+    if (req.user.role !== 'super_admin' && req.user.clinicId !== existingItem.Item.clinicId) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    // Soft delete by updating status
+    const updateParams = {
+      TableName: 'clinic_invoices',
+      Key: { invoiceId },
+      UpdateExpression: 'SET #status = :status, #updatedAt = :updatedAt, #updatedBy = :updatedBy',
+      ExpressionAttributeNames: {
+        '#status': 'status',
+        '#updatedAt': 'updatedAt',
+        '#updatedBy': 'updatedBy'
+      },
+      ExpressionAttributeValues: {
+        ':status': 'cancelled',
+        ':updatedAt': new Date().toISOString(),
+        ':updatedBy': req.user.userId
+      }
+    };
+
+    await docClient.update(updateParams).promise();
+    res.json({ message: 'Invoice deleted successfully' });
+  } catch (error) {
+    console.error('Delete invoice error:', error);
+    res.status(500).json({ error: 'Failed to delete invoice' });
+  }
+});
+
+// Get tax rates
+router.get('/tax/rates', [
+  authenticate, 
+  authorize('super_admin', 'clinic_admin')
+], async (req, res) => {
+  try {
+    const countries = Object.keys(TAX_RATES).map(code => ({
+      code,
+      name: getCountryName(code),
+      taxName: TAX_RATES[code].name,
+      taxRate: TAX_RATES[code].rate
+    }));
+    
+    res.json({ countries });
+  } catch (error) {
+    console.error('Get tax rates error:', error);
+    res.status(500).json({ error: 'Failed to retrieve tax rates' });
+  }
+});
+
+// Helper function to get country names
+function getCountryName(code) {
+  const names = {
+    'US': 'United States',
+    'CA': 'Canada',
+    'MX': 'Mexico',
+    'UK': 'United Kingdom',
+    'AU': 'Australia'
+  };
+  return names[code] || code;
+}
 
 module.exports = router;

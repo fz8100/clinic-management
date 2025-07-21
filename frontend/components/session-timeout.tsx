@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAppDispatch, useAppSelector } from '@/hooks/redux'
 import { selectIsAuthenticated, logout } from '@/store/slices/authSlice'
@@ -11,37 +11,34 @@ export const SessionTimeout = () => {
   const dispatch = useAppDispatch()
   const isAuthenticated = useAppSelector(selectIsAuthenticated)
   const [showWarning, setShowWarning] = useState(false)
-  const [sessionTimer, setSessionTimer] = useState<NodeJS.Timeout | null>(null)
-  const [warningTimer, setWarningTimer] = useState<NodeJS.Timeout | null>(null)
+  const sessionTimerRef = useRef<NodeJS.Timeout | null>(null)
+  const warningTimerRef = useRef<NodeJS.Timeout | null>(null)
 
   const SESSION_DURATION = 30 * 60 * 1000 // 30 minutes
   const WARNING_TIME = 5 * 60 * 1000 // 5 minutes before expiry
 
-  const resetSessionTimer = () => {
-    if (sessionTimer) clearTimeout(sessionTimer)
-    if (warningTimer) clearTimeout(warningTimer)
+  const logoutUser = useCallback(() => {
+    dispatch(logout())
+    router.push('/auth/login?reason=timeout')
+  }, [dispatch, router])
 
-    const newWarningTimer = setTimeout(() => {
+  const resetSessionTimer = useCallback(() => {
+    if (sessionTimerRef.current) clearTimeout(sessionTimerRef.current)
+    if (warningTimerRef.current) clearTimeout(warningTimerRef.current)
+
+    warningTimerRef.current = setTimeout(() => {
       setShowWarning(true)
     }, SESSION_DURATION - WARNING_TIME)
 
-    const newSessionTimer = setTimeout(() => {
+    sessionTimerRef.current = setTimeout(() => {
       logoutUser()
     }, SESSION_DURATION)
+  }, [logoutUser])
 
-    setWarningTimer(newWarningTimer)
-    setSessionTimer(newSessionTimer)
-  }
-
-  const logoutUser = () => {
-    dispatch(logout())
-    router.push('/auth/login?reason=timeout')
-  }
-
-  const extendSession = () => {
+  const extendSession = useCallback(() => {
     setShowWarning(false)
     resetSessionTimer()
-  }
+  }, [resetSessionTimer])
 
   useEffect(() => {
     if (!isAuthenticated) return
@@ -66,10 +63,10 @@ export const SessionTimeout = () => {
       events.forEach(event => {
         document.removeEventListener(event, handleActivity, true)
       })
-      if (sessionTimer) clearTimeout(sessionTimer)
-      if (warningTimer) clearTimeout(warningTimer)
+      if (sessionTimerRef.current) clearTimeout(sessionTimerRef.current)
+      if (warningTimerRef.current) clearTimeout(warningTimerRef.current)
     }
-  }, [isAuthenticated])
+  }, [isAuthenticated, resetSessionTimer])
 
   if (!showWarning || !isAuthenticated) return null
 

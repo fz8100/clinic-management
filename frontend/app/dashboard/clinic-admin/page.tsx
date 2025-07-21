@@ -95,7 +95,7 @@ export default function ClinicAdminDashboard() {
             Access Denied
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            You don't have permission to access this page.
+            You don&apos;t have permission to access this page.
           </p>
         </div>
       </div>

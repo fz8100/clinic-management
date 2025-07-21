@@ -119,6 +119,7 @@ export default function StaffAvailabilityPage() {
   const [availabilityNotes, setAvailabilityNotes] = useState('');
   const [editingAvailabilityId, setEditingAvailabilityId] = useState<string | null>(null);
 
+  // Mutations and data fetching - moved before conditional return
   const [createStaffAvailability, { isLoading: isCreating }] = useCreateStaffAvailabilityMutation();
   const [deleteStaffAvailability, { isLoading: isDeleting }] = useDeleteStaffAvailabilityMutation();
 
@@ -138,24 +139,7 @@ export default function StaffAvailabilityPage() {
     };
   }, [currentDate, currentView]);
 
-  // Redirect if not staff or admin
-  if (userRole !== "staff" && userRole !== "clinic_admin") {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-center">
-          <UserCheck className="mx-auto h-12 w-12 text-muted-foreground" />
-          <h3 className="mt-2 text-sm font-medium text-foreground">
-            Access Denied
-          </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            You don&apos;t have permission to access this page.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  // Fetch data
+  // Fetch data - moved before conditional return
   const { data: staffData } = useGetClinicUsersQuery(
     clinicId ? { clinicId } : { clinicId: "" },
     { skip: !clinicId }
@@ -186,6 +170,23 @@ export default function StaffAvailabilityPage() {
         : undefined,
       { skip: !clinicId || !selectedStaff }
     );
+
+  // Redirect if not staff or admin
+  if (userRole !== "staff" && userRole !== "clinic_admin") {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="text-center">
+          <UserCheck className="mx-auto h-12 w-12 text-muted-foreground" />
+          <h3 className="mt-2 text-sm font-medium text-foreground">
+            Access Denied
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            You don&apos;t have permission to access this page.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
 
   // Filter staff members only (for admin view)

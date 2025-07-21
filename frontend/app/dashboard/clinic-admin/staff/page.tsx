@@ -68,6 +68,7 @@ export default function StaffManagement() {
   const [showViewDialog, setShowViewDialog] = useState(false);
   const [showPermissionsDialog, setShowPermissionsDialog] = useState(false);
 
+  // Fetch data - moved before conditional return
   const { data: staffData, isLoading, error } = useGetClinicUsersQuery(
     clinicId ? { clinicId } : { clinicId: "" },
     { skip: !clinicId }
@@ -83,7 +84,7 @@ export default function StaffManagement() {
             Access Denied
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            You don't have permission to access this page.
+            You don&apos;t have permission to access this page.
           </p>
         </div>
       </div>

@@ -1,25 +1,315 @@
 const express = require('express');
+const { body, validationResult, query } = require('express-validator');
 const { docClient } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
+const { v4: uuidv4 } = require('uuid');
 const router = express.Router();
 
-// Get inventory items
-router.get('/', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res) => {
+// Get inventory items with search, pagination, and filtering
+router.get('/', [
+  authenticate, 
+  authorize('super_admin', 'clinic_admin'),
+  query('search').optional().isString(),
+  query('category').optional().isString(),
+  query('limit').optional().isInt({ min: 1, max: 100 }),
+  query('offset').optional().isInt({ min: 0 })
+], async (req, res) => {
   try {
-    const { clinicId } = req.query;
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
+    const { clinicId, search, category, limit = 20, offset = 0 } = req.query;
+    const targetClinicId = clinicId || req.user.clinicId;
+    
+    // Authorization check
+    if (req.user.role !== 'super_admin' && req.user.clinicId !== targetClinicId) {
+      return res.status(403).json({ error: 'Access denied to this clinic' });
+    }
+
     const params = {
       TableName: 'clinic_inventory',
       IndexName: 'clinic-inventory-index',
       KeyConditionExpression: 'clinicId = :clinicId',
       ExpressionAttributeValues: {
-        ':clinicId': clinicId || req.user.clinicId
+        ':clinicId': targetClinicId
+      },
+      Limit: parseInt(limit)
+    };
+
+    // Add filters
+    const filterExpressions = [];
+    if (search) {
+      filterExpressions.push('(contains(productName, :search) OR contains(description, :search))');
+      params.ExpressionAttributeValues[':search'] = search;
+    }
+    if (category) {
+      filterExpressions.push('category = :category');
+      params.ExpressionAttributeValues[':category'] = category;
+    }
+
+    if (filterExpressions.length > 0) {
+      params.FilterExpression = filterExpressions.join(' AND ');
+    }
+
+    const result = await docClient.query(params).promise();
+    
+    // Simple pagination by skipping items (not optimal but works for small datasets)
+    const items = result.Items.slice(parseInt(offset));
+    
+    res.json({ 
+      inventory: items, 
+      count: items.length,
+      hasMore: result.LastEvaluatedKey !== undefined
+    });
+  } catch (error) {
+    console.error('Get inventory error:', error);
+    res.status(500).json({ error: 'Failed to retrieve inventory' });
+  }
+});
+
+// Get single inventory item
+router.get('/:productId', [
+  authenticate, 
+  authorize('super_admin', 'clinic_admin')
+], async (req, res) => {
+  try {
+    const { productId } = req.params;
+    
+    const params = {
+      TableName: 'clinic_inventory',
+      Key: { productId }
+    };
+
+    const result = await docClient.get(params).promise();
+    if (!result.Item) {
+      return res.status(404).json({ error: 'Product not found' });
+    }
+
+    // Authorization check
+    if (req.user.role !== 'super_admin' && req.user.clinicId !== result.Item.clinicId) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    res.json({ product: result.Item });
+  } catch (error) {
+    console.error('Get inventory item error:', error);
+    res.status(500).json({ error: 'Failed to retrieve product' });
+  }
+});
+
+// Create inventory item
+router.post('/', [
+  authenticate,
+  authorize('super_admin', 'clinic_admin'),
+  body('productName').isString().isLength({ min: 1, max: 100 }),
+  body('category').isString().isIn(['medical_devices', 'medications', 'supplies', 'equipment', 'consumables', 'other']),
+  body('description').optional().isString().isLength({ max: 500 }),
+  body('quantity').isInt({ min: 0 }),
+  body('unitPrice').isFloat({ min: 0 }),
+  body('supplier').optional().isString().isLength({ max: 100 }),
+  body('expiryDate').optional().isISO8601(),
+  body('minimumStock').optional().isInt({ min: 0 }),
+  body('imageUrl').optional().isURL()
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
+    const {
+      productName,
+      category,
+      description,
+      quantity,
+      unitPrice,
+      supplier,
+      expiryDate,
+      minimumStock,
+      imageUrl
+    } = req.body;
+
+    const productId = uuidv4();
+    const now = new Date().toISOString();
+
+    const product = {
+      productId,
+      clinicId: req.user.clinicId,
+      productName,
+      category,
+      description: description || '',
+      quantity: parseInt(quantity),
+      unitPrice: parseFloat(unitPrice),
+      supplier: supplier || '',
+      expiryDate: expiryDate || null,
+      minimumStock: minimumStock ? parseInt(minimumStock) : 0,
+      imageUrl: imageUrl || null,
+      status: 'active',
+      createdAt: now,
+      updatedAt: now,
+      createdBy: req.user.userId,
+      updatedBy: req.user.userId
+    };
+
+    const params = {
+      TableName: 'clinic_inventory',
+      Item: product
+    };
+
+    await docClient.put(params).promise();
+    res.status(201).json({ message: 'Product created successfully', product });
+  } catch (error) {
+    console.error('Create inventory error:', error);
+    res.status(500).json({ error: 'Failed to create product' });
+  }
+});
+
+// Update inventory item
+router.put('/:productId', [
+  authenticate,
+  authorize('super_admin', 'clinic_admin'),
+  body('productName').optional().isString().isLength({ min: 1, max: 100 }),
+  body('category').optional().isString().isIn(['medical_devices', 'medications', 'supplies', 'equipment', 'consumables', 'other']),
+  body('description').optional().isString().isLength({ max: 500 }),
+  body('quantity').optional().isInt({ min: 0 }),
+  body('unitPrice').optional().isFloat({ min: 0 }),
+  body('supplier').optional().isString().isLength({ max: 100 }),
+  body('expiryDate').optional().isISO8601(),
+  body('minimumStock').optional().isInt({ min: 0 }),
+  body('imageUrl').optional().isURL(),
+  body('status').optional().isIn(['active', 'inactive', 'discontinued'])
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
+    const { productId } = req.params;
+    
+    // First get the existing item
+    const getParams = {
+      TableName: 'clinic_inventory',
+      Key: { productId }
+    };
+
+    const existingItem = await docClient.get(getParams).promise();
+    if (!existingItem.Item) {
+      return res.status(404).json({ error: 'Product not found' });
+    }
+
+    // Authorization check
+    if (req.user.role !== 'super_admin' && req.user.clinicId !== existingItem.Item.clinicId) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    // Update only provided fields
+    const updateFields = {};
+    const updateExpressions = [];
+    const expressionValues = {};
+
+    Object.keys(req.body).forEach(key => {
+      if (req.body[key] !== undefined) {
+        updateExpressions.push(`#${key} = :${key}`);
+        expressionValues[`:${key}`] = req.body[key];
+        updateFields[key] = req.body[key];
+      }
+    });
+
+    // Always update updatedAt and updatedBy
+    updateExpressions.push('#updatedAt = :updatedAt', '#updatedBy = :updatedBy');
+    expressionValues[':updatedAt'] = new Date().toISOString();
+    expressionValues[':updatedBy'] = req.user.userId;
+
+    const updateParams = {
+      TableName: 'clinic_inventory',
+      Key: { productId },
+      UpdateExpression: `SET ${updateExpressions.join(', ')}`,
+      ExpressionAttributeNames: Object.fromEntries(
+        [...Object.keys(updateFields), 'updatedAt', 'updatedBy'].map(key => [`#${key}`, key])
+      ),
+      ExpressionAttributeValues: expressionValues,
+      ReturnValues: 'ALL_NEW'
+    };
+
+    const result = await docClient.update(updateParams).promise();
+    res.json({ message: 'Product updated successfully', product: result.Attributes });
+  } catch (error) {
+    console.error('Update inventory error:', error);
+    res.status(500).json({ error: 'Failed to update product' });
+  }
+});
+
+// Delete inventory item
+router.delete('/:productId', [
+  authenticate,
+  authorize('super_admin', 'clinic_admin')
+], async (req, res) => {
+  try {
+    const { productId } = req.params;
+    
+    // First get the existing item for authorization
+    const getParams = {
+      TableName: 'clinic_inventory',
+      Key: { productId }
+    };
+
+    const existingItem = await docClient.get(getParams).promise();
+    if (!existingItem.Item) {
+      return res.status(404).json({ error: 'Product not found' });
+    }
+
+    // Authorization check
+    if (req.user.role !== 'super_admin' && req.user.clinicId !== existingItem.Item.clinicId) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    // Soft delete by updating status
+    const updateParams = {
+      TableName: 'clinic_inventory',
+      Key: { productId },
+      UpdateExpression: 'SET #status = :status, #updatedAt = :updatedAt, #updatedBy = :updatedBy',
+      ExpressionAttributeNames: {
+        '#status': 'status',
+        '#updatedAt': 'updatedAt',
+        '#updatedBy': 'updatedBy'
+      },
+      ExpressionAttributeValues: {
+        ':status': 'deleted',
+        ':updatedAt': new Date().toISOString(),
+        ':updatedBy': req.user.userId
       }
     };
 
-    const result = await docClient.query(params).promise();
-    res.json({ inventory: result.Items });
+    await docClient.update(updateParams).promise();
+    res.json({ message: 'Product deleted successfully' });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to retrieve inventory' });
+    console.error('Delete inventory error:', error);
+    res.status(500).json({ error: 'Failed to delete product' });
+  }
+});
+
+// Get inventory categories
+router.get('/categories/list', [
+  authenticate, 
+  authorize('super_admin', 'clinic_admin')
+], async (req, res) => {
+  try {
+    const categories = [
+      { value: 'medical_devices', label: 'Medical Devices' },
+      { value: 'medications', label: 'Medications' },
+      { value: 'supplies', label: 'Medical Supplies' },
+      { value: 'equipment', label: 'Equipment' },
+      { value: 'consumables', label: 'Consumables' },
+      { value: 'other', label: 'Other' }
+    ];
+    
+    res.json({ categories });
+  } catch (error) {
+    console.error('Get categories error:', error);
+    res.status(500).json({ error: 'Failed to retrieve categories' });
   }
 });
 
