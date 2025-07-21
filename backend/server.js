@@ -1,0 +1,100 @@
+const express = require("express");
+const cors = require("cors");
+const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
+require("dotenv").config();
+
+const authRoutes = require("./routes/auth");
+const userRoutes = require("./routes/users");
+const appointmentRoutes = require("./routes/appointments");
+const patientRoutes = require("./routes/patients");
+const staffRoutes = require("./routes/staff");
+const inventoryRoutes = require("./routes/inventory");
+const invoiceRoutes = require("./routes/invoices");
+const paymentRoutes = require("./routes/payments");
+const expenseRoutes = require("./routes/expenses");
+const communicationRoutes = require("./routes/communications");
+
+const { auditLogger } = require("./middleware/auditLog");
+const { errorHandler } = require("./middleware/errorHandler");
+
+const app = express();
+
+// Security middleware
+app.use(
+  helmet({
+    contentSecurityPolicy: process.env.NODE_ENV === "production" ? {
+      directives: {
+        defaultSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        scriptSrc: ["'self'"],
+        imgSrc: ["'self'", "data:", "https:"],
+        connectSrc: ["'self'", "http://localhost:3000", "http://localhost:4341"],
+      },
+    } : false, // Disable CSP in development
+  })
+);
+
+// Rate limiting for HIPAA compliance
+const limiter = rateLimit({
+  windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
+  max: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || 100,
+  message: "Too many requests from this IP, please try again later.",
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+app.use(limiter);
+
+// CORS configuration
+app.use(
+  cors({
+    origin:
+      process.env.NODE_ENV === "production"
+        ? ["https://your-clinic-domain.com"]
+        : ["http://localhost:3000"],
+    credentials: true,
+    optionsSuccessStatus: 200,
+  })
+);
+
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true }));
+
+// Audit logging middleware
+app.use(auditLogger);
+
+// Health check endpoint
+app.get("/health", (req, res) => {
+  res.status(200).json({
+    status: "OK",
+    timestamp: new Date().toISOString(),
+    service: "Clinic Management API",
+  });
+});
+
+// API routes
+app.use("/api/auth", authRoutes);
+app.use("/api/users", userRoutes);
+app.use("/api/appointments", appointmentRoutes);
+app.use("/api/patients", patientRoutes);
+app.use("/api/staff", staffRoutes);
+app.use("/api/inventory", inventoryRoutes);
+app.use("/api/invoices", invoiceRoutes);
+app.use("/api/payments", paymentRoutes);
+app.use("/api/expenses", expenseRoutes);
+app.use("/api/communications", communicationRoutes);
+
+// Error handling middleware
+app.use(errorHandler);
+
+// 404 handler
+app.use("*", (req, res) => {
+  res.status(404).json({ error: "Route not found" });
+});
+
+const PORT = process.env.PORT || 4341;
+
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+  console.log(`Environment: ${process.env.NODE_ENV}`);
+});

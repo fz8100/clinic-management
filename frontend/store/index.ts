@@ -1,0 +1,64 @@
+import { configureStore } from '@reduxjs/toolkit'
+import { authApi } from './api/authApi'
+import { usersApi } from './api/usersApi'
+import { appointmentsApi } from './api/appointmentsApi'
+import { patientsApi } from './api/patientsApi'
+import { staffApi } from './api/staffApi'
+import { inventoryApi } from './api/inventoryApi'
+import { invoicesApi } from './api/invoicesApi'
+import { paymentsApi } from './api/paymentsApi'
+import { expensesApi } from './api/expensesApi'
+import authReducer from './slices/authSlice'
+import uiReducer from './slices/uiSlice'
+import { rtkQueryErrorLogger } from './middleware/errorMiddleware'
+
+export const store = configureStore({
+  reducer: {
+    // API slices
+    [authApi.reducerPath]: authApi.reducer,
+    [usersApi.reducerPath]: usersApi.reducer,
+    [appointmentsApi.reducerPath]: appointmentsApi.reducer,
+    [patientsApi.reducerPath]: patientsApi.reducer,
+    [staffApi.reducerPath]: staffApi.reducer,
+    [inventoryApi.reducerPath]: inventoryApi.reducer,
+    [invoicesApi.reducerPath]: invoicesApi.reducer,
+    [paymentsApi.reducerPath]: paymentsApi.reducer,
+    [expensesApi.reducerPath]: expensesApi.reducer,
+    
+    // Regular slices
+    auth: authReducer,
+    ui: uiReducer,
+  },
+  middleware: (getDefaultMiddleware) =>
+    getDefaultMiddleware({
+      serializableCheck: {
+        ignoredActions: [
+          // Ignore RTK Query actions
+          'api/executeQuery/fulfilled',
+          'api/executeQuery/pending',
+          'api/executeQuery/rejected',
+        ],
+      },
+    }).concat(
+      // RTK Query middleware
+      authApi.middleware,
+      usersApi.middleware,
+      appointmentsApi.middleware,
+      patientsApi.middleware,
+      staffApi.middleware,
+      inventoryApi.middleware,
+      invoicesApi.middleware,
+      paymentsApi.middleware,
+      expensesApi.middleware,
+      
+      // Custom middleware
+      rtkQueryErrorLogger
+    ),
+  devTools: process.env.NODE_ENV !== 'production',
+})
+
+export type RootState = ReturnType<typeof store.getState>
+export type AppDispatch = typeof store.dispatch
+
+// Inferred types
+export type AppStore = typeof store

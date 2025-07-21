@@ -1,0 +1,263 @@
+const AWS = require('aws-sdk');
+
+// Configure AWS SDK
+AWS.config.update({
+  accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+  secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+  region: process.env.AWS_REGION || 'us-east-1'
+});
+
+const dynamodb = new AWS.DynamoDB();
+const docClient = new AWS.DynamoDB.DocumentClient();
+
+// Table schemas for clinic management system
+const tableSchemas = {
+  Users: {
+    TableName: 'clinic_users',
+    KeySchema: [
+      { AttributeName: 'userId', KeyType: 'HASH' }
+    ],
+    AttributeDefinitions: [
+      { AttributeName: 'userId', AttributeType: 'S' },
+      { AttributeName: 'email', AttributeType: 'S' },
+      { AttributeName: 'role', AttributeType: 'S' }
+    ],
+    GlobalSecondaryIndexes: [
+      {
+        IndexName: 'email-index',
+        KeySchema: [
+          { AttributeName: 'email', KeyType: 'HASH' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      },
+      {
+        IndexName: 'role-index',
+        KeySchema: [
+          { AttributeName: 'role', KeyType: 'HASH' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      }
+    ],
+    BillingMode: 'PAY_PER_REQUEST'
+  },
+
+  Patients: {
+    TableName: 'clinic_patients',
+    KeySchema: [
+      { AttributeName: 'patientId', KeyType: 'HASH' }
+    ],
+    AttributeDefinitions: [
+      { AttributeName: 'patientId', AttributeType: 'S' },
+      { AttributeName: 'clinicId', AttributeType: 'S' },
+      { AttributeName: 'email', AttributeType: 'S' }
+    ],
+    GlobalSecondaryIndexes: [
+      {
+        IndexName: 'clinic-patients-index',
+        KeySchema: [
+          { AttributeName: 'clinicId', KeyType: 'HASH' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      },
+      {
+        IndexName: 'patient-email-index',
+        KeySchema: [
+          { AttributeName: 'email', KeyType: 'HASH' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      }
+    ],
+    BillingMode: 'PAY_PER_REQUEST'
+  },
+
+  Appointments: {
+    TableName: 'clinic_appointments',
+    KeySchema: [
+      { AttributeName: 'appointmentId', KeyType: 'HASH' }
+    ],
+    AttributeDefinitions: [
+      { AttributeName: 'appointmentId', AttributeType: 'S' },
+      { AttributeName: 'clinicId', AttributeType: 'S' },
+      { AttributeName: 'patientId', AttributeType: 'S' },
+      { AttributeName: 'staffId', AttributeType: 'S' },
+      { AttributeName: 'appointmentDate', AttributeType: 'S' }
+    ],
+    GlobalSecondaryIndexes: [
+      {
+        IndexName: 'clinic-appointments-index',
+        KeySchema: [
+          { AttributeName: 'clinicId', KeyType: 'HASH' },
+          { AttributeName: 'appointmentDate', KeyType: 'RANGE' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      },
+      {
+        IndexName: 'patient-appointments-index',
+        KeySchema: [
+          { AttributeName: 'patientId', KeyType: 'HASH' },
+          { AttributeName: 'appointmentDate', KeyType: 'RANGE' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      },
+      {
+        IndexName: 'staff-appointments-index',
+        KeySchema: [
+          { AttributeName: 'staffId', KeyType: 'HASH' },
+          { AttributeName: 'appointmentDate', KeyType: 'RANGE' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      }
+    ],
+    BillingMode: 'PAY_PER_REQUEST'
+  },
+
+  Inventory: {
+    TableName: 'clinic_inventory',
+    KeySchema: [
+      { AttributeName: 'productId', KeyType: 'HASH' }
+    ],
+    AttributeDefinitions: [
+      { AttributeName: 'productId', AttributeType: 'S' },
+      { AttributeName: 'clinicId', AttributeType: 'S' }
+    ],
+    GlobalSecondaryIndexes: [
+      {
+        IndexName: 'clinic-inventory-index',
+        KeySchema: [
+          { AttributeName: 'clinicId', KeyType: 'HASH' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      }
+    ],
+    BillingMode: 'PAY_PER_REQUEST'
+  },
+
+  Invoices: {
+    TableName: 'clinic_invoices',
+    KeySchema: [
+      { AttributeName: 'invoiceId', KeyType: 'HASH' }
+    ],
+    AttributeDefinitions: [
+      { AttributeName: 'invoiceId', AttributeType: 'S' },
+      { AttributeName: 'clinicId', AttributeType: 'S' },
+      { AttributeName: 'patientId', AttributeType: 'S' }
+    ],
+    GlobalSecondaryIndexes: [
+      {
+        IndexName: 'clinic-invoices-index',
+        KeySchema: [
+          { AttributeName: 'clinicId', KeyType: 'HASH' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      },
+      {
+        IndexName: 'patient-invoices-index',
+        KeySchema: [
+          { AttributeName: 'patientId', KeyType: 'HASH' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      }
+    ],
+    BillingMode: 'PAY_PER_REQUEST'
+  },
+
+  Payments: {
+    TableName: 'clinic_payments',
+    KeySchema: [
+      { AttributeName: 'paymentId', KeyType: 'HASH' }
+    ],
+    AttributeDefinitions: [
+      { AttributeName: 'paymentId', AttributeType: 'S' },
+      { AttributeName: 'invoiceId', AttributeType: 'S' },
+      { AttributeName: 'clinicId', AttributeType: 'S' }
+    ],
+    GlobalSecondaryIndexes: [
+      {
+        IndexName: 'invoice-payments-index',
+        KeySchema: [
+          { AttributeName: 'invoiceId', KeyType: 'HASH' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      },
+      {
+        IndexName: 'clinic-payments-index',
+        KeySchema: [
+          { AttributeName: 'clinicId', KeyType: 'HASH' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      }
+    ],
+    BillingMode: 'PAY_PER_REQUEST'
+  },
+
+  Expenses: {
+    TableName: 'clinic_expenses',
+    KeySchema: [
+      { AttributeName: 'expenseId', KeyType: 'HASH' }
+    ],
+    AttributeDefinitions: [
+      { AttributeName: 'expenseId', AttributeType: 'S' },
+      { AttributeName: 'clinicId', AttributeType: 'S' }
+    ],
+    GlobalSecondaryIndexes: [
+      {
+        IndexName: 'clinic-expenses-index',
+        KeySchema: [
+          { AttributeName: 'clinicId', KeyType: 'HASH' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      }
+    ],
+    BillingMode: 'PAY_PER_REQUEST'
+  },
+
+  AuditLogs: {
+    TableName: 'clinic_audit_logs',
+    KeySchema: [
+      { AttributeName: 'logId', KeyType: 'HASH' }
+    ],
+    AttributeDefinitions: [
+      { AttributeName: 'logId', AttributeType: 'S' },
+      { AttributeName: 'userId', AttributeType: 'S' },
+      { AttributeName: 'timestamp', AttributeType: 'S' }
+    ],
+    GlobalSecondaryIndexes: [
+      {
+        IndexName: 'user-audit-logs-index',
+        KeySchema: [
+          { AttributeName: 'userId', KeyType: 'HASH' },
+          { AttributeName: 'timestamp', KeyType: 'RANGE' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      }
+    ],
+    BillingMode: 'PAY_PER_REQUEST'
+  }
+};
+
+// Function to create all tables
+const createTables = async () => {
+  try {
+    for (const [tableName, schema] of Object.entries(tableSchemas)) {
+      try {
+        const result = await dynamodb.createTable(schema).promise();
+        console.log(`Table ${schema.TableName} created successfully:`, result.TableDescription.TableName);
+      } catch (error) {
+        if (error.code === 'ResourceInUseException') {
+          console.log(`Table ${schema.TableName} already exists`);
+        } else {
+          console.error(`Error creating table ${schema.TableName}:`, error);
+        }
+      }
+    }
+  } catch (error) {
+    console.error('Error creating tables:', error);
+  }
+};
+
+module.exports = {
+  dynamodb,
+  docClient,
+  createTables,
+  tableSchemas
+};

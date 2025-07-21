@@ -1,0 +1,64 @@
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  reactStrictMode: true,
+  swcMinify: true,
+
+  // Security headers for HIPAA compliance
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          {
+            key: "X-Frame-Options",
+            value: "DENY",
+          },
+          {
+            key: "X-Content-Type-Options",
+            value: "nosniff",
+          },
+          {
+            key: "X-XSS-Protection",
+            value: "1; mode=block",
+          },
+          {
+            key: "Referrer-Policy",
+            value: "strict-origin-when-cross-origin",
+          },
+          {
+            key: "Strict-Transport-Security",
+            value: "max-age=31536000; includeSubDomains",
+          },
+          {
+            key: "Content-Security-Policy",
+            value:
+              "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' http://localhost:4341 https://api.clinic-management.com;",
+          },
+        ],
+      },
+    ];
+  },
+
+  // Environment variables
+  env: {
+    API_BASE_URL: process.env.API_BASE_URL || "http://localhost:4341/api",
+    NEXT_PUBLIC_APP_NAME: "Clinic Management System",
+    NEXT_PUBLIC_APP_VERSION: "1.0.0",
+  },
+
+  // Disable server-side includes for security
+  poweredByHeader: false,
+
+  // Image optimization
+  images: {
+    domains: [],
+    formats: ["image/webp", "image/avif"],
+  },
+
+  // Experimental features
+  experimental: {
+    appDir: true,
+  },
+};
+
+module.exports = nextConfig;

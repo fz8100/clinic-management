@@ -1,0 +1,262 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+
+    --primary: 221.2 83.2% 53.3%;
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+
+    --muted: 210 40% 96%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+
+    --accent: 210 40% 96%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 221.2 83.2% 53.3%;
+
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 217.2 91.2% 59.8%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 224.3 76.3% 94.1%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
+@layer components {
+  /* Custom scrollbar for webkit browsers */
+  .custom-scrollbar::-webkit-scrollbar {
+    @apply w-2;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    @apply bg-secondary rounded-md;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    @apply bg-muted-foreground/30 rounded-md;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted-foreground/50;
+  }
+
+  /* HIPAA compliant form styles */
+  .secure-form {
+    @apply space-y-4 p-6 border border-border rounded-lg bg-card;
+  }
+
+  .secure-form .form-field {
+    @apply space-y-2;
+  }
+
+  .secure-form .form-field label {
+    @apply text-sm font-medium text-foreground;
+  }
+
+  .secure-form .form-field input,
+  .secure-form .form-field textarea,
+  .secure-form .form-field select {
+    @apply w-full px-3 py-2 border border-input rounded-md bg-background text-foreground;
+    @apply focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent;
+  }
+
+  .secure-form .form-field input[type="password"] {
+    @apply font-mono tracking-wider;
+  }
+
+  /* Dashboard card styles */
+  .dashboard-card {
+    @apply bg-card border border-border rounded-lg p-6 shadow-sm hover:shadow-md transition-shadow;
+  }
+
+  .dashboard-card h3 {
+    @apply text-lg font-semibold text-card-foreground mb-2;
+  }
+
+  .dashboard-card .metric {
+    @apply text-3xl font-bold text-primary;
+  }
+
+  .dashboard-card .metric-label {
+    @apply text-sm text-muted-foreground;
+  }
+
+  /* Status badges */
+  .status-badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .status-badge.active {
+    @apply bg-success-100 text-success-600;
+  }
+
+  .status-badge.inactive {
+    @apply bg-gray-100 text-gray-600;
+  }
+
+  .status-badge.pending {
+    @apply bg-warning-100 text-warning-600;
+  }
+
+  .status-badge.scheduled {
+    @apply bg-medical-100 text-medical-600;
+  }
+
+  .status-badge.completed {
+    @apply bg-success-100 text-success-600;
+  }
+
+  .status-badge.cancelled {
+    @apply bg-error-100 text-error-600;
+  }
+
+  /* Navigation styles */
+  .nav-link {
+    @apply flex items-center px-3 py-2 text-sm font-medium rounded-md;
+    @apply text-muted-foreground hover:text-foreground hover:bg-accent;
+    @apply transition-colors duration-150 ease-in-out;
+  }
+
+  .nav-link.active {
+    @apply text-foreground bg-accent;
+  }
+
+  .nav-link svg {
+    @apply w-5 h-5 mr-3;
+  }
+
+  /* Table styles */
+  .data-table {
+    @apply w-full border-collapse border border-border rounded-lg overflow-hidden;
+  }
+
+  .data-table th {
+    @apply bg-muted px-4 py-3 text-left text-sm font-medium text-muted-foreground border-b border-border;
+  }
+
+  .data-table td {
+    @apply px-4 py-3 text-sm text-foreground border-b border-border;
+  }
+
+  .data-table tr:hover {
+    @apply bg-muted/50;
+  }
+
+  /* Medical record specific styles */
+  .phi-protected {
+    @apply relative;
+  }
+
+  .phi-protected::before {
+    content: '';
+    @apply absolute inset-0 bg-gradient-to-r from-medical-50 to-transparent opacity-20 pointer-events-none;
+  }
+
+  /* Loading states */
+  .skeleton {
+    @apply animate-pulse bg-muted rounded;
+  }
+
+  /* Print styles for medical records */
+  @media print {
+    .no-print {
+      display: none !important;
+    }
+    
+    .print-break {
+      page-break-after: always;
+    }
+    
+    body {
+      @apply text-black bg-white;
+    }
+    
+    .dashboard-card {
+      @apply border border-gray-300 shadow-none;
+    }
+  }
+
+  /* Accessibility improvements */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Focus styles for keyboard navigation */
+  .focus-visible:focus {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  /* High contrast mode support */
+  @media (prefers-contrast: high) {
+    .status-badge {
+      @apply border-2;
+    }
+    
+    .nav-link:hover,
+    .nav-link.active {
+      @apply border border-foreground;
+    }
+  }
+}
