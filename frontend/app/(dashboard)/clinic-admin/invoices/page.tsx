@@ -196,15 +196,15 @@ export default function InvoicesPage() {
   const handleSendInvoice = async (invoice: Invoice) => {
     try {
       await sendInvoice(invoice.invoiceId).unwrap();
-      toast.success("Invoice sent", `Invoice ${invoice.invoiceNumber} has been sent successfully.`);
+      toast.success(`Invoice ${invoice.invoiceNumber} has been sent successfully.`);
     } catch (error) {
-      toast.error("Error", "Failed to send invoice. Please try again.");
+      toast.error("Failed to send invoice. Please try again.");
     }
   };
 
   const handlePrintInvoice = (invoice: Invoice) => {
     // Print functionality placeholder
-    toast.success("Print", `Printing invoice ${invoice.invoiceNumber}...`);
+    toast.success(`Printing invoice ${invoice.invoiceNumber}...`);
   };
 
   const handleDeleteInvoice = (invoice: Invoice) => {
@@ -217,11 +217,11 @@ export default function InvoicesPage() {
 
     try {
       await deleteInvoice(invoiceToDelete.invoiceId).unwrap();
-      toast.success("Invoice deleted", "The invoice has been successfully deleted.");
+      toast.success("The invoice has been successfully deleted.");
       setDeleteDialogOpen(false);
       setInvoiceToDelete(null);
     } catch (error) {
-      toast.error("Error", "Failed to delete invoice. Please try again.");
+      toast.error("Failed to delete invoice. Please try again.");
     }
   };
 

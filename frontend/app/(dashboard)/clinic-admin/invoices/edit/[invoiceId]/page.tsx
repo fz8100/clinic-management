@@ -140,7 +140,7 @@ export default function EditInvoicePage({ params }: EditInvoicePageProps) {
     e.preventDefault();
 
     if (!formData.dueDate || items.some(item => !item.description)) {
-      toast.error("Validation Error", "Please fill in all required fields and item descriptions.");
+      toast.error("Please fill in all required fields and item descriptions.");
       return;
     }
 
@@ -157,11 +157,11 @@ export default function EditInvoicePage({ params }: EditInvoicePageProps) {
         },
       }).unwrap();
 
-      toast.success("Success", "Invoice has been updated successfully.");
+      toast.success("Invoice has been updated successfully.");
 
       router.push("/clinic-admin/invoices");
     } catch (error) {
-      toast.error("Error", "Failed to update invoice. Please try again.");
+      toast.error("Failed to update invoice. Please try again.");
     }
   };
 

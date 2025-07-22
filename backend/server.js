@@ -18,6 +18,16 @@ const expenseRoutes = require("./routes/expenses");
 const communicationRoutes = require("./routes/communications");
 const alertRoutes = require("./routes/alerts");
 
+// New patient-related routes
+const treatmentNotesRoutes = require("./routes/treatmentNotes");
+const patientFilesRoutes = require("./routes/patientFiles");
+const casesRoutes = require("./routes/cases");
+const recallsRoutes = require("./routes/recalls");
+
+// Image upload routes
+const staffImagesRoutes = require("./routes/staffImages");
+const inventoryImagesRoutes = require("./routes/inventoryImages");
+
 const { auditLogger } = require("./middleware/auditLog");
 const { errorHandler } = require("./middleware/errorHandler");
 
@@ -96,6 +106,16 @@ app.use("/api/payments", paymentRoutes);
 app.use("/api/expenses", expenseRoutes);
 app.use("/api/communications", communicationRoutes);
 app.use("/api/alerts", alertRoutes);
+
+// New patient-related routes
+app.use("/api/treatment-notes", treatmentNotesRoutes);
+app.use("/api/patient-files", patientFilesRoutes);
+app.use("/api/cases", casesRoutes);
+app.use("/api/recalls", recallsRoutes);
+
+// Image upload routes
+app.use("/api/staff-images", staffImagesRoutes);
+app.use("/api/inventory-images", inventoryImagesRoutes);
 
 // Error handling middleware
 app.use(errorHandler);

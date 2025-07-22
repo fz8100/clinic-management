@@ -38,7 +38,55 @@ const calculateTax = (amount, country) => {
   };
 };
 
-// Get payments with search, filtering, and sorting
+// Get payments for a patient (NEW - for patient details page)
+router.get('/patient/:patientId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res) => {
+  try {
+    const { patientId } = req.params;
+    const user = req.user;
+
+    // Verify patient exists and user has access
+    const patientParams = {
+      TableName: 'clinic_patients',
+      Key: { patientId }
+    };
+
+    const patientResult = await docClient.send(new GetCommand(patientParams));
+    if (!patientResult.Item) {
+      return res.status(404).json({ error: 'Patient not found' });
+    }
+
+    if (user.role !== 'super_admin' && user.clinicId !== patientResult.Item.clinicId) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    // Get clinic payments and filter for this patient
+    const params = {
+      TableName: 'clinic_payments',
+      IndexName: 'clinic-payments-index',
+      KeyConditionExpression: 'clinicId = :clinicId',
+      FilterExpression: 'patientId = :patientId',
+      ExpressionAttributeValues: {
+        ':clinicId': patientResult.Item.clinicId,
+        ':patientId': patientId
+      },
+      ScanIndexForward: false
+    };
+
+    const result = await docClient.send(new QueryCommand(params));
+    const payments = result.Items || [];
+
+    res.json({
+      payments,
+      count: payments.length
+    });
+
+  } catch (error) {
+    console.error('Get patient payments error:', error);
+    res.status(500).json({ error: 'Failed to retrieve patient payments' });
+  }
+});
+
+// Get payments with search, filtering, and sorting (ORIGINAL)
 router.get('/', [
   authenticate, 
   authorize('super_admin', 'clinic_admin'),
@@ -120,7 +168,7 @@ router.get('/', [
   }
 });
 
-// Get single payment
+// Get single payment (ORIGINAL)
 router.get('/:paymentId', [
   authenticate, 
   authorize('super_admin', 'clinic_admin')
@@ -150,7 +198,7 @@ router.get('/:paymentId', [
   }
 });
 
-// Create payment
+// Create payment (ORIGINAL with TAXATION)
 router.post('/', [
   authenticate,
   authorize('super_admin', 'clinic_admin'),
@@ -330,7 +378,7 @@ router.post('/', [
   }
 });
 
-// Update payment
+// Update payment (ORIGINAL with TAXATION)
 router.put('/:paymentId', [
   authenticate,
   authorize('super_admin', 'clinic_admin'),
@@ -420,7 +468,7 @@ router.put('/:paymentId', [
   }
 });
 
-// Delete payment
+// Delete payment (ORIGINAL)
 router.delete('/:paymentId', [
   authenticate,
   authorize('super_admin', 'clinic_admin')
@@ -469,7 +517,7 @@ router.delete('/:paymentId', [
   }
 });
 
-// Get payment types
+// Get payment types (ORIGINAL)
 router.get('/types/list', [
   authenticate, 
   authorize('super_admin', 'clinic_admin')
@@ -482,7 +530,7 @@ router.get('/types/list', [
   }
 });
 
-// Get tax rates (same as invoices)
+// Get tax rates (ORIGINAL)
 router.get('/tax/rates', [
   authenticate, 
   authorize('super_admin', 'clinic_admin')
@@ -502,7 +550,7 @@ router.get('/tax/rates', [
   }
 });
 
-// Helper function to get country names
+// Helper function to get country names (ORIGINAL)
 function getCountryName(code) {
   const names = {
     'US': 'United States',

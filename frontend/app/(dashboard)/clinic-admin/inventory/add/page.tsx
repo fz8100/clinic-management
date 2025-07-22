@@ -28,6 +28,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Package, ArrowLeft, Upload, Save } from "lucide-react";
 import { useToast } from "@/hooks/useToast";
+import ImageUpload from "@/components/ImageUpload";
 
 export default function AddInventoryPage() {
   const router = useRouter();
@@ -49,6 +50,7 @@ export default function AddInventoryPage() {
 
   const [createInventoryItem, { isLoading: isCreating }] = useCreateInventoryItemMutation();
   const { data: categoriesData } = useGetCategoriesQuery();
+  const [createdProductId, setCreatedProductId] = useState<string | null>(null);
 
   // Access control
   if (userRole !== "clinic_admin" && userRole !== "super_admin") {
@@ -80,12 +82,12 @@ export default function AddInventoryPage() {
     e.preventDefault();
 
     if (!formData.productName || !formData.category) {
-      toast.error("Validation Error", "Product name and category are required.");
+      toast.error("Product name and category are required.");
       return;
     }
 
     try {
-      await createInventoryItem({
+      const result = await createInventoryItem({
         productName: formData.productName,
         category: formData.category,
         description: formData.description,
@@ -97,12 +99,28 @@ export default function AddInventoryPage() {
         imageUrl: formData.imageUrl || undefined,
       }).unwrap();
 
-      toast.success("Success", "Product has been added successfully.");
-
-      router.push("/clinic-admin/inventory");
+      if (result && result.product && result.product.productId) {
+        setCreatedProductId(result.product.productId);
+        toast.success("Product has been added successfully! You can now upload a product image.");
+      } else {
+        console.error('Invalid API response structure:', result);
+        toast.error('Product created but unable to proceed with image upload. Please refresh the page.');
+      }
     } catch (error) {
-      toast.error("Error", "Failed to add product. Please try again.");
+      console.error('Product creation error:', error);
+      toast.error("Failed to add product. Please try again.");
     }
+  };
+
+  const handleImageUploaded = (imageUrl: string) => {
+    setFormData(prev => ({
+      ...prev,
+      imageUrl: imageUrl
+    }));
+  };
+
+  const handleFinish = () => {
+    router.push("/clinic-admin/inventory");
   };
 
   return (
@@ -254,19 +272,26 @@ export default function AddInventoryPage() {
                   >
                     Cancel
                   </Button>
-                  <Button type="submit" disabled={isCreating}>
-                    {isCreating ? (
-                      <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                        Adding...
-                      </>
-                    ) : (
-                      <>
-                        <Save className="h-4 w-4 mr-2" />
-                        Add Product
-                      </>
-                    )}
-                  </Button>
+                  {createdProductId ? (
+                    <Button type="button" onClick={handleFinish}>
+                      <Save className="h-4 w-4 mr-2" />
+                      Finish & Go to Inventory
+                    </Button>
+                  ) : (
+                    <Button type="submit" disabled={isCreating}>
+                      {isCreating ? (
+                        <>
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                          Adding...
+                        </>
+                      ) : (
+                        <>
+                          <Save className="h-4 w-4 mr-2" />
+                          Add Product
+                        </>
+                      )}
+                    </Button>
+                  )}
                 </div>
               </form>
             </CardContent>
@@ -286,49 +311,49 @@ export default function AddInventoryPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                {/* Image Preview */}
-                <div className="aspect-square rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center bg-gray-50">
-                  {formData.imageUrl ? (
-                    <img
-                      src={formData.imageUrl}
-                      alt="Product preview"
-                      className="w-full h-full object-cover rounded-lg"
+              {createdProductId ? (
+                <ImageUpload
+                  currentImageUrl={formData.imageUrl}
+                  onImageUploaded={handleImageUploaded}
+                  uploadEndpoint={`/api/inventory-images/upload/${createdProductId}`}
+                  maxSizeMB={5}
+                  label=""
+                  placeholder="Upload product image"
+                />
+              ) : (
+                <div className="space-y-4">
+                  {/* Image Preview */}
+                  <div className="aspect-square rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center bg-gray-50">
+                    {formData.imageUrl ? (
+                      <img
+                        src={formData.imageUrl}
+                        alt="Product preview"
+                        className="w-full h-full object-cover rounded-lg"
+                      />
+                    ) : (
+                      <div className="text-center">
+                        <Upload className="mx-auto h-8 w-8 text-gray-400" />
+                        <p className="mt-2 text-sm text-gray-500">No image selected</p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Image URL Input */}
+                  <div className="space-y-2">
+                    <Label htmlFor="imageUrl">Image URL (Optional)</Label>
+                    <Input
+                      id="imageUrl"
+                      type="url"
+                      value={formData.imageUrl}
+                      onChange={(e) => handleInputChange("imageUrl", e.target.value)}
+                      placeholder="https://example.com/image.jpg"
                     />
-                  ) : (
-                    <div className="text-center">
-                      <Upload className="mx-auto h-8 w-8 text-gray-400" />
-                      <p className="mt-2 text-sm text-gray-500">No image selected</p>
-                    </div>
-                  )}
+                    <p className="text-xs text-muted-foreground">
+                      You can add an image URL now, or upload an image after creating the product
+                    </p>
+                  </div>
                 </div>
-
-                {/* Image URL Input */}
-                <div className="space-y-2">
-                  <Label htmlFor="imageUrl">Image URL</Label>
-                  <Input
-                    id="imageUrl"
-                    type="url"
-                    value={formData.imageUrl}
-                    onChange={(e) => handleInputChange("imageUrl", e.target.value)}
-                    placeholder="https://example.com/image.jpg"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Enter a direct URL to an image file
-                  </p>
-                </div>
-
-                {/* File Upload Placeholder */}
-                <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center">
-                  <Upload className="mx-auto h-6 w-6 text-gray-400 mb-2" />
-                  <p className="text-sm text-gray-500">
-                    File upload feature coming soon
-                  </p>
-                  <p className="text-xs text-gray-400 mt-1">
-                    Use image URL for now
-                  </p>
-                </div>
-              </div>
+              )}
             </CardContent>
           </Card>
 

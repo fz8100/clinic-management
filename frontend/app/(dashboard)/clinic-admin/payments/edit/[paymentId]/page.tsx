@@ -119,7 +119,7 @@ export default function EditPaymentPage({ params }: EditPaymentPageProps) {
     e.preventDefault();
 
     if (!formData.amount || !formData.paymentType) {
-      toast.error("Validation Error", "Amount and payment type are required.");
+      toast.error("Amount and payment type are required.");
       return;
     }
 
@@ -138,11 +138,11 @@ export default function EditPaymentPage({ params }: EditPaymentPageProps) {
         },
       }).unwrap();
 
-      toast.success("Success", "Payment has been updated successfully.");
+      toast.success("Payment has been updated successfully.");
 
       router.push("/clinic-admin/payments");
     } catch (error) {
-      toast.error("Error", "Failed to update payment. Please try again.");
+      toast.error("Failed to update payment. Please try again.");
     }
   };
 

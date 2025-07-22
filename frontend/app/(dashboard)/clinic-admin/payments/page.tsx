@@ -225,11 +225,11 @@ export default function PaymentsPage() {
 
     try {
       await deletePayment(paymentToDelete.paymentId).unwrap();
-      toast.success("Payment deleted", "The payment has been successfully deleted.");
+      toast.success("The payment has been successfully deleted.");
       setDeleteDialogOpen(false);
       setPaymentToDelete(null);
     } catch (error) {
-      toast.error("Error", "Failed to delete payment. Please try again.");
+      toast.error("Failed to delete payment. Please try again.");
     }
   };
 

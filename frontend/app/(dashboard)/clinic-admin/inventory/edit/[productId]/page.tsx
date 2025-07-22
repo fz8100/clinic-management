@@ -30,6 +30,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Package, ArrowLeft, Upload, Save, AlertTriangle } from "lucide-react";
 import { useToast } from "@/hooks/useToast";
+import ImageUpload from "@/components/ImageUpload";
 
 interface EditInventoryPageProps {
   params: {
@@ -110,11 +111,18 @@ export default function EditInventoryPage({ params }: EditInventoryPageProps) {
     }));
   };
 
+  const handleImageUploaded = (imageUrl: string) => {
+    setFormData(prev => ({
+      ...prev,
+      imageUrl: imageUrl
+    }));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!formData.productName || !formData.category) {
-      toast.error("Validation Error", "Product name and category are required.");
+      toast.error("Product name and category are required.");
       return;
     }
 
@@ -135,11 +143,11 @@ export default function EditInventoryPage({ params }: EditInventoryPageProps) {
         },
       }).unwrap();
 
-      toast.success("Success", "Product has been updated successfully.");
+      toast.success("Product has been updated successfully.");
 
       router.push("/clinic-admin/inventory");
     } catch (error) {
-      toast.error("Error", "Failed to update product. Please try again.");
+      toast.error("Failed to update product. Please try again.");
     }
   };
 
@@ -412,38 +420,14 @@ export default function EditInventoryPage({ params }: EditInventoryPageProps) {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                {/* Image Preview */}
-                <div className="aspect-square rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center bg-gray-50">
-                  {formData.imageUrl ? (
-                    <img
-                      src={formData.imageUrl}
-                      alt="Product preview"
-                      className="w-full h-full object-cover rounded-lg"
-                    />
-                  ) : (
-                    <div className="text-center">
-                      <Upload className="mx-auto h-8 w-8 text-gray-400" />
-                      <p className="mt-2 text-sm text-gray-500">No image selected</p>
-                    </div>
-                  )}
-                </div>
-
-                {/* Image URL Input */}
-                <div className="space-y-2">
-                  <Label htmlFor="imageUrl">Image URL</Label>
-                  <Input
-                    id="imageUrl"
-                    type="url"
-                    value={formData.imageUrl}
-                    onChange={(e) => handleInputChange("imageUrl", e.target.value)}
-                    placeholder="https://example.com/image.jpg"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Enter a direct URL to an image file
-                  </p>
-                </div>
-              </div>
+              <ImageUpload
+                currentImageUrl={formData.imageUrl}
+                onImageUploaded={handleImageUploaded}
+                uploadEndpoint={`/api/inventory-images/upload/${params.productId}`}
+                maxSizeMB={5}
+                label=""
+                placeholder="Upload product image"
+              />
             </CardContent>
           </Card>
 

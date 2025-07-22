@@ -203,11 +203,11 @@ export default function InventoryPage() {
 
     try {
       await deleteInventoryItem(productToDelete.productId).unwrap();
-      toast.success("Product deleted", "The product has been successfully deleted.");
+      toast.success("Product has been successfully deleted.");
       setDeleteDialogOpen(false);
       setProductToDelete(null);
     } catch (error) {
-      toast.error("Error", "Failed to delete product. Please try again.");
+      toast.error("Failed to delete product. Please try again.");
     }
   };
 

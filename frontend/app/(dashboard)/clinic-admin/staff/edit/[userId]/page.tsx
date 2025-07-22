@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/useToast';
 import { useRouter, useParams } from 'next/navigation';
 import { useAppSelector } from '@/hooks/redux';
 import { selectUserClinic } from '@/store/slices/authSlice';
+import ImageUpload from '@/components/ImageUpload';
 import Link from 'next/link';
 
 export default function EditStaffPage() {
@@ -33,10 +34,8 @@ export default function EditStaffPage() {
     status: 'active',
   });
   
-  const [profileImage, setProfileImage] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [currentProfileImageUrl, setCurrentProfileImageUrl] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Mock data loading - in real app this would be an API call
   useEffect(() => {
@@ -67,21 +66,9 @@ export default function EditStaffPage() {
     }));
   };
 
-  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error('Image size must be less than 5MB');
-        return;
-      }
-      
-      setProfileImage(file);
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        setImagePreview(e.target?.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
+  const handleImageUploaded = (imageUrl: string) => {
+    setCurrentProfileImageUrl(imageUrl);
+    toast.success('Profile image updated successfully');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -139,56 +126,13 @@ export default function EditStaffPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             {/* Profile Image */}
-            <div className="space-y-2">
-              <Label>Profile Image</Label>
-              <div className="flex items-center space-x-4">
-                <div className="relative">
-                  <div className="w-20 h-20 rounded-full border-2 border-gray-300 flex items-center justify-center overflow-hidden bg-gray-50">
-                    {imagePreview ? (
-                      <img src={imagePreview} alt="Profile" className="w-full h-full object-cover" />
-                    ) : (
-                      <User className="w-8 h-8 text-gray-400" />
-                    )}
-                  </div>
-                  {imagePreview && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setImagePreview(null);
-                        setProfileImage(null);
-                        if (fileInputRef.current) {
-                          fileInputRef.current.value = '';
-                        }
-                      }}
-                      className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center text-xs hover:bg-red-600"
-                    >
-                      ×
-                    </button>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    <Upload className="w-4 h-4 mr-2" />
-                    Change Photo
-                  </Button>
-                  <p className="text-xs text-muted-foreground">
-                    JPG, PNG up to 5MB
-                  </p>
-                </div>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImageUpload}
-                  className="hidden"
-                />
-              </div>
-            </div>
+            <ImageUpload
+              currentImageUrl={currentProfileImageUrl}
+              onImageUploaded={handleImageUploaded}
+              uploadEndpoint={`/api/staff-images/upload/${userId}`}
+              maxSizeMB={5}
+              label="Profile Image"
+            />
             
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">

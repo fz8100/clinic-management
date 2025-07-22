@@ -1,9 +1,10 @@
-const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand, ScanCommand } = require('@aws-sdk/lib-dynamodb');
+const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand } = require('@aws-sdk/lib-dynamodb');
 const express = require('express');
 const { body, validationResult, query } = require('express-validator');
 const { docClient } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
 const { v4: uuidv4 } = require('uuid');
+
 const router = express.Router();
 
 // Tax rates for different countries
@@ -27,7 +28,52 @@ const calculateTax = (subtotal, country) => {
   };
 };
 
-// Get invoices with search, sorting, and pagination
+// Get invoices for a patient
+router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res) => {
+  try {
+    const { patientId } = req.params;
+    const user = req.user;
+
+    // Verify patient exists and user has access
+    const patientParams = {
+      TableName: 'clinic_patients',
+      Key: { patientId }
+    };
+
+    const patientResult = await docClient.send(new GetCommand(patientParams));
+    if (!patientResult.Item) {
+      return res.status(404).json({ error: 'Patient not found' });
+    }
+
+    if (user.role !== 'super_admin' && user.clinicId !== patientResult.Item.clinicId) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    const params = {
+      TableName: 'clinic_invoices',
+      IndexName: 'patient-invoices-index',
+      KeyConditionExpression: 'patientId = :patientId',
+      ExpressionAttributeValues: {
+        ':patientId': patientId
+      },
+      ScanIndexForward: false
+    };
+
+    const result = await docClient.send(new QueryCommand(params));
+    const invoices = result.Items || [];
+
+    res.json({
+      invoices,
+      count: invoices.length
+    });
+
+  } catch (error) {
+    console.error('Get patient invoices error:', error);
+    res.status(500).json({ error: 'Failed to retrieve patient invoices' });
+  }
+});
+
+// Get invoices with search, sorting, and pagination (ORIGINAL)
 router.get('/', [
   authenticate, 
   authorize('super_admin', 'clinic_admin'),
@@ -101,7 +147,7 @@ router.get('/', [
   }
 });
 
-// Get single invoice
+// Get single invoice (ORIGINAL)
 router.get('/:invoiceId', [
   authenticate, 
   authorize('super_admin', 'clinic_admin')
@@ -131,7 +177,7 @@ router.get('/:invoiceId', [
   }
 });
 
-// Create invoice
+// Create invoice (ORIGINAL with TAXATION)
 router.post('/', [
   authenticate,
   authorize('super_admin', 'clinic_admin'),
@@ -204,7 +250,76 @@ router.post('/', [
   }
 });
 
-// Update invoice
+// Create invoice for patient (NEW - for patient details page)
+router.post('/patient/:patientId', [
+  authenticate,
+  authorize('super_admin', 'clinic_admin'),
+  body('description').notEmpty().trim().isLength({ min: 1, max: 200 }),
+  body('amount').isFloat({ min: 0.01 }),
+  body('dueDate').isISO8601(),
+  body('items').isArray({ min: 1 })
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
+    const { patientId } = req.params;
+    const { description, amount, dueDate, items } = req.body;
+    const user = req.user;
+
+    const patientParams = {
+      TableName: 'clinic_patients',
+      Key: { patientId }
+    };
+
+    const patientResult = await docClient.send(new GetCommand(patientParams));
+    if (!patientResult.Item) {
+      return res.status(404).json({ error: 'Patient not found' });
+    }
+
+    if (user.role !== 'super_admin' && user.clinicId !== patientResult.Item.clinicId) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    const invoiceId = uuidv4();
+    const now = new Date().toISOString();
+
+    const invoice = {
+      invoiceId,
+      invoiceNumber: `INV-${Date.now().toString().slice(-6)}`,
+      patientId,
+      clinicId: patientResult.Item.clinicId,
+      description,
+      amount,
+      status: 'pending',
+      dueDate,
+      items,
+      createdAt: now,
+      updatedAt: now,
+      createdBy: user.userId
+    };
+
+    const params = {
+      TableName: 'clinic_invoices',
+      Item: invoice
+    };
+
+    await docClient.send(new PutCommand(params));
+
+    res.status(201).json({
+      message: 'Invoice created successfully',
+      invoice
+    });
+
+  } catch (error) {
+    console.error('Create invoice error:', error);
+    res.status(500).json({ error: 'Failed to create invoice' });
+  }
+});
+
+// Update invoice (ORIGINAL with TAXATION)
 router.put('/:invoiceId', [
   authenticate,
   authorize('super_admin', 'clinic_admin'),
@@ -299,7 +414,7 @@ router.put('/:invoiceId', [
   }
 });
 
-// Send invoice (update status)
+// Send invoice (update status) (ORIGINAL)
 router.post('/:invoiceId/send', [
   authenticate,
   authorize('super_admin', 'clinic_admin')
@@ -349,7 +464,7 @@ router.post('/:invoiceId/send', [
   }
 });
 
-// Delete invoice
+// Delete invoice (ORIGINAL)
 router.delete('/:invoiceId', [
   authenticate,
   authorize('super_admin', 'clinic_admin')
@@ -398,7 +513,7 @@ router.delete('/:invoiceId', [
   }
 });
 
-// Get tax rates
+// Get tax rates (ORIGINAL)
 router.get('/tax/rates', [
   authenticate, 
   authorize('super_admin', 'clinic_admin')
@@ -418,7 +533,7 @@ router.get('/tax/rates', [
   }
 });
 
-// Helper function to get country names
+// Helper function to get country names (ORIGINAL)
 function getCountryName(code) {
   const names = {
     'US': 'United States',
