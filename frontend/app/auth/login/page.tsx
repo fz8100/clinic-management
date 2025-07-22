@@ -46,9 +46,9 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (isAuthenticated) {
-      router.push("/dashboard");
+      router.push(route);
     }
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated, router, route]);
 
   useEffect(() => {
     const reason = searchParams.get("reason");
@@ -85,7 +85,7 @@ export default function LoginPage() {
         })
       );
 
-      router.push("/dashboard");
+      router.push(route);
     } catch (error: any) {
       dispatch(
         addToast({

@@ -1,18 +1,18 @@
-const AWS = require('aws-sdk');
+const { DynamoDBClient, DescribeTableCommand } = require('@aws-sdk/client-dynamodb');
 require('dotenv').config();
 
-// Configure AWS SDK
-AWS.config.update({
-  accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-  secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-  region: process.env.AWS_REGION || 'us-east-1'
+// Configure AWS SDK v3
+const dynamoDBClient = new DynamoDBClient({
+  region: process.env.AWS_REGION || 'us-east-1',
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+  }
 });
-
-const dynamodb = new AWS.DynamoDB();
 
 async function checkGSIStatus() {
   try {
-    const result = await dynamodb.describeTable({TableName: 'clinic_users'}).promise();
+    const result = await dynamoDBClient.send(new DescribeTableCommand({TableName: 'clinic_users'}));
     const gsi = result.Table.GlobalSecondaryIndexes?.find(g => g.IndexName === 'clinic-users-index');
     
     console.log('=== GSI Status Check ===');

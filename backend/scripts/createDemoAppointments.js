@@ -1,3 +1,4 @@
+const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand, ScanCommand } = require('@aws-sdk/lib-dynamodb');
 require('dotenv').config();
 const { docClient } = require('../config/database');
 const { v4: uuidv4 } = require('uuid');
@@ -13,7 +14,7 @@ async function createDemoAppointments() {
     ExpressionAttributeValues: { ':email': 'staff@example.com' }
   };
   
-  const staffResult = await docClient.query(staffQuery).promise();
+  const staffResult = await docClient.send(new QueryCommand(staffQuery);
   if (!staffResult.Items || staffResult.Items.length === 0) {
     console.log('❌ Staff user not found');
     return;
@@ -28,7 +29,7 @@ async function createDemoAppointments() {
     const patientId = uuidv4();
     patientIds.push(patientId);
     
-    await docClient.put({
+    await docClient.send(new PutCommand({
       TableName: 'clinic_patients',
       Item: {
         patientId,
@@ -46,7 +47,7 @@ async function createDemoAppointments() {
         updatedAt: now.toISOString(),
         createdBy: staff.userId
       }
-    }).promise();
+    });
   }
   
   // Create demo appointments for different time periods
@@ -142,10 +143,10 @@ async function createDemoAppointments() {
   
   for (const appointment of appointments) {
     try {
-      await docClient.put({
+      await docClient.send(new PutCommand({
         TableName: 'clinic_appointments',
         Item: appointment
-      }).promise();
+      });
       console.log(`✅ Created appointment: ${appointment.type} on ${new Date(appointment.appointmentDate).toLocaleDateString()}`);
     } catch (error) {
       console.error(`❌ Error creating appointment: ${error.message}`);

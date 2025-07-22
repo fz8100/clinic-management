@@ -1,3 +1,4 @@
+const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand, ScanCommand } = require('@aws-sdk/lib-dynamodb');
 const jwt = require('jsonwebtoken');
 const { docClient } = require('../config/database');
 const { encryptPHI, decryptPHI } = require('../utils/encryption');
@@ -20,7 +21,7 @@ const authenticate = async (req, res, next) => {
       Key: { userId: decoded.userId }
     };
 
-    const result = await docClient.get(params).promise();
+    const result = await docClient.send(new GetCommand(params));
     
     if (!result.Item) {
       return res.status(401).json({ error: 'Invalid token.' });
@@ -120,7 +121,7 @@ const authorizePatientAccess = async (req, res, next) => {
         }
       };
 
-      const result = await docClient.query(params).promise();
+      const result = await docClient.send(new QueryCommand(params));
       
       if (result.Items.length === 0) {
         return res.status(403).json({ 

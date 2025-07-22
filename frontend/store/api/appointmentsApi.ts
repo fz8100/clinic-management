@@ -79,6 +79,56 @@ export const appointmentsApi = createApi({
         body: data,
       }),
       invalidatesTags: ["AppointmentList"],
+      async onQueryStarted(data, { dispatch, queryFulfilled }) {
+        // Optimistic update: Add appointment to cache immediately
+        const optimisticAppointment: Appointment = {
+          appointmentId: `temp-${Date.now()}`,
+          patientId: data.patientId,
+          staffId: data.staffId,
+          clinicId: data.clinicId,
+          appointmentDate: data.appointmentDate,
+          duration: data.duration,
+          type: data.type,
+          status: 'scheduled',
+          notes: data.notes || '',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          createdBy: 'current-user'
+        };
+
+        const patchResult = dispatch(
+          appointmentsApi.util.updateQueryData(
+            'getAppointments',
+            { clinicId: data.clinicId },
+            (draft) => {
+              draft.appointments.unshift(optimisticAppointment);
+              draft.count += 1;
+            }
+          )
+        );
+
+        try {
+          const { data: result } = await queryFulfilled;
+          // Update with real data from server
+          dispatch(
+            appointmentsApi.util.updateQueryData(
+              'getAppointments', 
+              { clinicId: data.clinicId },
+              (draft) => {
+                const index = draft.appointments.findIndex(
+                  app => app.appointmentId === optimisticAppointment.appointmentId
+                );
+                if (index !== -1) {
+                  draft.appointments[index] = result.appointment;
+                }
+              }
+            )
+          );
+        } catch (error) {
+          // Rollback optimistic update on error
+          patchResult.undo();
+        }
+      },
     }),
 
     updateAppointment: builder.mutation<
@@ -94,6 +144,89 @@ export const appointmentsApi = createApi({
         { type: "Appointment", id: appointmentId },
         "AppointmentList",
       ],
+      async onQueryStarted({ appointmentId, data }, { dispatch, queryFulfilled }) {
+        // Optimistic update: Update appointment in all relevant queries
+        const patches: any[] = [];
+        
+        // Update in getAppointments queries
+        patches.push(
+          dispatch(
+            appointmentsApi.util.updateQueryData(
+              'getAppointments',
+              {},
+              (draft) => {
+                const appointment = draft.appointments.find(
+                  app => app.appointmentId === appointmentId
+                );
+                if (appointment) {
+                  Object.assign(appointment, data, {
+                    updatedAt: new Date().toISOString()
+                  });
+                }
+              }
+            )
+          )
+        );
+
+        try {
+          const { data: result } = await queryFulfilled;
+          // Update with real data from server
+          dispatch(
+            appointmentsApi.util.updateQueryData(
+              'getAppointments',
+              {},
+              (draft) => {
+                const appointment = draft.appointments.find(
+                  app => app.appointmentId === appointmentId
+                );
+                if (appointment) {
+                  Object.assign(appointment, result.appointment);
+                }
+              }
+            )
+          );
+        } catch (error) {
+          // Rollback all optimistic updates on error
+          patches.forEach(patch => patch.undo());
+        }
+      },
+    }),
+
+    deleteAppointment: builder.mutation<
+      { message: string },
+      { appointmentId: string; clinicId: string }
+    >({
+      query: ({ appointmentId }) => ({
+        url: `/${appointmentId}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: (result, error, { appointmentId }) => [
+        { type: "Appointment", id: appointmentId },
+        "AppointmentList",
+      ],
+      async onQueryStarted({ appointmentId, clinicId }, { dispatch, queryFulfilled }) {
+        // Optimistic update: Remove appointment from cache
+        const patchResult = dispatch(
+          appointmentsApi.util.updateQueryData(
+            'getAppointments',
+            { clinicId },
+            (draft) => {
+              draft.appointments = draft.appointments.filter(
+                app => app.appointmentId !== appointmentId
+              );
+              draft.count = Math.max(0, draft.count - 1);
+            }
+          )
+        );
+
+        try {
+          await queryFulfilled;
+          // Success - optimistic update was correct
+        } catch (error) {
+          // Rollback optimistic update on error
+          patchResult.undo();
+        }
+      },
     }),
   }),
 });
@@ -102,4 +235,5 @@ export const {
   useGetAppointmentsQuery,
   useCreateAppointmentMutation,
   useUpdateAppointmentMutation,
+  useDeleteAppointmentMutation,
 } = appointmentsApi;

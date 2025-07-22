@@ -1,3 +1,4 @@
+const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand, ScanCommand } = require('@aws-sdk/lib-dynamodb');
 const express = require('express');
 const { docClient } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
@@ -16,7 +17,7 @@ router.get('/', authenticate, authorize('super_admin', 'clinic_admin'), async (r
       }
     };
 
-    const result = await docClient.query(params).promise();
+    const result = await docClient.send(new QueryCommand(params));
     res.json({ expenses: result.Items });
   } catch (error) {
     res.status(500).json({ error: 'Failed to retrieve expenses' });

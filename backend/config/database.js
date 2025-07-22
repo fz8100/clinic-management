@@ -1,14 +1,16 @@
-const AWS = require('aws-sdk');
+const { DynamoDBClient, CreateTableCommand } = require('@aws-sdk/client-dynamodb');
+const { DynamoDBDocumentClient, QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand, ScanCommand } = require('@aws-sdk/lib-dynamodb');
 
-// Configure AWS SDK
-AWS.config.update({
-  accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-  secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-  region: process.env.AWS_REGION || 'us-east-1'
+// Configure AWS SDK v3
+const dynamoDBClient = new DynamoDBClient({
+  region: process.env.AWS_REGION || 'us-east-1',
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+  }
 });
 
-const dynamodb = new AWS.DynamoDB();
-const docClient = new AWS.DynamoDB.DocumentClient();
+const docClient = DynamoDBDocumentClient.from(dynamoDBClient);
 
 // Table schemas for clinic management system
 const tableSchemas = {
@@ -280,10 +282,11 @@ const createTables = async () => {
   try {
     for (const [tableName, schema] of Object.entries(tableSchemas)) {
       try {
-        const result = await dynamodb.createTable(schema).promise();
+        const command = new CreateTableCommand(schema);
+        const result = await dynamoDBClient.send(command);
         console.log(`Table ${schema.TableName} created successfully:`, result.TableDescription.TableName);
       } catch (error) {
-        if (error.code === 'ResourceInUseException') {
+        if (error.name === 'ResourceInUseException') {
           console.log(`Table ${schema.TableName} already exists`);
         } else {
           console.error(`Error creating table ${schema.TableName}:`, error);
@@ -296,7 +299,7 @@ const createTables = async () => {
 };
 
 module.exports = {
-  dynamodb,
+  dynamoDBClient,
   docClient,
   createTables,
   tableSchemas

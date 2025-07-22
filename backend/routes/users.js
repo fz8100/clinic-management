@@ -1,6 +1,7 @@
 const express = require('express');
 const { body, validationResult } = require('express-validator');
 const { docClient } = require('../config/database');
+const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand, ScanCommand } = require('@aws-sdk/lib-dynamodb');
 const { authenticate, authorize, authorizeClinicAccess } = require('../middleware/auth');
 const { encryptPHI, decryptPHI } = require('../utils/encryption');
 const { v4: uuidv4 } = require('uuid');
@@ -36,7 +37,7 @@ router.get('/', authenticate, authorize('super_admin'), async (req, res) => {
         params.ExpressionAttributeValues[':status'] = status;
       }
 
-      const result = await docClient.query(params).promise();
+      const result = await docClient.send(new QueryCommand(params));
       
       // Remove sensitive data
       const sanitizedUsers = result.Items.map(user => {
@@ -61,7 +62,7 @@ router.get('/', authenticate, authorize('super_admin'), async (req, res) => {
         };
       }
 
-      const result = await docClient.scan(params).promise();
+      const result = await docClient.send(new ScanCommand(params));
       
       // Remove sensitive data
       const sanitizedUsers = result.Items.map(user => {
@@ -110,7 +111,7 @@ router.get('/clinic/:clinicId', authenticate, authorize('super_admin', 'clinic_a
       params.ExpressionAttributeValues[':role'] = role;
     }
 
-    const result = await docClient.scan(params).promise();
+    const result = await docClient.send(new ScanCommand(params));
     
     // Remove sensitive data
     const sanitizedUsers = result.Items.map(user => {
@@ -147,7 +148,7 @@ router.get('/:userId', authenticate, async (req, res) => {
       Key: { userId }
     };
 
-    const result = await docClient.get(params).promise();
+    const result = await docClient.send(new GetCommand(params));
     
     if (!result.Item) {
       return res.status(404).json({ error: 'User not found' });
@@ -198,7 +199,7 @@ router.put('/:userId', [
       Key: { userId }
     };
 
-    const result = await docClient.get(params).promise();
+    const result = await docClient.send(new GetCommand(params));
     
     if (!result.Item) {
       return res.status(404).json({ error: 'User not found' });
@@ -275,7 +276,7 @@ router.put('/:userId', [
       ReturnValues: 'ALL_NEW'
     };
 
-    const updateResult = await docClient.update(updateParams).promise();
+    const updateResult = await docClient.send(new UpdateCommand(updateParams));
     
     // Remove sensitive data from response
     const { password, encryptedData, refreshToken, ...safeUser } = updateResult.Attributes;
@@ -314,7 +315,7 @@ router.patch('/:userId/approval', [
       Key: { userId }
     };
 
-    const result = await docClient.get(params).promise();
+    const result = await docClient.send(new GetCommand(params));
     
     if (!result.Item) {
       return res.status(404).json({ error: 'User not found' });
@@ -350,7 +351,7 @@ router.patch('/:userId/approval', [
       updateParams.ExpressionAttributeValues[':reason'] = reason;
     }
 
-    await docClient.update(updateParams).promise();
+    await docClient.send(new UpdateCommand(updateParams));
 
     res.json({
       message: `User ${action}d successfully`,
@@ -377,7 +378,7 @@ router.delete('/:userId', authenticate, authorize('super_admin', 'clinic_admin')
       Key: { userId }
     };
 
-    const result = await docClient.get(params).promise();
+    const result = await docClient.send(new GetCommand(params));
     
     if (!result.Item) {
       return res.status(404).json({ error: 'User not found' });
@@ -398,7 +399,7 @@ router.delete('/:userId', authenticate, authorize('super_admin', 'clinic_admin')
     // For GDPR/HIPAA compliance, we typically deactivate rather than permanently delete
     if (permanent === 'true' && currentUser.role === 'super_admin') {
       // Permanent deletion (use with caution)
-      await docClient.delete(params).promise();
+      await docClient.send(new DeleteCommand(params));
       res.json({ message: 'User permanently deleted' });
     } else {
       // Soft delete - deactivate account
@@ -418,7 +419,7 @@ router.delete('/:userId', authenticate, authorize('super_admin', 'clinic_admin')
         }
       };
 
-      await docClient.update(updateParams).promise();
+      await docClient.send(new UpdateCommand(updateParams));
       res.json({ message: 'User deactivated successfully' });
     }
 

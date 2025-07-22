@@ -139,10 +139,10 @@ export default function StaffAvailabilityPage() {
     };
   }, [currentDate, currentView]);
 
-  // Fetch data - moved before conditional return
+  // Fetch data - only fetch clinic users for clinic admins
   const { data: staffData } = useGetClinicUsersQuery(
     clinicId ? { clinicId } : { clinicId: "" },
-    { skip: !clinicId }
+    { skip: !clinicId || userRole === 'staff' } // Skip for staff users
   );
 
   const { data: appointmentsData, isLoading: isLoadingAppointments } =
@@ -191,8 +191,18 @@ export default function StaffAvailabilityPage() {
 
   // Filter staff members only (for admin view)
   const staffMembers = useMemo(() => {
+    if (userRole === 'staff') {
+      // For staff users, create a minimal staff member object for themselves
+      return user ? [{
+        userId: user.userId,
+        firstName: user.firstName || '',
+        lastName: user.lastName || '',
+        email: user.email || '',
+        role: 'staff'
+      }] : [];
+    }
     return staffData?.users?.filter(user => user.role === 'staff') || [];
-  }, [staffData]);
+  }, [staffData, userRole, user]);
 
   // Process appointments into calendar events
   const appointmentEvents: AppointmentEvent[] = useMemo(() => {

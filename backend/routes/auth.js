@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { body, validationResult } = require('express-validator');
 const { docClient } = require('../config/database');
+const { QueryCommand, PutCommand, GetCommand, UpdateCommand, ScanCommand } = require('@aws-sdk/lib-dynamodb');
 const { encryptPHI, generateSecureToken } = require('../utils/encryption');
 const { authenticate } = require('../middleware/auth');
 const { v4: uuidv4 } = require('uuid');
@@ -36,7 +37,7 @@ router.post('/register', [
       }
     };
 
-    const existingUser = await docClient.query(existingUserParams).promise();
+    const existingUser = await docClient.send(new QueryCommand(existingUserParams));
     if (existingUser.Items.length > 0) {
       return res.status(400).json({ error: 'User with this email already exists' });
     }
@@ -88,7 +89,7 @@ router.post('/register', [
       Item: user
     };
 
-    await docClient.put(params).promise();
+    await docClient.send(new PutCommand(params));
 
     // Remove sensitive data from response
     const { password: pwd, encryptedData, ...safeUser } = user;
@@ -127,7 +128,7 @@ router.post('/login', [
       }
     };
 
-    const result = await docClient.query(params).promise();
+    const result = await docClient.send(new QueryCommand(params));
     
     if (result.Items.length === 0) {
       return res.status(401).json({ error: 'Invalid credentials' });
@@ -173,7 +174,7 @@ router.post('/login', [
         updateParams.ExpressionAttributeValues[':lockedUntil'] = new Date(Date.now() + lockDuration).toISOString();
       }
 
-      await docClient.update(updateParams).promise();
+      await docClient.send(new UpdateCommand(updateParams));
       
       return res.status(401).json({ error: 'Invalid credentials' });
     }
@@ -206,7 +207,7 @@ router.post('/login', [
       }
     };
 
-    await docClient.update(updateParams).promise();
+    await docClient.send(new UpdateCommand(updateParams));
 
     // Remove sensitive data from response
     const { password: pwd, encryptedData, refreshToken: rt, ...safeUser } = user;
@@ -241,7 +242,7 @@ router.post('/refresh', [
       }
     };
 
-    const result = await docClient.scan(params).promise();
+    const result = await docClient.send(new ScanCommand(params));
     
     if (result.Items.length === 0) {
       return res.status(401).json({ error: 'Invalid refresh token' });
@@ -279,7 +280,7 @@ router.post('/refresh', [
       }
     };
 
-    await docClient.update(updateParams).promise();
+    await docClient.send(new UpdateCommand(updateParams));
 
     res.json({
       accessToken,
@@ -308,7 +309,7 @@ router.post('/logout', authenticate, async (req, res) => {
       }
     };
 
-    await docClient.update(params).promise();
+    await docClient.send(new UpdateCommand(params));
 
     res.json({ message: 'Logged out successfully' });
 
@@ -339,7 +340,7 @@ router.post('/change-password', [
       Key: { userId }
     };
 
-    const result = await docClient.get(params).promise();
+    const result = await docClient.send(new GetCommand(params));
     const user = result.Item;
 
     // Verify current password
@@ -363,7 +364,7 @@ router.post('/change-password', [
       }
     };
 
-    await docClient.update(updateParams).promise();
+    await docClient.send(new UpdateCommand(updateParams));
 
     res.json({ message: 'Password changed successfully' });
 

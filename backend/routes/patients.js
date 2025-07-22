@@ -1,3 +1,4 @@
+const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand, ScanCommand } = require('@aws-sdk/lib-dynamodb');
 const express = require('express');
 const { body, validationResult } = require('express-validator');
 const { docClient } = require('../config/database');
@@ -28,7 +29,7 @@ router.get('/', authenticate, authorize('super_admin', 'clinic_admin', 'staff'),
       Limit: parseInt(limit)
     };
 
-    const result = await docClient.query(params).promise();
+    const result = await docClient.send(new QueryCommand(params));
     let patients = result.Items;
     
     // Apply search filter if provided
@@ -64,7 +65,7 @@ router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin',
       Key: { patientId }
     };
 
-    const result = await docClient.get(params).promise();
+    const result = await docClient.send(new GetCommand(params));
     
     if (!result.Item) {
       return res.status(404).json({ error: 'Patient not found' });
@@ -133,7 +134,7 @@ router.post('/', [
         ExpressionAttributeValues: { ':email': email }
       };
 
-      const existingPatientResult = await docClient.query(existingPatientParams).promise();
+      const existingPatientResult = await docClient.send(new QueryCommand(existingPatientParams));
       if (existingPatientResult.Items.length > 0) {
         return res.status(400).json({ error: 'Email already exists' });
       }
@@ -201,7 +202,7 @@ router.post('/', [
       Item: patient
     };
 
-    await docClient.put(patientParams).promise();
+    await docClient.send(new PutCommand(patientParams));
 
     // Save user account if credentials were generated
     if (userAccount) {
@@ -209,7 +210,7 @@ router.post('/', [
         TableName: 'clinic_users',
         Item: userAccount
       };
-      await docClient.put(userParams).promise();
+      await docClient.send(new PutCommand(userParams));
     }
 
     // Prepare response (exclude sensitive data)
@@ -267,7 +268,7 @@ router.put('/:patientId', [
       Key: { patientId }
     };
 
-    const result = await docClient.get(params).promise();
+    const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
       return res.status(404).json({ error: 'Patient not found' });
     }
@@ -288,7 +289,7 @@ router.put('/:patientId', [
         ExpressionAttributeValues: { ':email': updateData.email }
       };
 
-      const existingEmailResult = await docClient.query(existingEmailParams).promise();
+      const existingEmailResult = await docClient.send(new QueryCommand(existingEmailParams));
       if (existingEmailResult.Items.length > 0) {
         return res.status(400).json({ error: 'Email already exists' });
       }
@@ -344,7 +345,7 @@ router.put('/:patientId', [
       ReturnValues: 'ALL_NEW'
     };
 
-    const updateResult = await docClient.update(updateParams).promise();
+    const updateResult = await docClient.send(new UpdateCommand(updateParams));
     
     // Remove sensitive data from response
     const { encryptedData, ...safePatient } = updateResult.Attributes;
@@ -372,7 +373,7 @@ router.delete('/:patientId', authenticate, authorize('super_admin', 'clinic_admi
       Key: { patientId }
     };
 
-    const result = await docClient.get(params).promise();
+    const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
       return res.status(404).json({ error: 'Patient not found' });
     }
@@ -400,7 +401,7 @@ router.delete('/:patientId', authenticate, authorize('super_admin', 'clinic_admi
       }
     };
 
-    await docClient.update(updateParams).promise();
+    await docClient.send(new UpdateCommand(updateParams));
 
     // Also deactivate associated user account if exists
     if (patient.userId) {
@@ -420,7 +421,7 @@ router.delete('/:patientId', authenticate, authorize('super_admin', 'clinic_admi
         }
       };
 
-      await docClient.update(userUpdateParams).promise();
+      await docClient.send(new UpdateCommand(userUpdateParams));
     }
 
     res.json({ message: 'Patient removed successfully' });

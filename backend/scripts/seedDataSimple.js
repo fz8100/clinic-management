@@ -1,3 +1,4 @@
+const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand, ScanCommand } = require('@aws-sdk/lib-dynamodb');
 require("dotenv").config();
 const bcrypt = require("bcryptjs");
 const { docClient } = require("../config/database");
@@ -128,7 +129,7 @@ async function seedDemoDataSimple() {
           },
         };
 
-        const existingResult = await docClient.query(existingParams).promise();
+        const existingResult = await docClient.send(new QueryCommand(existingParams);
 
         if (existingResult.Items.length > 0) {
           console.log(`🔄 User ${user.email} already exists, updating...`);
@@ -137,7 +138,7 @@ async function seedDemoDataSimple() {
             TableName: "clinic_users",
             Key: { userId: existingResult.Items[0].userId },
           };
-          await docClient.delete(deleteParams).promise();
+          await docClient.send(new DeleteCommand(deleteParams);
         }
 
         // Insert new user
@@ -145,7 +146,7 @@ async function seedDemoDataSimple() {
           TableName: "clinic_users",
           Item: user,
         };
-        await docClient.put(params).promise();
+        await docClient.send(new PutCommand(params));
         console.log(`✅ Created/Updated ${user.role}: ${user.email}`);
       } catch (userError) {
         console.error(

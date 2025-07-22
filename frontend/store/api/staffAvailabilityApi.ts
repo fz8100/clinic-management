@@ -126,7 +126,74 @@ export const staffAvailabilityApi = createApi({
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["StaffAvailability", "AvailableSlots"],
+      // Optimistic update
+      async onQueryStarted(data, { dispatch, queryFulfilled }) {
+        // Optimistically update the daily overview
+        const patchResult = dispatch(
+          staffAvailabilityApi.util.updateQueryData(
+            'getDailyOverview',
+            { clinicId: data.clinicId, date: data.date },
+            (draft) => {
+              // Find the staff member and update their availability
+              const staffMember = draft.staffOverview.find(s => s.staffId === data.staffId);
+              if (staffMember) {
+                staffMember.hasAvailabilitySet = true;
+                staffMember.timeSlots = data.timeSlots;
+                staffMember.lastUpdated = new Date().toISOString();
+                draft.totalWithAvailability += staffMember.hasAvailabilitySet ? 0 : 1;
+              }
+            }
+          )
+        );
+
+        // Also update the staff availability query
+        const patchResult2 = dispatch(
+          staffAvailabilityApi.util.updateQueryData(
+            'getStaffAvailability',
+            { staffId: data.staffId, date: data.date },
+            (draft) => {
+              const newAvailability: StaffAvailability = {
+                availabilityId: `temp-${Date.now()}`, // Temporary ID
+                staffId: data.staffId,
+                clinicId: data.clinicId,
+                date: data.date,
+                timeSlots: data.timeSlots,
+                notes: data.notes || '',
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+                createdBy: 'current-user',
+                updatedBy: 'current-user'
+              };
+              draft.availability.push(newAvailability);
+              draft.count += 1;
+            }
+          )
+        );
+
+        try {
+          const result = await queryFulfilled;
+          // Update with real data from server
+          dispatch(
+            staffAvailabilityApi.util.updateQueryData(
+              'getStaffAvailability',
+              { staffId: data.staffId, date: data.date },
+              (draft) => {
+                const tempIndex = draft.availability.findIndex(
+                  a => a.availabilityId.startsWith('temp-')
+                );
+                if (tempIndex >= 0) {
+                  draft.availability[tempIndex] = result.data.availability;
+                }
+              }
+            )
+          );
+        } catch {
+          // Revert optimistic updates on error
+          patchResult.undo();
+          patchResult2.undo();
+        }
+      },
+      invalidatesTags: ["AvailableSlots"], // Still invalidate available slots
     }),
 
     getAvailableSlots: builder.query<
@@ -151,12 +218,57 @@ export const staffAvailabilityApi = createApi({
       providesTags: ["StaffAvailability", "AvailableSlots"],
     }),
 
-    deleteStaffAvailability: builder.mutation<{ message: string }, string>({
-      query: (availabilityId) => ({
+    deleteStaffAvailability: builder.mutation<
+      { message: string }, 
+      { availabilityId: string; staffId: string; date: string; clinicId: string }
+    >({
+      query: ({ availabilityId }) => ({
         url: `/${availabilityId}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["StaffAvailability", "AvailableSlots"],
+      // Optimistic update for delete
+      async onQueryStarted({ availabilityId, staffId, date, clinicId }, { dispatch, queryFulfilled }) {
+        // Optimistically remove from daily overview
+        const patchResult = dispatch(
+          staffAvailabilityApi.util.updateQueryData(
+            'getDailyOverview',
+            { clinicId, date },
+            (draft) => {
+              const staffMember = draft.staffOverview.find(s => s.staffId === staffId);
+              if (staffMember && staffMember.hasAvailabilitySet) {
+                staffMember.hasAvailabilitySet = false;
+                staffMember.timeSlots = [];
+                staffMember.lastUpdated = null;
+                draft.totalWithAvailability = Math.max(0, draft.totalWithAvailability - 1);
+              }
+            }
+          )
+        );
+
+        // Optimistically remove from staff availability query
+        const patchResult2 = dispatch(
+          staffAvailabilityApi.util.updateQueryData(
+            'getStaffAvailability',
+            { staffId, date },
+            (draft) => {
+              const index = draft.availability.findIndex(a => a.availabilityId === availabilityId);
+              if (index >= 0) {
+                draft.availability.splice(index, 1);
+                draft.count = Math.max(0, draft.count - 1);
+              }
+            }
+          )
+        );
+
+        try {
+          await queryFulfilled;
+        } catch {
+          // Revert optimistic updates on error
+          patchResult.undo();
+          patchResult2.undo();
+        }
+      },
+      invalidatesTags: ["AvailableSlots"],
     }),
   }),
 });

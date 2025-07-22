@@ -1,3 +1,4 @@
+const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand, ScanCommand } = require('@aws-sdk/lib-dynamodb');
 require('dotenv').config();
 const bcrypt = require('bcryptjs');
 const { docClient } = require('../config/database');
@@ -128,7 +129,7 @@ async function seedDemoData() {
         TableName: 'clinic_users',
         Item: user
       };
-      await docClient.put(params).promise();
+      await docClient.send(new PutCommand(params));
       console.log(`✅ Created ${user.role}: ${user.email}`);
     }
 
@@ -180,7 +181,7 @@ async function seedDemoData() {
         TableName: 'clinic_patients',
         Item: patient
       };
-      await docClient.put(params).promise();
+      await docClient.send(new PutCommand(params));
       console.log(`✅ Created patient: ${patient.firstName} ${patient.lastName}`);
     }
 
@@ -244,7 +245,7 @@ async function seedDemoData() {
         TableName: 'clinic_invoices',
         Item: invoice
       };
-      await docClient.put(params).promise();
+      await docClient.send(new PutCommand(params));
       console.log(`✅ Created invoice: ${invoice.invoiceNumber}`);
     }
     

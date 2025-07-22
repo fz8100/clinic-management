@@ -1,3 +1,4 @@
+const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand, ScanCommand } = require('@aws-sdk/lib-dynamodb');
 const express = require('express');
 const { body, validationResult } = require('express-validator');
 const { docClient } = require('../config/database');
@@ -58,7 +59,7 @@ router.post('/', [
       Item: appointment
     };
 
-    await docClient.put(params).promise();
+    await docClient.send(new PutCommand(params));
 
     res.status(201).json({
       message: 'Appointment created successfully',
@@ -154,7 +155,7 @@ router.get('/', authenticate, async (req, res) => {
       }
     }
 
-    const result = await docClient.query(params).promise();
+    const result = await docClient.send(new QueryCommand(params));
 
     res.json({
       appointments: result.Items,
@@ -184,7 +185,7 @@ router.put('/:appointmentId', [
       Key: { appointmentId }
     };
 
-    const result = await docClient.get(params).promise();
+    const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
       return res.status(404).json({ error: 'Appointment not found' });
     }
@@ -222,7 +223,7 @@ router.put('/:appointmentId', [
       ReturnValues: 'ALL_NEW'
     };
 
-    const updateResult = await docClient.update(updateParams).promise();
+    const updateResult = await docClient.send(new UpdateCommand(updateParams));
 
     res.json({
       message: 'Appointment updated successfully',

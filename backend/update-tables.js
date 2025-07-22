@@ -1,9 +1,10 @@
+const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand, ScanCommand } = require('@aws-sdk/lib-dynamodb');
 const { dynamodb, createTables } = require('./config/database');
 
 async function updateTables() {
   try {
     console.log('Checking existing clinic_users table...');
-    const describeResult = await dynamodb.describeTable({TableName: 'clinic_users'}).promise();
+    const describeResult = await dynamodb.describeTable({TableName: 'clinic_users'});
     console.log('Existing GSI indexes:', describeResult.Table.GlobalSecondaryIndexes?.map(gsi => gsi.IndexName));
     
     const hasClinicUsersIndex = describeResult.Table.GlobalSecondaryIndexes?.some(gsi => gsi.IndexName === 'clinic-users-index');

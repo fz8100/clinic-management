@@ -1,3 +1,4 @@
+const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand, ScanCommand } = require('@aws-sdk/lib-dynamodb');
 const express = require('express');
 const { body, validationResult, query } = require('express-validator');
 const { docClient } = require('../config/database');
@@ -53,7 +54,7 @@ router.get('/', [
       params.FilterExpression = filterExpressions.join(' AND ');
     }
 
-    const result = await docClient.query(params).promise();
+    const result = await docClient.send(new QueryCommand(params));
     
     // Simple pagination by skipping items (not optimal but works for small datasets)
     const items = result.Items.slice(parseInt(offset));
@@ -82,7 +83,7 @@ router.get('/:productId', [
       Key: { productId }
     };
 
-    const result = await docClient.get(params).promise();
+    const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
       return res.status(404).json({ error: 'Product not found' });
     }
@@ -158,7 +159,7 @@ router.post('/', [
       Item: product
     };
 
-    await docClient.put(params).promise();
+    await docClient.send(new PutCommand(params));
     res.status(201).json({ message: 'Product created successfully', product });
   } catch (error) {
     console.error('Create inventory error:', error);
@@ -195,7 +196,7 @@ router.put('/:productId', [
       Key: { productId }
     };
 
-    const existingItem = await docClient.get(getParams).promise();
+    const existingItem = await docClient.send(new GetCommand(getParams));
     if (!existingItem.Item) {
       return res.status(404).json({ error: 'Product not found' });
     }
@@ -234,7 +235,7 @@ router.put('/:productId', [
       ReturnValues: 'ALL_NEW'
     };
 
-    const result = await docClient.update(updateParams).promise();
+    const result = await docClient.send(new UpdateCommand(updateParams));
     res.json({ message: 'Product updated successfully', product: result.Attributes });
   } catch (error) {
     console.error('Update inventory error:', error);
@@ -256,7 +257,7 @@ router.delete('/:productId', [
       Key: { productId }
     };
 
-    const existingItem = await docClient.get(getParams).promise();
+    const existingItem = await docClient.send(new GetCommand(getParams));
     if (!existingItem.Item) {
       return res.status(404).json({ error: 'Product not found' });
     }
@@ -283,7 +284,7 @@ router.delete('/:productId', [
       }
     };
 
-    await docClient.update(updateParams).promise();
+    await docClient.send(new UpdateCommand(updateParams));
     res.json({ message: 'Product deleted successfully' });
   } catch (error) {
     console.error('Delete inventory error:', error);

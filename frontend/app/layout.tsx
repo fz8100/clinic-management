@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
 import { Providers } from './providers'
@@ -13,7 +13,11 @@ export const metadata: Metadata = {
   keywords: ['clinic', 'healthcare', 'management', 'HIPAA', 'medical'],
   authors: [{ name: 'Clinic Management Team' }],
   robots: 'noindex, nofollow', // For security in production
-  viewport: 'width=device-width, initial-scale=1',
+}
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
   themeColor: '#06b6d4',
 }
 

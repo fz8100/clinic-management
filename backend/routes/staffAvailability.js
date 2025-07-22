@@ -1,6 +1,7 @@
 const express = require('express');
 const { body, validationResult, query } = require('express-validator');
 const { docClient } = require('../config/database');
+const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand } = require('@aws-sdk/lib-dynamodb');
 const { authenticate, authorize } = require('../middleware/auth');
 const { v4: uuidv4 } = require('uuid');
 
@@ -71,7 +72,7 @@ router.post('/', [
       }
     };
 
-    const existingResult = await docClient.query(existingParams).promise();
+    const existingResult = await docClient.send(new QueryCommand(existingParams));
     
     if (existingResult.Items.length > 0) {
       // Update existing availability
@@ -94,7 +95,7 @@ router.post('/', [
       }
 
       updateParams.ReturnValues = 'ALL_NEW';
-      const result = await docClient.update(updateParams).promise();
+      const result = await docClient.send(new UpdateCommand(updateParams));
 
       return res.json({
         message: 'Staff availability updated successfully',
@@ -120,7 +121,7 @@ router.post('/', [
         Item: availability
       };
 
-      await docClient.put(params).promise();
+      await docClient.send(new PutCommand(params));
 
       res.status(201).json({
         message: 'Staff availability created successfully',
@@ -220,7 +221,7 @@ router.get('/', [
       }
     }
 
-    const result = await docClient.query(params).promise();
+    const result = await docClient.send(new QueryCommand(params));
 
     res.json({
       availability: result.Items,
@@ -261,7 +262,7 @@ router.get('/available-slots', [
       }
     };
 
-    const availabilityResult = await docClient.query(availabilityParams).promise();
+    const availabilityResult = await docClient.send(new QueryCommand(availabilityParams));
     
     if (availabilityResult.Items.length === 0) {
       return res.json({ availableSlots: [] });
@@ -281,7 +282,7 @@ router.get('/available-slots', [
       }
     };
 
-    const appointmentsResult = await docClient.query(appointmentsParams).promise();
+    const appointmentsResult = await docClient.send(new QueryCommand(appointmentsParams));
     const existingAppointments = appointmentsResult.Items.filter(
       apt => apt.status !== 'cancelled' && apt.status !== 'no-show'
     );
@@ -377,7 +378,7 @@ router.get('/daily-overview', [
 
     let staffResult;
     try {
-      staffResult = await docClient.query(staffParams).promise();
+      staffResult = await docClient.send(new QueryCommand(staffParams));
       console.log('Staff query successful, found:', staffResult.Items?.length || 0);
     } catch (staffError) {
       console.error('Error fetching staff:', staffError);
@@ -400,7 +401,7 @@ router.get('/daily-overview', [
 
     let availabilityResult;
     try {
-      availabilityResult = await docClient.query(availabilityParams).promise();
+      availabilityResult = await docClient.send(new QueryCommand(availabilityParams));
       console.log('Availability query successful, found:', availabilityResult.Items?.length || 0);
     } catch (availabilityError) {
       console.error('Error fetching availability:', availabilityError);
@@ -422,7 +423,7 @@ router.get('/daily-overview', [
 
     let appointmentsResult;
     try {
-      appointmentsResult = await docClient.query(appointmentsParams).promise();
+      appointmentsResult = await docClient.send(new QueryCommand(appointmentsParams));
       console.log('Appointments query successful, found:', appointmentsResult.Items?.length || 0);
     } catch (appointmentsError) {
       console.error('Error fetching appointments:', appointmentsError);
@@ -533,7 +534,7 @@ router.delete('/:availabilityId', [
       Key: { availabilityId }
     };
 
-    const result = await docClient.get(getParams).promise();
+    const result = await docClient.send(new GetCommand(getParams));
     if (!result.Item) {
       return res.status(404).json({ error: 'Availability not found' });
     }
@@ -555,7 +556,7 @@ router.delete('/:availabilityId', [
       Key: { availabilityId }
     };
 
-    await docClient.delete(deleteParams).promise();
+    await docClient.send(new DeleteCommand(deleteParams));
 
     res.json({ message: 'Staff availability deleted successfully' });
 

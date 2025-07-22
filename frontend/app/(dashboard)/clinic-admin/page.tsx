@@ -14,6 +14,7 @@ import { useGetPatientsQuery } from "@/store/api/patientsApi";
 import { useGetPaymentsQuery } from "@/store/api/paymentsApi";
 import { useGetInventoryQuery } from "@/store/api/inventoryApi";
 import { useGetAlertsQuery } from "@/store/api/alertsApi";
+import { useGetDailyOverviewQuery } from "@/store/api/staffAvailabilityApi";
 import {
   Card,
   CardContent,
@@ -33,6 +34,7 @@ import {
   Clock,
   Activity,
   FileText,
+  Eye,
 } from "lucide-react";
 import {
   BarChart,
@@ -88,34 +90,24 @@ export default function ClinicAdminDashboard() {
       }
     );
   const { data: paymentsData, isLoading: isLoadingPayments } =
-    useGetPaymentsQuery(clinicId ? { clinicId } : undefined, {
+    useGetPaymentsQuery({ clinicId: clinicId || "" }, {
       skip: !clinicId,
     });
   const { data: inventoryData, isLoading: isLoadingInventory } =
-    useGetInventoryQuery(clinicId ? { clinicId } : undefined, {
+    useGetInventoryQuery({ clinicId: clinicId || "" }, {
       skip: !clinicId,
     });
   const { data: alertsData, isLoading: isLoadingAlerts } =
-    useGetAlertsQuery(clinicId ? { clinicId } : undefined, {
+    useGetAlertsQuery({ clinicId: clinicId || "" }, {
       skip: !clinicId,
     });
 
-  // Redirect if not clinic admin
-  if (userRole !== "clinic_admin") {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-center">
-          <UserCheck className="mx-auto h-12 w-12 text-muted-foreground" />
-          <h3 className="mt-2 text-sm font-medium text-foreground">
-            Access Denied
-          </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            You don&apos;t have permission to access this page.
-          </p>
-        </div>
-      </div>
+  // Get today's staff schedule overview
+  const { data: dailyOverviewData, isLoading: isLoadingDailyOverview } =
+    useGetDailyOverviewQuery(
+      { clinicId: clinicId || "", date: new Date().toISOString().split('T')[0] },
+      { skip: !clinicId }
     );
-  }
 
   // Calculate real metrics from data
   const totalStaff = staffData?.users?.length || 0;
@@ -219,12 +211,29 @@ export default function ClinicAdminDashboard() {
 
   // Calculate inventory alerts
   const lowStockItems = useMemo(() => {
-    if (!inventoryData?.products) return [];
+    if (!inventoryData?.inventory) return [];
     
-    return inventoryData.products.filter(item => 
+    return inventoryData.inventory.filter(item => 
       item.quantity <= item.minimumStock && item.status === 'active'
     );
   }, [inventoryData]);
+
+  // Redirect if not clinic admin
+  if (userRole !== "clinic_admin") {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="text-center">
+          <UserCheck className="mx-auto h-12 w-12 text-muted-foreground" />
+          <h3 className="mt-2 text-sm font-medium text-foreground">
+            Access Denied
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            You don&apos;t have permission to access this page.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex-1 space-y-6 p-6">
@@ -366,6 +375,118 @@ export default function ClinicAdminDashboard() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Staff Schedule Section */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <UserCheck className="h-5 w-5" />
+            Staff Schedule - Today
+          </CardTitle>
+          <CardDescription>
+            Current staff availability and schedule for {new Date().toLocaleDateString()}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {isLoadingDailyOverview ? (
+            <div className="flex items-center justify-center py-8">
+              <Clock className="h-8 w-8 animate-spin text-muted-foreground" />
+              <span className="ml-2">Loading staff schedules...</span>
+            </div>
+          ) : dailyOverviewData?.staffOverview ? (
+            <div className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                {dailyOverviewData.staffOverview.slice(0, 6).map((staff, index) => (
+                  <div 
+                    key={staff.staffId}
+                    className="p-4 border rounded-lg bg-background"
+                  >
+                    <div className="flex items-center justify-between mb-3">
+                      <div>
+                        <h4 className="font-medium text-foreground">{staff.staffName}</h4>
+                        <p className="text-sm text-muted-foreground">{staff.specialization}</p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => router.push(`/clinic-admin/staff/schedule/${staff.staffId}`)}
+                      >
+                        <Eye className="h-4 w-4 mr-1" />
+                        View Schedule
+                      </Button>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Availability:</span>
+                        <span className={staff.hasAvailabilitySet ? "text-green-600" : "text-orange-600"}>
+                          {staff.hasAvailabilitySet ? "Set" : "Not Set"}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Today's Appointments:</span>
+                        <span className="text-foreground font-medium">{staff.totalAppointments}</span>
+                      </div>
+                      
+                      {/* Time slots preview */}
+                      {staff.hasAvailabilitySet && staff.timeSlots.length > 0 && (
+                        <div className="mt-2">
+                          <p className="text-xs text-muted-foreground mb-1">Available Times:</p>
+                          <div className="flex flex-wrap gap-1">
+                            {staff.timeSlots
+                              .filter(slot => slot.isAvailable)
+                              .slice(0, 3)
+                              .map((slot, slotIndex) => (
+                                <span 
+                                  key={slotIndex}
+                                  className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded"
+                                >
+                                  {slot.startTime}-{slot.endTime}
+                                </span>
+                              ))}
+                            {staff.timeSlots.filter(slot => slot.isAvailable).length > 3 && (
+                              <span className="text-xs text-muted-foreground">
+                                +{staff.timeSlots.filter(slot => slot.isAvailable).length - 3} more
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              
+              {dailyOverviewData.staffOverview.length > 6 && (
+                <div className="flex justify-center pt-4">
+                  <Button
+                    variant="outline"
+                    onClick={() => router.push('/clinic-admin/staff/availability')}
+                  >
+                    Show More Staff ({dailyOverviewData.staffOverview.length - 6} remaining)
+                  </Button>
+                </div>
+              )}
+              
+              {dailyOverviewData.staffOverview.length === 0 && (
+                <div className="text-center py-8">
+                  <UserCheck className="mx-auto h-8 w-8 text-muted-foreground" />
+                  <p className="text-sm text-muted-foreground mt-2">
+                    No staff members found
+                  </p>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="text-center py-8">
+              <AlertTriangle className="mx-auto h-8 w-8 text-muted-foreground" />
+              <p className="text-sm text-muted-foreground mt-2">
+                Unable to load staff schedules
+              </p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Today's Schedule & Alerts */}
       <div className="grid gap-6 md:grid-cols-2">

@@ -1,3 +1,4 @@
+const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand, ScanCommand } = require('@aws-sdk/lib-dynamodb');
 const express = require('express');
 const { body, validationResult } = require('express-validator');
 const { docClient } = require('../config/database');
@@ -34,7 +35,7 @@ router.get('/', authenticate, authorize('super_admin', 'clinic_admin'), async (r
       params.ExpressionAttributeValues[':clinicId'] = targetClinicId;
     }
 
-    const result = await docClient.query(params).promise();
+    const result = await docClient.send(new QueryCommand(params));
     let staff = result.Items.map(({ password, encryptedData, refreshToken, ...user }) => user);
     
     // Apply search filter if provided
@@ -70,7 +71,7 @@ router.get('/:staffId', authenticate, authorize('super_admin', 'clinic_admin'), 
       Key: { userId: staffId }
     };
 
-    const result = await docClient.get(params).promise();
+    const result = await docClient.send(new GetCommand(params));
     
     if (!result.Item) {
       return res.status(404).json({ error: 'Staff member not found' });
@@ -146,7 +147,7 @@ router.post('/', [
       ExpressionAttributeValues: { ':email': email }
     };
 
-    const existingUserResult = await docClient.query(existingUserParams).promise();
+    const existingUserResult = await docClient.send(new QueryCommand(existingUserParams));
     if (existingUserResult.Items.length > 0) {
       return res.status(400).json({ error: 'Email already exists' });
     }
@@ -196,7 +197,7 @@ router.post('/', [
       Item: staff
     };
 
-    await docClient.put(params).promise();
+    await docClient.send(new PutCommand(params));
 
     // Prepare response (exclude sensitive data)
     const { password, encryptedData, ...safeStaff } = staff;
@@ -248,7 +249,7 @@ router.put('/:staffId', [
       Key: { userId: staffId }
     };
 
-    const result = await docClient.get(params).promise();
+    const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
       return res.status(404).json({ error: 'Staff member not found' });
     }
@@ -274,7 +275,7 @@ router.put('/:staffId', [
         ExpressionAttributeValues: { ':email': updateData.email }
       };
 
-      const existingEmailResult = await docClient.query(existingEmailParams).promise();
+      const existingEmailResult = await docClient.send(new QueryCommand(existingEmailParams));
       if (existingEmailResult.Items.length > 0) {
         return res.status(400).json({ error: 'Email already exists' });
       }
@@ -327,7 +328,7 @@ router.put('/:staffId', [
       ReturnValues: 'ALL_NEW'
     };
 
-    const updateResult = await docClient.update(updateParams).promise();
+    const updateResult = await docClient.send(new UpdateCommand(updateParams));
     
     // Remove sensitive data from response
     const { password, encryptedData, refreshToken, ...safeStaff } = updateResult.Attributes;
@@ -355,7 +356,7 @@ router.delete('/:staffId', authenticate, authorize('super_admin', 'clinic_admin'
       Key: { userId: staffId }
     };
 
-    const result = await docClient.get(params).promise();
+    const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
       return res.status(404).json({ error: 'Staff member not found' });
     }
@@ -389,7 +390,7 @@ router.delete('/:staffId', authenticate, authorize('super_admin', 'clinic_admin'
       }
     };
 
-    await docClient.update(updateParams).promise();
+    await docClient.send(new UpdateCommand(updateParams));
     res.json({ message: 'Staff member removed successfully' });
 
   } catch (error) {

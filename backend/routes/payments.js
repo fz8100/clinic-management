@@ -1,3 +1,4 @@
+const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand, ScanCommand } = require('@aws-sdk/lib-dynamodb');
 const express = require('express');
 const { body, validationResult, query } = require('express-validator');
 const { docClient } = require('../config/database');
@@ -87,7 +88,7 @@ router.get('/', [
       params.FilterExpression = filterExpressions.join(' AND ');
     }
 
-    const result = await docClient.query(params).promise();
+    const result = await docClient.send(new QueryCommand(params));
     
     // Sort results
     let items = result.Items;
@@ -132,7 +133,7 @@ router.get('/:paymentId', [
       Key: { paymentId }
     };
 
-    const result = await docClient.get(params).promise();
+    const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
       return res.status(404).json({ error: 'Payment not found' });
     }
@@ -204,7 +205,7 @@ router.post('/', [
       Key: { patientId }
     };
 
-    const patientResult = await docClient.get(patientParams).promise();
+    const patientResult = await docClient.send(new GetCommand(patientParams));
     if (!patientResult.Item) {
       return res.status(404).json({ error: 'Patient not found' });
     }
@@ -220,7 +221,7 @@ router.post('/', [
         Key: { invoiceId }
       };
 
-      const invoiceResult = await docClient.get(invoiceParams).promise();
+      const invoiceResult = await docClient.send(new GetCommand(invoiceParams));
       if (!invoiceResult.Item) {
         return res.status(404).json({ error: 'Invoice not found' });
       }
@@ -271,7 +272,7 @@ router.post('/', [
       ConditionExpression: 'attribute_not_exists(paymentId)'
     };
 
-    await docClient.put(params).promise();
+    await docClient.send(new PutCommand(params));
 
     // Create audit log entry for HIPAA compliance
     const auditLog = {
@@ -299,7 +300,7 @@ router.post('/', [
 
     // Don't fail payment creation if audit log fails, but log the error
     try {
-      await docClient.put(auditParams).promise();
+      await docClient.send(new PutCommand(auditParams));
     } catch (auditError) {
       console.error('Failed to create audit log:', auditError);
     }
@@ -356,7 +357,7 @@ router.put('/:paymentId', [
       Key: { paymentId }
     };
 
-    const existingItem = await docClient.get(getParams).promise();
+    const existingItem = await docClient.send(new GetCommand(getParams));
     if (!existingItem.Item) {
       return res.status(404).json({ error: 'Payment not found' });
     }
@@ -411,7 +412,7 @@ router.put('/:paymentId', [
       ReturnValues: 'ALL_NEW'
     };
 
-    const result = await docClient.update(updateParams).promise();
+    const result = await docClient.send(new UpdateCommand(updateParams));
     res.json({ message: 'Payment updated successfully', payment: result.Attributes });
   } catch (error) {
     console.error('Update payment error:', error);
@@ -433,7 +434,7 @@ router.delete('/:paymentId', [
       Key: { paymentId }
     };
 
-    const existingItem = await docClient.get(getParams).promise();
+    const existingItem = await docClient.send(new GetCommand(getParams));
     if (!existingItem.Item) {
       return res.status(404).json({ error: 'Payment not found' });
     }
@@ -460,7 +461,7 @@ router.delete('/:paymentId', [
       }
     };
 
-    await docClient.update(updateParams).promise();
+    await docClient.send(new UpdateCommand(updateParams));
     res.json({ message: 'Payment deleted successfully' });
   } catch (error) {
     console.error('Delete payment error:', error);

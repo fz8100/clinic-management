@@ -102,7 +102,7 @@ export const inventoryApi = createApi({
     // Create inventory item
     createInventoryItem: builder.mutation<
       { message: string; product: InventoryProduct },
-      CreateInventoryRequest
+      CreateInventoryRequest & { clinicId: string }
     >({
       query: (data) => ({
         url: "/inventory",
@@ -110,12 +110,66 @@ export const inventoryApi = createApi({
         body: data,
       }),
       invalidatesTags: ["Inventory"],
+      async onQueryStarted(data, { dispatch, queryFulfilled }) {
+        // Optimistic update: Add product to inventory cache immediately
+        const optimisticProduct: InventoryProduct = {
+          productId: `temp-${Date.now()}`,
+          clinicId: data.clinicId,
+          productName: data.productName,
+          category: data.category as any,
+          description: data.description || '',
+          quantity: data.quantity,
+          unitPrice: data.unitPrice,
+          supplier: data.supplier || '',
+          expiryDate: data.expiryDate || null,
+          minimumStock: data.minimumStock || 0,
+          imageUrl: data.imageUrl || null,
+          status: 'active',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          createdBy: 'current-user',
+          updatedBy: 'current-user'
+        };
+
+        const patchResult = dispatch(
+          inventoryApi.util.updateQueryData(
+            'getInventory',
+            { clinicId: data.clinicId },
+            (draft) => {
+              draft.inventory.unshift(optimisticProduct);
+              draft.count += 1;
+            }
+          )
+        );
+
+        try {
+          const { data: result } = await queryFulfilled;
+          // Update with real data from server
+          dispatch(
+            inventoryApi.util.updateQueryData(
+              'getInventory',
+              { clinicId: data.clinicId },
+              (draft) => {
+                const index = draft.inventory.findIndex(
+                  product => product.productId === optimisticProduct.productId
+                );
+                if (index !== -1) {
+                  draft.inventory[index] = result.product;
+                }
+              }
+            )
+          );
+        } catch (error) {
+          // Rollback optimistic update on error
+          patchResult.undo();
+        }
+      },
     }),
 
     // Update inventory item
     updateInventoryItem: builder.mutation<
       { message: string; product: InventoryProduct },
-      { productId: string; data: UpdateInventoryRequest }
+      { productId: string; data: UpdateInventoryRequest; clinicId?: string }
     >({
       query: ({ productId, data }) => ({
         url: `/inventory/${productId}`,
@@ -126,15 +180,111 @@ export const inventoryApi = createApi({
         "Inventory",
         { type: "Inventory", id: productId },
       ],
+      async onQueryStarted({ productId, data, clinicId }, { dispatch, queryFulfilled }) {
+        // Optimistic update: Update product in all relevant queries
+        const patches: any[] = [];
+        
+        // Update in getInventory query
+        patches.push(
+          dispatch(
+            inventoryApi.util.updateQueryData(
+              'getInventory',
+              { clinicId },
+              (draft) => {
+                const product = draft.inventory.find(
+                  p => p.productId === productId
+                );
+                if (product) {
+                  Object.assign(product, data, {
+                    updatedAt: new Date().toISOString(),
+                    updatedBy: 'current-user'
+                  });
+                }
+              }
+            )
+          )
+        );
+
+        // Update in getInventoryItem query
+        patches.push(
+          dispatch(
+            inventoryApi.util.updateQueryData(
+              'getInventoryItem',
+              productId,
+              (draft) => {
+                Object.assign(draft.product, data, {
+                  updatedAt: new Date().toISOString(),
+                  updatedBy: 'current-user'
+                });
+              }
+            )
+          )
+        );
+
+        try {
+          const { data: result } = await queryFulfilled;
+          // Update with real data from server
+          dispatch(
+            inventoryApi.util.updateQueryData(
+              'getInventory',
+              { clinicId },
+              (draft) => {
+                const product = draft.inventory.find(
+                  p => p.productId === productId
+                );
+                if (product) {
+                  Object.assign(product, result.product);
+                }
+              }
+            )
+          );
+
+          dispatch(
+            inventoryApi.util.updateQueryData(
+              'getInventoryItem',
+              productId,
+              (draft) => {
+                Object.assign(draft.product, result.product);
+              }
+            )
+          );
+        } catch (error) {
+          // Rollback all optimistic updates on error
+          patches.forEach(patch => patch.undo());
+        }
+      },
     }),
 
     // Delete inventory item
-    deleteInventoryItem: builder.mutation<{ message: string }, string>({
-      query: (productId) => ({
+    deleteInventoryItem: builder.mutation<{ message: string }, { productId: string; clinicId: string }>({
+      query: ({ productId }) => ({
         url: `/inventory/${productId}`,
         method: "DELETE",
       }),
       invalidatesTags: ["Inventory"],
+      async onQueryStarted({ productId, clinicId }, { dispatch, queryFulfilled }) {
+        // Optimistic update: Remove product from cache
+        const patchResult = dispatch(
+          inventoryApi.util.updateQueryData(
+            'getInventory',
+            { clinicId },
+            (draft) => {
+              draft.inventory = draft.inventory.filter(
+                product => product.productId !== productId
+              );
+              draft.count = Math.max(0, draft.count - 1);
+            }
+          )
+        );
+
+        try {
+          await queryFulfilled;
+          // Success - optimistic update was correct
+        } catch (error) {
+          // Rollback optimistic update on error
+          patchResult.undo();
+        }
+      },
     }),
 
     // Get categories

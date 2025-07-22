@@ -1,3 +1,4 @@
+const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand, ScanCommand } = require('@aws-sdk/lib-dynamodb');
 const express = require('express');
 const { body, validationResult, query } = require('express-validator');
 const { docClient } = require('../config/database');
@@ -66,7 +67,7 @@ router.get('/', [
       params.ExpressionAttributeValues[':search'] = search;
     }
 
-    const result = await docClient.query(params).promise();
+    const result = await docClient.send(new QueryCommand(params));
     
     // Sort and paginate results
     let items = result.Items;
@@ -113,7 +114,7 @@ router.get('/:invoiceId', [
       Key: { invoiceId }
     };
 
-    const result = await docClient.get(params).promise();
+    const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
       return res.status(404).json({ error: 'Invoice not found' });
     }
@@ -195,7 +196,7 @@ router.post('/', [
       Item: invoice
     };
 
-    await docClient.put(params).promise();
+    await docClient.send(new PutCommand(params));
     res.status(201).json({ message: 'Invoice created successfully', invoice });
   } catch (error) {
     console.error('Create invoice error:', error);
@@ -231,7 +232,7 @@ router.put('/:invoiceId', [
       Key: { invoiceId }
     };
 
-    const existingItem = await docClient.get(getParams).promise();
+    const existingItem = await docClient.send(new GetCommand(getParams));
     if (!existingItem.Item) {
       return res.status(404).json({ error: 'Invoice not found' });
     }
@@ -290,7 +291,7 @@ router.put('/:invoiceId', [
       ReturnValues: 'ALL_NEW'
     };
 
-    const result = await docClient.update(updateParams).promise();
+    const result = await docClient.send(new UpdateCommand(updateParams));
     res.json({ message: 'Invoice updated successfully', invoice: result.Attributes });
   } catch (error) {
     console.error('Update invoice error:', error);
@@ -312,7 +313,7 @@ router.post('/:invoiceId/send', [
       Key: { invoiceId }
     };
 
-    const existingItem = await docClient.get(getParams).promise();
+    const existingItem = await docClient.send(new GetCommand(getParams));
     if (!existingItem.Item) {
       return res.status(404).json({ error: 'Invoice not found' });
     }
@@ -340,7 +341,7 @@ router.post('/:invoiceId/send', [
       }
     };
 
-    await docClient.update(updateParams).promise();
+    await docClient.send(new UpdateCommand(updateParams));
     res.json({ message: 'Invoice sent successfully' });
   } catch (error) {
     console.error('Send invoice error:', error);
@@ -362,7 +363,7 @@ router.delete('/:invoiceId', [
       Key: { invoiceId }
     };
 
-    const existingItem = await docClient.get(getParams).promise();
+    const existingItem = await docClient.send(new GetCommand(getParams));
     if (!existingItem.Item) {
       return res.status(404).json({ error: 'Invoice not found' });
     }
@@ -389,7 +390,7 @@ router.delete('/:invoiceId', [
       }
     };
 
-    await docClient.update(updateParams).promise();
+    await docClient.send(new UpdateCommand(updateParams));
     res.json({ message: 'Invoice deleted successfully' });
   } catch (error) {
     console.error('Delete invoice error:', error);

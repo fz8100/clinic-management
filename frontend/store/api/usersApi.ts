@@ -79,6 +79,91 @@ export const usersApi = createApi({
         { type: "User", id: userId },
         "UserList",
       ],
+      async onQueryStarted({ userId, data }, { dispatch, queryFulfilled }) {
+        // Optimistic update: Update user in all relevant queries
+        const patches: any[] = [];
+        
+        // Update in getUsers query
+        patches.push(
+          dispatch(
+            usersApi.util.updateQueryData(
+              'getUsers',
+              {},
+              (draft) => {
+                const user = draft.users.find(u => u.userId === userId);
+                if (user) {
+                  Object.assign(user, data, {
+                    updatedAt: new Date().toISOString()
+                  });
+                }
+              }
+            )
+          )
+        );
+
+        // Update in getClinicUsers query
+        patches.push(
+          dispatch(
+            usersApi.util.updateQueryData(
+              'getClinicUsers',
+              {},
+              (draft) => {
+                const user = draft.users.find(u => u.userId === userId);
+                if (user) {
+                  Object.assign(user, data, {
+                    updatedAt: new Date().toISOString()
+                  });
+                }
+              }
+            )
+          )
+        );
+
+        // Update in getUserById query
+        patches.push(
+          dispatch(
+            usersApi.util.updateQueryData(
+              'getUserById',
+              userId,
+              (draft) => {
+                Object.assign(draft.user, data, {
+                  updatedAt: new Date().toISOString()
+                });
+              }
+            )
+          )
+        );
+
+        try {
+          const { data: result } = await queryFulfilled;
+          // Update with real data from server
+          dispatch(
+            usersApi.util.updateQueryData(
+              'getUsers',
+              {},
+              (draft) => {
+                const user = draft.users.find(u => u.userId === userId);
+                if (user) {
+                  Object.assign(user, result.user);
+                }
+              }
+            )
+          );
+
+          dispatch(
+            usersApi.util.updateQueryData(
+              'getUserById',
+              userId,
+              (draft) => {
+                Object.assign(draft.user, result.user);
+              }
+            )
+          );
+        } catch (error) {
+          // Rollback all optimistic updates on error
+          patches.forEach(patch => patch.undo());
+        }
+      },
     }),
 
     approveUser: builder.mutation<
@@ -94,6 +179,79 @@ export const usersApi = createApi({
         { type: "User", id: userId },
         "UserList",
       ],
+      async onQueryStarted({ userId, action }, { dispatch, queryFulfilled }) {
+        // Optimistic update: Update user status immediately
+        const optimisticStatus = action === 'approve' ? 'approved' : 'rejected';
+        const patches: any[] = [];
+        
+        // Update in getUsers query
+        patches.push(
+          dispatch(
+            usersApi.util.updateQueryData(
+              'getUsers',
+              {},
+              (draft) => {
+                const user = draft.users.find(u => u.userId === userId);
+                if (user) {
+                  user.status = optimisticStatus;
+                  user.updatedAt = new Date().toISOString();
+                }
+              }
+            )
+          )
+        );
+
+        // Update in getClinicUsers query
+        patches.push(
+          dispatch(
+            usersApi.util.updateQueryData(
+              'getClinicUsers',
+              {},
+              (draft) => {
+                const user = draft.users.find(u => u.userId === userId);
+                if (user) {
+                  user.status = optimisticStatus;
+                  user.updatedAt = new Date().toISOString();
+                }
+              }
+            )
+          )
+        );
+
+        // Update in getUserById query
+        patches.push(
+          dispatch(
+            usersApi.util.updateQueryData(
+              'getUserById',
+              userId,
+              (draft) => {
+                draft.user.status = optimisticStatus;
+                draft.user.updatedAt = new Date().toISOString();
+              }
+            )
+          )
+        );
+
+        try {
+          const { data: result } = await queryFulfilled;
+          // Update with real status from server
+          dispatch(
+            usersApi.util.updateQueryData(
+              'getUsers',
+              {},
+              (draft) => {
+                const user = draft.users.find(u => u.userId === userId);
+                if (user) {
+                  user.status = result.newStatus;
+                }
+              }
+            )
+          );
+        } catch (error) {
+          // Rollback all optimistic updates on error
+          patches.forEach(patch => patch.undo());
+        }
+      },
     }),
 
     deleteUser: builder.mutation<
@@ -109,6 +267,64 @@ export const usersApi = createApi({
         { type: "User", id: userId },
         "UserList",
       ],
+      async onQueryStarted({ userId, permanent }, { dispatch, queryFulfilled }) {
+        // Optimistic update: Remove user from cache or mark as deleted
+        const patches: any[] = [];
+        
+        if (permanent) {
+          // Remove completely from cache
+          patches.push(
+            dispatch(
+              usersApi.util.updateQueryData(
+                'getUsers',
+                {},
+                (draft) => {
+                  draft.users = draft.users.filter(u => u.userId !== userId);
+                  draft.count = Math.max(0, draft.count - 1);
+                }
+              )
+            )
+          );
+
+          patches.push(
+            dispatch(
+              usersApi.util.updateQueryData(
+                'getClinicUsers',
+                {},
+                (draft) => {
+                  draft.users = draft.users.filter(u => u.userId !== userId);
+                  draft.count = Math.max(0, draft.count - 1);
+                }
+              )
+            )
+          );
+        } else {
+          // Mark as deleted/inactive
+          patches.push(
+            dispatch(
+              usersApi.util.updateQueryData(
+                'getUsers',
+                {},
+                (draft) => {
+                  const user = draft.users.find(u => u.userId === userId);
+                  if (user) {
+                    user.status = 'deleted';
+                    user.updatedAt = new Date().toISOString();
+                  }
+                }
+              )
+            )
+          );
+        }
+
+        try {
+          await queryFulfilled;
+          // Success - optimistic update was correct
+        } catch (error) {
+          // Rollback all optimistic updates on error
+          patches.forEach(patch => patch.undo());
+        }
+      },
     }),
   }),
 });

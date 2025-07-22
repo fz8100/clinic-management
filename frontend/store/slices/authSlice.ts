@@ -8,6 +8,7 @@ export interface User {
   lastName: string
   role: 'super_admin' | 'clinic_admin' | 'staff' | 'patient'
   clinicId?: string
+  specialization?: string
   status: 'active' | 'inactive' | 'pending' | 'suspended'
   createdAt: string
   updatedAt: string

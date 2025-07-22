@@ -1,23 +1,23 @@
-const AWS = require('aws-sdk');
+const { DynamoDBClient, DescribeTableCommand, UpdateTableCommand } = require('@aws-sdk/client-dynamodb');
 require('dotenv').config();
 
-// Configure AWS SDK
-AWS.config.update({
-  accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-  secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-  region: process.env.AWS_REGION || 'us-east-1'
+// Configure AWS SDK v3
+const dynamoDBClient = new DynamoDBClient({
+  region: process.env.AWS_REGION || 'us-east-1',
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+  }
 });
-
-const dynamodb = new AWS.DynamoDB();
 
 async function addClinicUsersIndex() {
   try {
     console.log('Checking current table structure...');
     
     // First, describe the current table
-    const describeResult = await dynamodb.describeTable({
+    const describeResult = await dynamoDBClient.send(new DescribeTableCommand({
       TableName: 'clinic_users'
-    }).promise();
+    }));
     
     console.log('Current GSI indexes:');
     const existingIndexes = describeResult.Table.GlobalSecondaryIndexes || [];
@@ -70,7 +70,7 @@ async function addClinicUsersIndex() {
     };
     
     console.log('Updating table with new GSI...');
-    const result = await dynamodb.updateTable(updateParams).promise();
+    const result = await dynamoDBClient.send(new UpdateTableCommand(updateParams));
     
     console.log('✅ Update initiated successfully!');
     console.log('GSI Status:', result.TableDescription.GlobalSecondaryIndexes?.find(gsi => gsi.IndexName === 'clinic-users-index')?.IndexStatus);
@@ -88,9 +88,9 @@ async function addClinicUsersIndex() {
       
       await new Promise(resolve => setTimeout(resolve, 10000)); // Wait 10 seconds
       
-      const statusResult = await dynamodb.describeTable({
+      const statusResult = await dynamoDBClient.send(new DescribeTableCommand({
         TableName: 'clinic_users'
-      }).promise();
+      }));
       
       const gsiStatus = statusResult.Table.GlobalSecondaryIndexes?.find(gsi => gsi.IndexName === 'clinic-users-index')?.IndexStatus;
       console.log(`GSI Status: ${gsiStatus}`);
@@ -112,11 +112,11 @@ async function addClinicUsersIndex() {
   } catch (error) {
     console.error('❌ Error adding GSI:', error);
     
-    if (error.code === 'ResourceInUseException') {
+    if (error.name === 'ResourceInUseException') {
       console.log('Table is currently being updated. Please wait and try again.');
-    } else if (error.code === 'LimitExceededException') {
+    } else if (error.name === 'LimitExceededException') {
       console.log('Rate limit exceeded. Please wait and try again.');
-    } else if (error.code === 'ResourceNotFoundException') {
+    } else if (error.name === 'ResourceNotFoundException') {
       console.log('Table clinic_users does not exist. Please create it first.');
     } else {
       console.log('Full error:', JSON.stringify(error, null, 2));

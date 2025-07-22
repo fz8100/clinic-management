@@ -1,3 +1,4 @@
+const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand, ScanCommand } = require('@aws-sdk/lib-dynamodb');
 const { docClient } = require('../config/database');
 const { v4: uuidv4 } = require('uuid');
 
@@ -83,7 +84,7 @@ const logAuditEvent = async ({ req, res, user }) => {
       Item: auditLog
     };
 
-    await docClient.put(params).promise();
+    await docClient.send(new PutCommand(params));
 
     // Alert on high-risk activities
     if (auditLog.hipaaRisk === 'HIGH') {
@@ -212,7 +213,7 @@ const queryAuditLogs = async (filters = {}) => {
         params.ExpressionAttributeValues[':endDate'] = filters.endDate;
       }
 
-      const result = await docClient.query(params).promise();
+      const result = await docClient.send(new QueryCommand(params));
       return result.Items;
     } else {
       // Scan operation for broader searches (expensive, use carefully)
@@ -223,7 +224,7 @@ const queryAuditLogs = async (filters = {}) => {
         };
       }
 
-      const result = await docClient.scan(params).promise();
+      const result = await docClient.send(new ScanCommand(params));
       return result.Items;
     }
   } catch (error) {

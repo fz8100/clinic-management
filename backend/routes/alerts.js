@@ -1,3 +1,4 @@
+const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand, ScanCommand } = require('@aws-sdk/lib-dynamodb');
 const express = require('express');
 const { docClient } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
@@ -31,7 +32,7 @@ router.get('/', [
       }
     };
 
-    const inventoryResult = await docClient.query(inventoryParams).promise();
+    const inventoryResult = await docClient.send(new QueryCommand(inventoryParams));
     
     inventoryResult.Items?.forEach(item => {
       if (item.quantity <= item.minimumStock && item.status === 'active') {
@@ -59,7 +60,7 @@ router.get('/', [
       }
     };
 
-    const appointmentsResult = await docClient.query(appointmentsParams).promise();
+    const appointmentsResult = await docClient.send(new QueryCommand(appointmentsParams));
     
     const upcomingUnassigned = appointmentsResult.Items?.filter(apt => {
       const aptDate = new Date(apt.appointmentDate);
@@ -93,7 +94,7 @@ router.get('/', [
       }
     };
 
-    const invoicesResult = await docClient.query(invoicesParams).promise();
+    const invoicesResult = await docClient.send(new QueryCommand(invoicesParams));
     
     const overdueInvoices = invoicesResult.Items?.filter(invoice => {
       const dueDate = new Date(invoice.dueDate);
