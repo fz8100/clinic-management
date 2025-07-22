@@ -10,6 +10,7 @@ interface Patient {
   dateOfBirth: string;
   phoneNumber: string;
   gender?: string;
+  bloodType?: string;
   address: string;
   emergencyContact?: string;
   emergencyPhone?: string;
@@ -35,6 +36,7 @@ interface PatientCreateData {
   phoneNumber?: string;
   dateOfBirth?: string;
   gender?: "male" | "female" | "other";
+  bloodType?: string;
   address?: string;
   emergencyContact?: string;
   emergencyPhone?: string;
@@ -51,6 +53,7 @@ interface PatientUpdateData {
   phoneNumber?: string;
   dateOfBirth?: string;
   gender?: "male" | "female" | "other";
+  bloodType?: string;
   address?: string;
   emergencyContact?: string;
   emergencyPhone?: string;

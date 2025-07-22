@@ -74,6 +74,7 @@ export default function NewAppointmentPage() {
   const initialTime = searchParams.get("time") || "09:00";
   const initialDuration = searchParams.get("duration") || "30";
   const initialStaffId = searchParams.get("staffId") || "";
+  const initialPatientId = searchParams.get("patientId") || "";
 
   const [selectedStaff, setSelectedStaff] = useState(initialStaffId);
   const [selectedDate, setSelectedDate] = useState(initialDate);
@@ -142,7 +143,7 @@ export default function NewAppointmentPage() {
   } = useForm<AppointmentFormData>({
     resolver: zodResolver(appointmentSchema),
     defaultValues: {
-      patientId: "",
+      patientId: initialPatientId,
       staffId: initialStaffId,
       appointmentDate: `${initialDate}T${initialTime}:00`,
       duration: parseInt(initialDuration),

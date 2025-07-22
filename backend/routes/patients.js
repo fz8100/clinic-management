@@ -32,6 +32,45 @@ router.get('/', authenticate, authorize('super_admin', 'clinic_admin', 'staff'),
     const result = await docClient.send(new QueryCommand(params));
     let patients = result.Items;
     
+    // Decrypt sensitive data for display
+    patients = patients.map(patient => {
+      if (patient.encryptedData) {
+        try {
+          const sensitiveData = JSON.parse(require('../utils/encryption').decryptPHI(patient.encryptedData));
+          return {
+            ...patient,
+            phoneNumber: sensitiveData.phoneNumber || '',
+            dateOfBirth: sensitiveData.dateOfBirth || '',
+            address: sensitiveData.address || '',
+            emergencyContact: sensitiveData.emergencyContact || '',
+            emergencyPhone: sensitiveData.emergencyPhone || '',
+            medicalHistory: sensitiveData.medicalHistory || '',
+            allergies: sensitiveData.allergies || '',
+            encryptedData: undefined // Remove encrypted data from response
+          };
+        } catch (error) {
+          console.error('Error decrypting patient data:', error);
+          // Return patient with default values if decryption fails
+          return {
+            ...patient,
+            phoneNumber: '',
+            dateOfBirth: '',
+            address: '',
+            emergencyContact: '',
+            emergencyPhone: '',
+            medicalHistory: '',
+            allergies: '',
+            encryptedData: undefined
+          };
+        }
+      }
+      return {
+        ...patient,
+        bloodType: patient.bloodType || '',
+        encryptedData: undefined
+      };
+    });
+    
     // Apply search filter if provided
     if (search && search.trim()) {
       const searchTerm = search.toLowerCase().trim();
@@ -71,11 +110,50 @@ router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin',
       return res.status(404).json({ error: 'Patient not found' });
     }
 
-    const patient = result.Item;
+    let patient = result.Item;
 
     // Check clinic access for non-super admins
     if (user.role !== 'super_admin' && user.clinicId !== patient.clinicId) {
       return res.status(403).json({ error: 'Access denied' });
+    }
+
+    // Decrypt sensitive data for display
+    if (patient.encryptedData) {
+      try {
+        const sensitiveData = JSON.parse(require('../utils/encryption').decryptPHI(patient.encryptedData));
+        patient = {
+          ...patient,
+          phoneNumber: sensitiveData.phoneNumber || '',
+          dateOfBirth: sensitiveData.dateOfBirth || '',
+          address: sensitiveData.address || '',
+          emergencyContact: sensitiveData.emergencyContact || '',
+          emergencyPhone: sensitiveData.emergencyPhone || '',
+          medicalHistory: sensitiveData.medicalHistory || '',
+          allergies: sensitiveData.allergies || '',
+          encryptedData: undefined // Remove encrypted data from response
+        };
+      } catch (error) {
+        console.error('Error decrypting patient data:', error);
+        // Return patient with default values if decryption fails
+        patient = {
+          ...patient,
+          phoneNumber: '',
+          dateOfBirth: '',
+          address: '',
+          emergencyContact: '',
+          emergencyPhone: '',
+          medicalHistory: '',
+          allergies: '',
+          encryptedData: undefined
+        };
+      }
+    } else {
+      // Ensure bloodType has a default value
+      patient = {
+        ...patient,
+        bloodType: patient.bloodType || '',
+        encryptedData: undefined
+      };
     }
 
     res.json({ patient });
@@ -96,6 +174,7 @@ router.post('/', [
   body('phoneNumber').optional().isMobilePhone(),
   body('dateOfBirth').optional().isISO8601(),
   body('gender').optional().isIn(['male', 'female', 'other']),
+  body('bloodType').optional().isIn(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']),
   body('address').optional().trim().isLength({ max: 200 }),
   body('emergencyContact').optional().trim().isLength({ max: 100 }),
   body('emergencyPhone').optional().isMobilePhone(),
@@ -116,6 +195,7 @@ router.post('/', [
       phoneNumber,
       dateOfBirth,
       gender,
+      bloodType,
       address,
       emergencyContact,
       emergencyPhone,
@@ -184,6 +264,7 @@ router.post('/', [
       lastName,
       email: email || '',
       gender: gender || '',
+      bloodType: bloodType || '',
       clinicId: user.clinicId,
       encryptedData: encryptPHI(JSON.stringify(sensitiveData)),
       status: 'active',
@@ -245,6 +326,7 @@ router.put('/:patientId', [
   body('phoneNumber').optional().isMobilePhone(),
   body('dateOfBirth').optional().isISO8601(),
   body('gender').optional().isIn(['male', 'female', 'other']),
+  body('bloodType').optional().isIn(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']),
   body('address').optional().trim().isLength({ max: 200 }),
   body('emergencyContact').optional().trim().isLength({ max: 100 }),
   body('emergencyPhone').optional().isMobilePhone(),
@@ -303,7 +385,7 @@ router.put('/:patientId', [
     let expressionAttributeNames = {};
 
     // Basic fields
-    const basicFields = ['firstName', 'lastName', 'email', 'gender', 'status'];
+    const basicFields = ['firstName', 'lastName', 'email', 'gender', 'bloodType', 'status'];
     basicFields.forEach(field => {
       if (updateData[field] !== undefined) {
         updateExpression += `, #${field} = :${field}`;

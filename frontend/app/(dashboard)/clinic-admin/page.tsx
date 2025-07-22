@@ -137,6 +137,19 @@ export default function ClinicAdminDashboard() {
       .reduce((total, payment) => total + payment.totalAmount, 0);
   }, [paymentsData]);
 
+  // Calculate monthly patient growth
+  const monthlyPatientGrowth = useMemo(() => {
+    if (!patientsData?.patients) return 0;
+    const currentMonth = new Date().getMonth();
+    const currentYear = new Date().getFullYear();
+    
+    return patientsData.patients.filter(patient => {
+      const createdDate = new Date(patient.createdAt);
+      return createdDate.getMonth() === currentMonth && 
+             createdDate.getFullYear() === currentYear;
+    }).length;
+  }, [patientsData]);
+
   // Calculate appointment trends data
   const appointmentTrendsData = useMemo(() => {
     if (!appointmentsData?.appointments || !paymentsData?.payments) return [];
@@ -272,7 +285,9 @@ export default function ClinicAdminDashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{totalPatients}</div>
-            <p className="text-xs text-muted-foreground">+15 this month</p>
+            <p className="text-xs text-muted-foreground">
+              {monthlyPatientGrowth > 0 ? `+${monthlyPatientGrowth}` : monthlyPatientGrowth} this month
+            </p>
           </CardContent>
         </Card>
 

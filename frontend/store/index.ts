@@ -4,6 +4,7 @@ import { usersApi } from './api/usersApi'
 import { appointmentsApi } from './api/appointmentsApi'
 import { staffAvailabilityApi } from './api/staffAvailabilityApi'
 import { patientsApi } from './api/patientsApi'
+import { patientMedicalRecordsApi } from './api/patientMedicalRecordsApi'
 import { staffApi } from './api/staffApi'
 import { inventoryApi } from './api/inventoryApi'
 import { invoicesApi } from './api/invoicesApi'
@@ -22,6 +23,7 @@ export const store = configureStore({
     [appointmentsApi.reducerPath]: appointmentsApi.reducer,
     [staffAvailabilityApi.reducerPath]: staffAvailabilityApi.reducer,
     [patientsApi.reducerPath]: patientsApi.reducer,
+    [patientMedicalRecordsApi.reducerPath]: patientMedicalRecordsApi.reducer,
     [staffApi.reducerPath]: staffApi.reducer,
     [inventoryApi.reducerPath]: inventoryApi.reducer,
     [invoicesApi.reducerPath]: invoicesApi.reducer,
@@ -50,6 +52,7 @@ export const store = configureStore({
       appointmentsApi.middleware,
       staffAvailabilityApi.middleware,
       patientsApi.middleware,
+      patientMedicalRecordsApi.middleware,
       staffApi.middleware,
       inventoryApi.middleware,
       invoicesApi.middleware,

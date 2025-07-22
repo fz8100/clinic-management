@@ -253,6 +253,229 @@ const tableSchemas = {
     BillingMode: 'PAY_PER_REQUEST'
   },
 
+  PatientMedicalRecords: {
+    TableName: 'clinic_patient_medical_records',
+    KeySchema: [
+      { AttributeName: 'recordId', KeyType: 'HASH' }
+    ],
+    AttributeDefinitions: [
+      { AttributeName: 'recordId', AttributeType: 'S' },
+      { AttributeName: 'patientId', AttributeType: 'S' },
+      { AttributeName: 'clinicId', AttributeType: 'S' },
+      { AttributeName: 'createdAt', AttributeType: 'S' }
+    ],
+    GlobalSecondaryIndexes: [
+      {
+        IndexName: 'patient-medical-records-index',
+        KeySchema: [
+          { AttributeName: 'patientId', KeyType: 'HASH' },
+          { AttributeName: 'createdAt', KeyType: 'RANGE' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      },
+      {
+        IndexName: 'clinic-medical-records-index',
+        KeySchema: [
+          { AttributeName: 'clinicId', KeyType: 'HASH' },
+          { AttributeName: 'createdAt', KeyType: 'RANGE' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      }
+    ],
+    BillingMode: 'PAY_PER_REQUEST'
+  },
+
+  PatientTreatmentNotes: {
+    TableName: 'clinic_patient_treatment_notes',
+    KeySchema: [
+      { AttributeName: 'noteId', KeyType: 'HASH' }
+    ],
+    AttributeDefinitions: [
+      { AttributeName: 'noteId', AttributeType: 'S' },
+      { AttributeName: 'patientId', AttributeType: 'S' },
+      { AttributeName: 'appointmentId', AttributeType: 'S' },
+      { AttributeName: 'clinicId', AttributeType: 'S' },
+      { AttributeName: 'createdAt', AttributeType: 'S' }
+    ],
+    GlobalSecondaryIndexes: [
+      {
+        IndexName: 'patient-treatment-notes-index',
+        KeySchema: [
+          { AttributeName: 'patientId', KeyType: 'HASH' },
+          { AttributeName: 'createdAt', KeyType: 'RANGE' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      },
+      {
+        IndexName: 'appointment-treatment-notes-index',
+        KeySchema: [
+          { AttributeName: 'appointmentId', KeyType: 'HASH' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      },
+      {
+        IndexName: 'clinic-treatment-notes-index',
+        KeySchema: [
+          { AttributeName: 'clinicId', KeyType: 'HASH' },
+          { AttributeName: 'createdAt', KeyType: 'RANGE' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      }
+    ],
+    BillingMode: 'PAY_PER_REQUEST'
+  },
+
+  PatientFiles: {
+    TableName: 'clinic_patient_files',
+    KeySchema: [
+      { AttributeName: 'fileId', KeyType: 'HASH' }
+    ],
+    AttributeDefinitions: [
+      { AttributeName: 'fileId', AttributeType: 'S' },
+      { AttributeName: 'patientId', AttributeType: 'S' },
+      { AttributeName: 'clinicId', AttributeType: 'S' },
+      { AttributeName: 'uploadedAt', AttributeType: 'S' }
+    ],
+    GlobalSecondaryIndexes: [
+      {
+        IndexName: 'patient-files-index',
+        KeySchema: [
+          { AttributeName: 'patientId', KeyType: 'HASH' },
+          { AttributeName: 'uploadedAt', KeyType: 'RANGE' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      },
+      {
+        IndexName: 'clinic-files-index',
+        KeySchema: [
+          { AttributeName: 'clinicId', KeyType: 'HASH' },
+          { AttributeName: 'uploadedAt', KeyType: 'RANGE' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      }
+    ],
+    BillingMode: 'PAY_PER_REQUEST'
+  },
+
+  PatientCommunications: {
+    TableName: 'clinic_patient_communications',
+    KeySchema: [
+      { AttributeName: 'communicationId', KeyType: 'HASH' }
+    ],
+    AttributeDefinitions: [
+      { AttributeName: 'communicationId', AttributeType: 'S' },
+      { AttributeName: 'patientId', AttributeType: 'S' },
+      { AttributeName: 'clinicId', AttributeType: 'S' },
+      { AttributeName: 'createdAt', AttributeType: 'S' }
+    ],
+    GlobalSecondaryIndexes: [
+      {
+        IndexName: 'patient-communications-index',
+        KeySchema: [
+          { AttributeName: 'patientId', KeyType: 'HASH' },
+          { AttributeName: 'createdAt', KeyType: 'RANGE' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      },
+      {
+        IndexName: 'clinic-communications-index',
+        KeySchema: [
+          { AttributeName: 'clinicId', KeyType: 'HASH' },
+          { AttributeName: 'createdAt', KeyType: 'RANGE' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      }
+    ],
+    BillingMode: 'PAY_PER_REQUEST'
+  },
+
+  PatientRecalls: {
+    TableName: 'clinic_patient_recalls',
+    KeySchema: [
+      { AttributeName: 'recallId', KeyType: 'HASH' }
+    ],
+    AttributeDefinitions: [
+      { AttributeName: 'recallId', AttributeType: 'S' },
+      { AttributeName: 'patientId', AttributeType: 'S' },
+      { AttributeName: 'clinicId', AttributeType: 'S' },
+      { AttributeName: 'dueDate', AttributeType: 'S' }
+    ],
+    GlobalSecondaryIndexes: [
+      {
+        IndexName: 'patient-recalls-index',
+        KeySchema: [
+          { AttributeName: 'patientId', KeyType: 'HASH' },
+          { AttributeName: 'dueDate', KeyType: 'RANGE' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      },
+      {
+        IndexName: 'clinic-recalls-index',
+        KeySchema: [
+          { AttributeName: 'clinicId', KeyType: 'HASH' },
+          { AttributeName: 'dueDate', KeyType: 'RANGE' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      }
+    ],
+    BillingMode: 'PAY_PER_REQUEST'
+  },
+
+  PatientCases: {
+    TableName: 'clinic_patient_cases',
+    KeySchema: [
+      { AttributeName: 'caseId', KeyType: 'HASH' }
+    ],
+    AttributeDefinitions: [
+      { AttributeName: 'caseId', AttributeType: 'S' },
+      { AttributeName: 'patientId', AttributeType: 'S' },
+      { AttributeName: 'clinicId', AttributeType: 'S' },
+      { AttributeName: 'createdAt', AttributeType: 'S' }
+    ],
+    GlobalSecondaryIndexes: [
+      {
+        IndexName: 'patient-cases-index',
+        KeySchema: [
+          { AttributeName: 'patientId', KeyType: 'HASH' },
+          { AttributeName: 'createdAt', KeyType: 'RANGE' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      },
+      {
+        IndexName: 'clinic-cases-index',
+        KeySchema: [
+          { AttributeName: 'clinicId', KeyType: 'HASH' },
+          { AttributeName: 'createdAt', KeyType: 'RANGE' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      }
+    ],
+    BillingMode: 'PAY_PER_REQUEST'
+  },
+
+  Alerts: {
+    TableName: 'clinic_alerts',
+    KeySchema: [
+      { AttributeName: 'alertId', KeyType: 'HASH' }
+    ],
+    AttributeDefinitions: [
+      { AttributeName: 'alertId', AttributeType: 'S' },
+      { AttributeName: 'clinicId', AttributeType: 'S' },
+      { AttributeName: 'createdAt', AttributeType: 'S' }
+    ],
+    GlobalSecondaryIndexes: [
+      {
+        IndexName: 'clinic-alerts-index',
+        KeySchema: [
+          { AttributeName: 'clinicId', KeyType: 'HASH' },
+          { AttributeName: 'createdAt', KeyType: 'RANGE' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      }
+    ],
+    BillingMode: 'PAY_PER_REQUEST'
+  },
+
   AuditLogs: {
     TableName: 'clinic_audit_logs',
     KeySchema: [

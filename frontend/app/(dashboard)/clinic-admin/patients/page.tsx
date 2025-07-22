@@ -8,7 +8,7 @@ import {
   selectCurrentUser,
   selectUserClinic,
 } from "@/store/slices/authSlice";
-import { useGetPatientsQuery } from "@/store/api/patientsApi";
+import { useGetPatientsQuery, useDeletePatientMutation } from "@/store/api/patientsApi";
 import {
   Card,
   CardContent,
@@ -74,6 +74,8 @@ export default function PatientsManagement() {
   const [selectedPatient, setSelectedPatient] = useState<any>(null);
   const [showViewDialog, setShowViewDialog] = useState(false);
 
+  const [deletePatient] = useDeletePatientMutation();
+
   const {
     data: patientsData,
     isLoading,
@@ -123,21 +125,206 @@ export default function PatientsManagement() {
   };
 
   const handleSendMessage = (patient: any) => {
-    // TODO: Implement messaging functionality
-    toast.info("Messaging feature coming soon");
+    // Redirect to patient details with communications section
+    router.push(`/clinic-admin/patients/details/${patient.patientId}?section=communications`);
   };
 
-  const handleViewMedicalRecord = (patient: any) => {
-    router.push(`/clinic-admin/patients/medical-record/${patient.patientId}`);
-  };
 
   const handleViewAppointmentHistory = (patient: any) => {
     router.push(`/clinic-admin/patients/appointments/${patient.patientId}`);
   };
 
-  const handleGenerateReport = (patient: any) => {
-    toast.success("Generating patient report...");
-    // TODO: Implement report generation
+  const handleGenerateReport = async (patient: any) => {
+    toast.info("Generating patient report...");
+    try {
+      // Create PDF report content
+      const reportData = {
+        patient: {
+          name: `${patient.firstName} ${patient.lastName}`,
+          id: patient.patientId,
+          email: patient.email,
+          phone: patient.phoneNumber,
+          dateOfBirth: patient.dateOfBirth,
+          gender: patient.gender,
+          bloodType: patient.bloodType || 'Unknown',
+          address: patient.address,
+          emergencyContact: patient.emergencyContact,
+          emergencyPhone: patient.emergencyPhone,
+          medicalHistory: patient.medicalHistory,
+          allergies: patient.allergies,
+          status: patient.status,
+          createdAt: patient.createdAt,
+          updatedAt: patient.updatedAt
+        },
+        generatedAt: new Date().toISOString(),
+        generatedBy: user?.firstName + ' ' + user?.lastName,
+        clinicName: "ClinicCare Management System"
+      };
+
+      // Generate and download PDF
+      await generatePatientReport(reportData);
+      toast.success("Patient report generated successfully");
+    } catch (error) {
+      toast.error("Failed to generate patient report");
+    }
+  };
+
+  const generatePatientReport = async (data: any) => {
+    // Create HTML content for PDF
+    const htmlContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="UTF-8">
+        <title>Patient Report - ${data.patient.name}</title>
+        <style>
+          body { font-family: Arial, sans-serif; margin: 40px; line-height: 1.6; color: #333; }
+          .header { text-align: center; border-bottom: 3px solid #06b6d4; padding-bottom: 20px; margin-bottom: 30px; }
+          .clinic-name { color: #06b6d4; font-size: 24px; font-weight: bold; margin-bottom: 5px; }
+          .report-title { font-size: 20px; margin: 10px 0; }
+          .patient-info { background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 30px; }
+          .section { margin-bottom: 25px; }
+          .section-title { font-size: 16px; font-weight: bold; color: #06b6d4; border-bottom: 2px solid #e2e8f0; padding-bottom: 5px; margin-bottom: 15px; }
+          .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+          .info-item { margin-bottom: 10px; }
+          .label { font-weight: bold; color: #4a5568; }
+          .value { margin-left: 10px; }
+          .medical-section { background: #fff8dc; padding: 15px; border-left: 4px solid #f59e0b; border-radius: 4px; }
+          .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #6b7280; text-align: center; }
+          .emergency { background: #fef2f2; border: 1px solid #fca5a5; padding: 15px; border-radius: 8px; }
+          @media print { body { margin: 20px; } }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div class="clinic-name">${data.clinicName}</div>
+          <div class="report-title">PATIENT MEDICAL REPORT</div>
+          <div style="font-size: 12px; color: #6b7280;">
+            Generated on ${new Date(data.generatedAt).toLocaleDateString()} by ${data.generatedBy}
+          </div>
+        </div>
+
+        <div class="patient-info">
+          <h2 style="margin-top: 0; color: #1f2937;">Patient Information</h2>
+          <div class="info-grid">
+            <div class="info-item">
+              <span class="label">Full Name:</span>
+              <span class="value">${data.patient.name}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Patient ID:</span>
+              <span class="value">${data.patient.id.slice(0, 8)}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Date of Birth:</span>
+              <span class="value">${data.patient.dateOfBirth ? new Date(data.patient.dateOfBirth).toLocaleDateString() : 'Not provided'}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Gender:</span>
+              <span class="value">${data.patient.gender || 'Not specified'}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Blood Type:</span>
+              <span class="value" style="font-weight: bold; color: #dc2626;">${data.patient.bloodType}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Status:</span>
+              <span class="value" style="text-transform: capitalize; ${data.patient.status === 'active' ? 'color: #059669;' : 'color: #dc2626;'}">${data.patient.status}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Contact Information</div>
+          <div class="info-grid">
+            <div class="info-item">
+              <span class="label">Email:</span>
+              <span class="value">${data.patient.email || 'Not provided'}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Phone:</span>
+              <span class="value">${data.patient.phone || 'Not provided'}</span>
+            </div>
+          </div>
+          <div class="info-item">
+            <span class="label">Address:</span>
+            <span class="value">${data.patient.address || 'Not provided'}</span>
+          </div>
+        </div>
+
+        ${data.patient.emergencyContact || data.patient.emergencyPhone ? `
+        <div class="section">
+          <div class="section-title">Emergency Contact</div>
+          <div class="emergency">
+            <div class="info-grid">
+              <div class="info-item">
+                <span class="label">Contact Name:</span>
+                <span class="value">${data.patient.emergencyContact || 'Not provided'}</span>
+              </div>
+              <div class="info-item">
+                <span class="label">Contact Phone:</span>
+                <span class="value">${data.patient.emergencyPhone || 'Not provided'}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        ` : ''}
+
+        <div class="section">
+          <div class="section-title">Medical Information</div>
+          <div class="medical-section">
+            <div class="info-item" style="margin-bottom: 15px;">
+              <span class="label">Medical History:</span>
+              <div style="margin-top: 5px; padding: 10px; background: white; border-radius: 4px;">
+                ${data.patient.medicalHistory || 'No medical history recorded'}
+              </div>
+            </div>
+            <div class="info-item">
+              <span class="label">Known Allergies:</span>
+              <div style="margin-top: 5px; padding: 10px; background: white; border-radius: 4px; ${data.patient.allergies ? 'color: #dc2626; font-weight: bold;' : ''}">
+                ${data.patient.allergies || 'No known allergies'}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Account Information</div>
+          <div class="info-grid">
+            <div class="info-item">
+              <span class="label">Registration Date:</span>
+              <span class="value">${new Date(data.patient.createdAt).toLocaleDateString()}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Last Updated:</span>
+              <span class="value">${new Date(data.patient.updatedAt).toLocaleDateString()}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer">
+          <p><strong>Confidential Medical Information</strong></p>
+          <p>This report contains confidential patient information protected by HIPAA regulations.</p>
+          <p>Generated by ${data.clinicName} on ${new Date(data.generatedAt).toLocaleString()}</p>
+        </div>
+      </body>
+      </html>
+    `;
+
+    // Create and download PDF
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      printWindow.document.write(htmlContent);
+      printWindow.document.close();
+      
+      // Wait for content to load then print
+      printWindow.onload = () => {
+        printWindow.print();
+        setTimeout(() => printWindow.close(), 1000);
+      };
+    } else {
+      throw new Error('Unable to open print window');
+    }
   };
 
   const handleArchivePatient = async (patient: any) => {
@@ -147,12 +334,17 @@ export default function PatientsManagement() {
       )
     ) {
       try {
-        // TODO: Add API call for archiving
+        await deletePatient({ 
+          patientId: patient.patientId, 
+          clinicId: clinicId || '' 
+        }).unwrap();
+        
         toast.success(
           `${patient.firstName} ${patient.lastName} has been archived`
         );
-      } catch (error) {
-        toast.error("Failed to archive patient");
+      } catch (error: any) {
+        console.error('Archive patient error:', error);
+        toast.error(error.data?.error || "Failed to archive patient");
       }
     }
   };
@@ -175,17 +367,36 @@ export default function PatientsManagement() {
   };
 
   const calculateAge = (dateOfBirth: string) => {
-    const today = new Date();
-    const birthDate = new Date(dateOfBirth);
-    let age = today.getFullYear() - birthDate.getFullYear();
-    const monthDiff = today.getMonth() - birthDate.getMonth();
-    if (
-      monthDiff < 0 ||
-      (monthDiff === 0 && today.getDate() < birthDate.getDate())
-    ) {
-      age--;
+    if (!dateOfBirth) return "Unknown";
+    
+    try {
+      const today = new Date();
+      const birthDate = new Date(dateOfBirth);
+      
+      // Check if the birthDate is valid
+      if (isNaN(birthDate.getTime())) {
+        return "Unknown";
+      }
+      
+      let age = today.getFullYear() - birthDate.getFullYear();
+      const monthDiff = today.getMonth() - birthDate.getMonth();
+      
+      if (
+        monthDiff < 0 ||
+        (monthDiff === 0 && today.getDate() < birthDate.getDate())
+      ) {
+        age--;
+      }
+      
+      // Ensure age is positive and reasonable
+      if (age < 0 || age > 150) {
+        return "Unknown";
+      }
+      
+      return age;
+    } catch (error) {
+      return "Unknown";
     }
-    return age;
   };
 
   if (isLoading) {
@@ -380,7 +591,7 @@ export default function PatientsManagement() {
                   </TableCell>
                   <TableCell>
                     <Badge variant="outline" className="font-mono">
-                      Unknown
+                      {patient.bloodType || "Unknown"}
                     </Badge>
                   </TableCell>
                   <TableCell>
@@ -405,16 +616,22 @@ export default function PatientsManagement() {
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
                         <DropdownMenuItem
+                          onClick={() => router.push(`/clinic-admin/patients/details/${patient.patientId}`)}
+                        >
+                          <UserCheck className="mr-2 h-4 w-4" />
+                          View Patient Details
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
                           onClick={() => handleViewPatient(patient)}
                         >
                           <Eye className="mr-2 h-4 w-4" />
                           View Profile
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={() => handleViewMedicalRecord(patient)}
+                          onClick={() => router.push(`/clinic-admin/patients/details/${patient.patientId}?section=medical-history`)}
                         >
                           <FileText className="mr-2 h-4 w-4" />
-                          Medical Record
+                          Medical History
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() => handleScheduleAppointment(patient)}
@@ -430,13 +647,13 @@ export default function PatientsManagement() {
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
-                          onClick={() => handleEditPatient(patient)}
+                          onClick={() => router.push(`/clinic-admin/patients/edit/${patient.patientId}`)}
                         >
                           <Edit className="mr-2 h-4 w-4" />
                           Edit Patient Info
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={() => handleViewAppointmentHistory(patient)}
+                          onClick={() => router.push(`/clinic-admin/patients/appointments/${patient.patientId}`)}
                         >
                           <Calendar className="mr-2 h-4 w-4" />
                           Appointment History
@@ -627,11 +844,11 @@ export default function PatientsManagement() {
                   variant="outline"
                   onClick={() => {
                     setShowViewDialog(false);
-                    handleViewMedicalRecord(selectedPatient);
+                    router.push(`/clinic-admin/patients/details/${selectedPatient.patientId}?section=medical-history`);
                   }}
                 >
                   <FileText className="mr-2 h-4 w-4" />
-                  Medical Record
+                  Medical Records
                 </Button>
                 <Button
                   size="sm"
