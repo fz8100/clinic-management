@@ -35,18 +35,50 @@ export const alertsApi = createApi({
   tagTypes: ["Alert"],
   endpoints: (builder) => ({
     // Get alerts for clinic
-    getAlerts: builder.query<AlertResponse, { clinicId?: string }>({
-      query: ({ clinicId }) => ({
+    getAlerts: builder.query<AlertResponse, { clinicId?: string; onlyUnread?: boolean }>({
+      query: ({ clinicId, onlyUnread }) => ({
         url: "/alerts",
         params: {
           ...(clinicId && { clinicId }),
+          ...(onlyUnread && { onlyUnread }),
         },
       }),
       providesTags: ["Alert"],
+    }),
+
+    // Mark alert as read
+    markAlertAsRead: builder.mutation<{ success: boolean }, { alertId: string }>({
+      query: ({ alertId }) => ({
+        url: `/alerts/${alertId}/read`,
+        method: "PUT",
+      }),
+      invalidatesTags: ["Alert"],
+    }),
+
+    // Clear all alerts for user
+    clearAllAlerts: builder.mutation<{ success: boolean }, { clinicId?: string }>({
+      query: ({ clinicId }) => ({
+        url: "/alerts/clear",
+        method: "DELETE",
+        body: { clinicId },
+      }),
+      invalidatesTags: ["Alert"],
+    }),
+
+    // Dismiss specific alert
+    dismissAlert: builder.mutation<{ success: boolean }, { alertId: string }>({
+      query: ({ alertId }) => ({
+        url: `/alerts/${alertId}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Alert"],
     }),
   }),
 });
 
 export const {
   useGetAlertsQuery,
+  useMarkAlertAsReadMutation,
+  useClearAllAlertsMutation,
+  useDismissAlertMutation,
 } = alertsApi;

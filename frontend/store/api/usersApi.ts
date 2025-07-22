@@ -26,6 +26,15 @@ interface ApprovalRequest {
   reason?: string;
 }
 
+interface UpdateProfileRequest {
+  firstName?: string;
+  lastName?: string;
+  phoneNumber?: string;
+  specialization?: string;
+  currentPassword?: string;
+  newPassword?: string;
+}
+
 export const usersApi = createApi({
   reducerPath: "usersApi",
   baseQuery: fetchBaseQuery({
@@ -326,6 +335,35 @@ export const usersApi = createApi({
         }
       },
     }),
+
+    // Update current user profile
+    updateUserProfile: builder.mutation<
+      { message: string; user: User },
+      UpdateProfileRequest
+    >({
+      query: (data) => ({
+        url: "/profile",
+        method: "PUT",
+        body: data,
+      }),
+      invalidatesTags: ["UserList"],
+      async onQueryStarted(data, { dispatch, queryFulfilled, getState }) {
+        try {
+          const { data: result } = await queryFulfilled;
+          // Update auth user state with new profile info
+          const state = getState() as RootState;
+          const currentUser = state.auth.user;
+          
+          if (currentUser && result.user) {
+            // Update user in auth slice if needed
+            // This would require adding an action to authSlice
+          }
+        } catch (error) {
+          // Handle error
+          console.error('Profile update failed:', error);
+        }
+      },
+    }),
   }),
 });
 
@@ -336,4 +374,5 @@ export const {
   useUpdateUserMutation,
   useApproveUserMutation,
   useDeleteUserMutation,
+  useUpdateUserProfileMutation,
 } = usersApi;

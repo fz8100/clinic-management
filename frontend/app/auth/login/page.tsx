@@ -36,7 +36,15 @@ export default function LoginPage() {
   const [login, { isLoading }] = useLoginMutation();
   const userRole = useAppSelector(selectUserRole);
 
-  const route = userRole ? `/${userRole}` : "/login";
+  // Dashboard routing - all roles go to /dashboard
+  const getDashboardRoute = (role: string | null) => {
+    if (role && ['super_admin', 'clinic_admin', 'staff', 'patient'].includes(role)) {
+      return '/dashboard';
+    }
+    return '/auth/login';
+  };
+
+  const route = getDashboardRoute(userRole);
 
   const {
     register,
@@ -85,7 +93,9 @@ export default function LoginPage() {
         })
       );
 
-      router.push(route);
+      // Redirect to appropriate dashboard based on user role
+      const dashboardRoute = getDashboardRoute(response.user.role);
+      router.push(dashboardRoute);
     } catch (error: any) {
       dispatch(
         addToast({
@@ -170,6 +180,17 @@ export default function LoginPage() {
                     )}
                   </Button>
                 </div>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <Button
+                  type="button"
+                  variant="link"
+                  className="px-0 text-sm"
+                  onClick={() => router.push("/auth/forgot-password")}
+                >
+                  Forgot password?
+                </Button>
               </div>
 
               <Button

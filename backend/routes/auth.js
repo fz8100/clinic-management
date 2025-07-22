@@ -6,6 +6,7 @@ const { docClient } = require('../config/database');
 const { QueryCommand, PutCommand, GetCommand, UpdateCommand, ScanCommand } = require('@aws-sdk/lib-dynamodb');
 const { encryptPHI, generateSecureToken } = require('../utils/encryption');
 const { authenticate } = require('../middleware/auth');
+const { sendEmail } = require('../config/email');
 const { v4: uuidv4 } = require('uuid');
 
 const router = express.Router();
@@ -382,6 +383,197 @@ router.get('/profile', authenticate, async (req, res) => {
   } catch (error) {
     console.error('Profile fetch error:', error);
     res.status(500).json({ error: 'Failed to fetch profile' });
+  }
+});
+
+// Forgot password - send reset email
+router.post('/forgot-password', [
+  body('email').isEmail().normalizeEmail()
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
+    const { email } = req.body;
+
+    // Get user from database
+    const params = {
+      TableName: 'clinic_users',
+      IndexName: 'email-index',
+      KeyConditionExpression: 'email = :email',
+      ExpressionAttributeValues: {
+        ':email': email
+      }
+    };
+
+    const result = await docClient.send(new QueryCommand(params));
+    
+    // Always return success for security (don't reveal if email exists)
+    if (result.Items.length === 0) {
+      return res.json({ 
+        message: 'If an account with this email exists, we have sent a password reset link.' 
+      });
+    }
+
+    const user = result.Items[0];
+
+    // Check if user is active
+    if (user.status !== 'active') {
+      return res.json({ 
+        message: 'If an account with this email exists, we have sent a password reset link.' 
+      });
+    }
+
+    // Generate password reset token
+    const resetToken = generateSecureToken(32);
+    const resetTokenExpiry = new Date(Date.now() + 60 * 60 * 1000).toISOString(); // 1 hour
+
+    // Save reset token to database
+    const updateParams = {
+      TableName: 'clinic_users',
+      Key: { userId: user.userId },
+      UpdateExpression: 'SET passwordResetToken = :token, passwordResetExpiry = :expiry',
+      ExpressionAttributeValues: {
+        ':token': resetToken,
+        ':expiry': resetTokenExpiry
+      }
+    };
+
+    await docClient.send(new UpdateCommand(updateParams));
+
+    // Send reset email
+    const resetLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/auth/reset-password?token=${resetToken}`;
+    const userName = `${user.firstName} ${user.lastName}`;
+
+    const emailResult = await sendEmail(email, 'passwordReset', resetLink, userName);
+
+    if (!emailResult.success) {
+      console.error('Failed to send reset email:', emailResult.error);
+      return res.status(500).json({ error: 'Failed to send reset email' });
+    }
+
+    // Log the preview URL in development
+    if (process.env.NODE_ENV === 'development' && emailResult.previewUrl) {
+      console.log('🔗 Password reset email preview:', emailResult.previewUrl);
+    }
+
+    res.json({ 
+      message: 'If an account with this email exists, we have sent a password reset link.',
+      ...(process.env.NODE_ENV === 'development' && { previewUrl: emailResult.previewUrl })
+    });
+
+  } catch (error) {
+    console.error('Forgot password error:', error);
+    res.status(500).json({ error: 'Failed to process password reset request' });
+  }
+});
+
+// Reset password with token
+router.post('/reset-password', [
+  body('token').isLength({ min: 32, max: 64 }).isAlphanumeric(),
+  body('newPassword').isLength({ min: 8 }).matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/)
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ 
+        error: 'Invalid token or password format',
+        errors: errors.array() 
+      });
+    }
+
+    const { token, newPassword } = req.body;
+
+    // Find user with this reset token
+    const params = {
+      TableName: 'clinic_users',
+      FilterExpression: 'passwordResetToken = :token AND passwordResetExpiry > :now',
+      ExpressionAttributeValues: {
+        ':token': token,
+        ':now': new Date().toISOString()
+      }
+    };
+
+    const result = await docClient.send(new ScanCommand(params));
+    
+    if (result.Items.length === 0) {
+      return res.status(400).json({ 
+        error: 'Invalid or expired reset token. Please request a new password reset.' 
+      });
+    }
+
+    const user = result.Items[0];
+
+    // Hash new password
+    const hashedNewPassword = await bcrypt.hash(newPassword, 12);
+
+    // Update password and clear reset token
+    const updateParams = {
+      TableName: 'clinic_users',
+      Key: { userId: user.userId },
+      UpdateExpression: 'SET password = :password, passwordChangedAt = :now, passwordResetToken = :null, passwordResetExpiry = :null, refreshToken = :null',
+      ExpressionAttributeValues: {
+        ':password': hashedNewPassword,
+        ':now': new Date().toISOString(),
+        ':null': null
+      }
+    };
+
+    await docClient.send(new UpdateCommand(updateParams));
+
+    res.json({ 
+      message: 'Password has been reset successfully. You can now login with your new password.' 
+    });
+
+  } catch (error) {
+    console.error('Reset password error:', error);
+    res.status(500).json({ error: 'Failed to reset password' });
+  }
+});
+
+// Verify reset token (for frontend to check if token is valid)
+router.get('/verify-reset-token/:token', async (req, res) => {
+  try {
+    const { token } = req.params;
+
+    if (!token || token.length < 32) {
+      return res.status(400).json({ valid: false, error: 'Invalid token format' });
+    }
+
+    // Find user with this reset token
+    const params = {
+      TableName: 'clinic_users',
+      FilterExpression: 'passwordResetToken = :token AND passwordResetExpiry > :now',
+      ExpressionAttributeValues: {
+        ':token': token,
+        ':now': new Date().toISOString()
+      }
+    };
+
+    const result = await docClient.send(new ScanCommand(params));
+    
+    if (result.Items.length === 0) {
+      return res.json({ 
+        valid: false, 
+        error: 'Invalid or expired reset token' 
+      });
+    }
+
+    const user = result.Items[0];
+    const expiryDate = new Date(user.passwordResetExpiry);
+    const remainingMinutes = Math.floor((expiryDate - new Date()) / (1000 * 60));
+
+    res.json({ 
+      valid: true,
+      expiresIn: remainingMinutes,
+      userName: `${user.firstName} ${user.lastName}`
+    });
+
+  } catch (error) {
+    console.error('Verify reset token error:', error);
+    res.status(500).json({ valid: false, error: 'Failed to verify token' });
   }
 });
 

@@ -46,6 +46,31 @@ interface ChangePasswordRequest {
   newPassword: string;
 }
 
+interface ForgotPasswordRequest {
+  email: string;
+}
+
+interface ForgotPasswordResponse {
+  message: string;
+  previewUrl?: string; // For development
+}
+
+interface ResetPasswordRequest {
+  token: string;
+  newPassword: string;
+}
+
+interface ResetPasswordResponse {
+  message: string;
+}
+
+interface VerifyResetTokenResponse {
+  valid: boolean;
+  error?: string;
+  expiresIn?: number;
+  userName?: string;
+}
+
 export const authApi = createApi({
   reducerPath: "authApi",
   baseQuery: fetchBaseQuery({
@@ -109,6 +134,27 @@ export const authApi = createApi({
       query: () => "/profile",
       providesTags: ["User"],
     }),
+
+    // Password reset endpoints
+    forgotPassword: builder.mutation<ForgotPasswordResponse, ForgotPasswordRequest>({
+      query: (data) => ({
+        url: "/forgot-password",
+        method: "POST",
+        body: data,
+      }),
+    }),
+
+    resetPassword: builder.mutation<ResetPasswordResponse, ResetPasswordRequest>({
+      query: (data) => ({
+        url: "/reset-password",
+        method: "POST",
+        body: data,
+      }),
+    }),
+
+    verifyResetToken: builder.query<VerifyResetTokenResponse, string>({
+      query: (token) => `/verify-reset-token/${token}`,
+    }),
   }),
 });
 
@@ -119,4 +165,7 @@ export const {
   useRefreshTokenMutation,
   useChangePasswordMutation,
   useGetProfileQuery,
+  useForgotPasswordMutation,
+  useResetPasswordMutation,
+  useVerifyResetTokenQuery,
 } = authApi;
