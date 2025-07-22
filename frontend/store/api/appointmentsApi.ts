@@ -17,6 +17,10 @@ interface Appointment {
     | "cancelled"
     | "no-show";
   notes: string;
+  diagnosis?: string;
+  medications?: string;
+  followUpRequired?: boolean;
+  completedAt?: string;
   createdAt: string;
   updatedAt: string;
   createdBy: string;

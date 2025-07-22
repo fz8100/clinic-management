@@ -55,6 +55,12 @@ export default function StaffDashboard() {
   const [selectedAppointmentId, setSelectedAppointmentId] = useState("");
   const [selectedAppointment, setSelectedAppointment] = useState<any>(null);
   const [isAppointmentSheetOpen, setIsAppointmentSheetOpen] = useState(false);
+  const [isCompletionSheetOpen, setIsCompletionSheetOpen] = useState(false);
+  const [completingAppointment, setCompletingAppointment] = useState<any>(null);
+  const [sessionNotes, setSessionNotes] = useState("");
+  const [sessionDiagnosis, setSessionDiagnosis] = useState("");
+  const [followUpRequired, setFollowUpRequired] = useState(false);
+  const [medications, setMedications] = useState("");
 
   const { data: appointmentsData, isLoading: isLoadingAppointments } =
     useGetAppointmentsQuery(
@@ -183,6 +189,39 @@ export default function StaffDashboard() {
   const openAppointmentDetails = (appointment: any) => {
     setSelectedAppointment(appointment);
     setIsAppointmentSheetOpen(true);
+  };
+
+  const openCompletionSheet = (appointment: any) => {
+    setCompletingAppointment(appointment);
+    setSessionNotes("");
+    setSessionDiagnosis("");
+    setFollowUpRequired(false);
+    setMedications("");
+    setIsCompletionSheetOpen(true);
+  };
+
+  const handleCompleteAppointment = async () => {
+    if (!completingAppointment) return;
+    
+    try {
+      await updateAppointment({
+        appointmentId: completingAppointment.appointmentId,
+        data: {
+          status: "completed",
+          notes: sessionNotes,
+          diagnosis: sessionDiagnosis,
+          medications: medications,
+          followUpRequired: followUpRequired,
+          completedAt: new Date().toISOString()
+        },
+      }).unwrap();
+      
+      toast.success("Appointment completed successfully");
+      setIsCompletionSheetOpen(false);
+      setCompletingAppointment(null);
+    } catch (error) {
+      toast.error("Failed to complete appointment");
+    }
   };
 
   return (
@@ -384,7 +423,12 @@ export default function StaffDashboard() {
                         </>
                       )}
                       {appointment.status === "confirmed" && (
-                        <Button size="sm">Start</Button>
+                        <Button 
+                          size="sm"
+                          onClick={() => openCompletionSheet(appointment)}
+                        >
+                          Complete
+                        </Button>
                       )}
                       {appointment.status === "in-progress" && (
                         <Button size="sm" variant="success">
@@ -673,6 +717,101 @@ export default function StaffDashboard() {
               )}
             </div>
           )}
+        </SheetContent>
+      </Sheet>
+
+      {/* Complete Appointment Sheet */}
+      <Sheet open={isCompletionSheetOpen} onOpenChange={setIsCompletionSheetOpen}>
+        <SheetContent className="w-96 overflow-y-auto">
+          <SheetHeader>
+            <SheetTitle>Complete Appointment</SheetTitle>
+            <SheetDescription>
+              Fill in the session details to complete this appointment.
+            </SheetDescription>
+          </SheetHeader>
+          {completingAppointment && (
+            <div className="space-y-6 py-6">
+              {/* Appointment Info */}
+              <div className="bg-muted/50 p-4 rounded-lg">
+                <h4 className="font-medium mb-2">Appointment Details</h4>
+                <div className="space-y-1 text-sm">
+                  <p><span className="font-medium">Patient ID:</span> {completingAppointment.patientId.slice(-8)}</p>
+                  <p><span className="font-medium">Type:</span> {completingAppointment.type}</p>
+                  <p><span className="font-medium">Duration:</span> {completingAppointment.duration} minutes</p>
+                  <p><span className="font-medium">Date:</span> {new Date(completingAppointment.appointmentDate).toLocaleDateString()}</p>
+                </div>
+              </div>
+
+              {/* Session Details Form */}
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="diagnosis">Diagnosis</Label>
+                  <Textarea
+                    id="diagnosis"
+                    placeholder="Enter diagnosis or findings..."
+                    value={sessionDiagnosis}
+                    onChange={(e) => setSessionDiagnosis(e.target.value)}
+                    className="mt-2"
+                    rows={3}
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="session-notes">Session Notes</Label>
+                  <Textarea
+                    id="session-notes"
+                    placeholder="Enter detailed session notes..."
+                    value={sessionNotes}
+                    onChange={(e) => setSessionNotes(e.target.value)}
+                    className="mt-2"
+                    rows={4}
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="medications">Medications Prescribed</Label>
+                  <Textarea
+                    id="medications"
+                    placeholder="List any medications prescribed..."
+                    value={medications}
+                    onChange={(e) => setMedications(e.target.value)}
+                    className="mt-2"
+                    rows={3}
+                  />
+                </div>
+
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="checkbox"
+                    id="follow-up"
+                    checked={followUpRequired}
+                    onChange={(e) => setFollowUpRequired(e.target.checked)}
+                    className="rounded"
+                  />
+                  <Label htmlFor="follow-up">Follow-up appointment required</Label>
+                </div>
+              </div>
+            </div>
+          )}
+          <SheetFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsCompletionSheetOpen(false);
+                setCompletingAppointment(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleCompleteAppointment}
+              disabled={!sessionDiagnosis.trim() || !sessionNotes.trim()}
+              className="bg-green-600 hover:bg-green-700"
+            >
+              <CheckCircle className="h-4 w-4 mr-2" />
+              Complete Appointment
+            </Button>
+          </SheetFooter>
         </SheetContent>
       </Sheet>
     </div>

@@ -173,7 +173,11 @@ router.put('/:appointmentId', [
   authenticate,
   authorize('super_admin', 'clinic_admin', 'staff'),
   body('status').optional().isIn(['scheduled', 'confirmed', 'in-progress', 'completed', 'cancelled', 'no-show']),
-  body('notes').optional().isLength({ max: 1000 })
+  body('notes').optional().isLength({ max: 1000 }),
+  body('diagnosis').optional().isLength({ max: 2000 }),
+  body('medications').optional().isLength({ max: 1000 }),
+  body('followUpRequired').optional().isBoolean(),
+  body('completedAt').optional().isISO8601()
 ], async (req, res) => {
   try {
     const { appointmentId } = req.params;
@@ -212,6 +216,26 @@ router.put('/:appointmentId', [
     if (updateData.notes !== undefined) {
       updateExpression += ', notes = :notes';
       expressionAttributeValues[':notes'] = updateData.notes;
+    }
+
+    if (updateData.diagnosis !== undefined) {
+      updateExpression += ', diagnosis = :diagnosis';
+      expressionAttributeValues[':diagnosis'] = updateData.diagnosis;
+    }
+
+    if (updateData.medications !== undefined) {
+      updateExpression += ', medications = :medications';
+      expressionAttributeValues[':medications'] = updateData.medications;
+    }
+
+    if (updateData.followUpRequired !== undefined) {
+      updateExpression += ', followUpRequired = :followUpRequired';
+      expressionAttributeValues[':followUpRequired'] = updateData.followUpRequired;
+    }
+
+    if (updateData.completedAt) {
+      updateExpression += ', completedAt = :completedAt';
+      expressionAttributeValues[':completedAt'] = updateData.completedAt;
     }
 
     const updateParams = {
