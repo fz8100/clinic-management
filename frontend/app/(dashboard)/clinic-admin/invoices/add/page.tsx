@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAppSelector } from "@/hooks/redux";
 import { selectUserRole, selectUserClinic } from "@/store/slices/authSlice";
 import {
@@ -38,13 +38,18 @@ interface InvoiceItem {
 
 export default function AddInvoicePage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
   const userRole = useAppSelector(selectUserRole);
   const clinicId = useAppSelector(selectUserClinic);
 
+  // Get query parameters for pre-filling patient data
+  const patientIdParam = searchParams.get('patientId');
+  const patientNameParam = searchParams.get('patientName');
+
   const [formData, setFormData] = useState({
-    patientId: "",
-    patientName: "",
+    patientId: patientIdParam || "",
+    patientName: patientNameParam ? decodeURIComponent(patientNameParam) : "",
     country: "US",
     dueDate: "",
     notes: "",
@@ -60,6 +65,17 @@ export default function AddInvoicePage() {
     clinicId ? { clinicId } : undefined,
     { skip: !clinicId }
   );
+
+  // Update form data when URL parameters change
+  useEffect(() => {
+    if (patientIdParam || patientNameParam) {
+      setFormData(prev => ({
+        ...prev,
+        patientId: patientIdParam || prev.patientId,
+        patientName: patientNameParam ? decodeURIComponent(patientNameParam) : prev.patientName
+      }));
+    }
+  }, [patientIdParam, patientNameParam]);
 
   // Access control
   if (userRole !== "clinic_admin" && userRole !== "super_admin") {
@@ -127,7 +143,7 @@ export default function AddInvoicePage() {
     e.preventDefault();
 
     if (!formData.patientId || !formData.dueDate || items.some(item => !item.description)) {
-      toast.error("Validation Error", "Please fill in all required fields and item descriptions.");
+      toast.error("Please fill in all required fields and item descriptions.");
       return;
     }
 
@@ -141,11 +157,11 @@ export default function AddInvoicePage() {
         notes: formData.notes,
       }).unwrap();
 
-      toast.success("Success", "Invoice has been created successfully.");
+      toast.success("Invoice has been created successfully.");
 
       router.push("/clinic-admin/invoices");
     } catch (error) {
-      toast.error("Error", "Failed to create invoice. Please try again.");
+      toast.error("Failed to create invoice. Please try again.");
     }
   };
 

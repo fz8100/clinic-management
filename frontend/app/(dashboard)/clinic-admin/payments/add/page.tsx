@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAppSelector } from "@/hooks/redux";
 import { selectUserRole, selectUserClinic } from "@/store/slices/authSlice";
 import {
@@ -34,13 +34,18 @@ import { useToast } from "@/hooks/useToast";
 
 export default function AddPaymentPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
   const userRole = useAppSelector(selectUserRole);
   const clinicId = useAppSelector(selectUserClinic);
 
+  // Get query parameters for pre-filling patient data
+  const patientIdParam = searchParams.get('patientId');
+  const patientNameParam = searchParams.get('patientName');
+
   const [formData, setFormData] = useState({
-    patientId: "",
-    patientName: "",
+    patientId: patientIdParam || "",
+    patientName: patientNameParam ? decodeURIComponent(patientNameParam) : "",
     amount: 0,
     paymentType: "",
     country: "US",
@@ -61,6 +66,17 @@ export default function AddPaymentPage() {
     clinicId ? { clinicId } : undefined,
     { skip: !clinicId }
   );
+
+  // Update form data when URL parameters change
+  useEffect(() => {
+    if (patientIdParam || patientNameParam) {
+      setFormData(prev => ({
+        ...prev,
+        patientId: patientIdParam || prev.patientId,
+        patientName: patientNameParam ? decodeURIComponent(patientNameParam) : prev.patientName
+      }));
+    }
+  }, [patientIdParam, patientNameParam]);
 
   // Access control
   if (userRole !== "clinic_admin" && userRole !== "super_admin") {
@@ -110,7 +126,7 @@ export default function AddPaymentPage() {
     e.preventDefault();
 
     if (!formData.patientId || !formData.amount || !formData.paymentType) {
-      toast.error("Validation Error", "Patient, amount, and payment type are required.");
+      toast.error("Patient, amount, and payment type are required.");
       return;
     }
 
@@ -127,11 +143,11 @@ export default function AddPaymentPage() {
         notes: formData.notes,
       }).unwrap();
 
-      toast.success("Success", "Payment has been recorded successfully.");
+      toast.success("Payment has been recorded successfully.");
 
       router.push("/clinic-admin/payments");
     } catch (error) {
-      toast.error("Error", "Failed to record payment. Please try again.");
+      toast.error("Failed to record payment. Please try again.");
     }
   };
 

@@ -5,6 +5,10 @@ import { appointmentsApi } from './api/appointmentsApi'
 import { staffAvailabilityApi } from './api/staffAvailabilityApi'
 import { patientsApi } from './api/patientsApi'
 import { patientMedicalRecordsApi } from './api/patientMedicalRecordsApi'
+import { treatmentNotesApi } from './api/treatmentNotesApi'
+import { patientCasesApi } from './api/patientCasesApi'
+import { patientRecallsApi } from './api/patientRecallsApi'
+import { patientFilesApi } from './api/patientFilesApi'
 import { staffApi } from './api/staffApi'
 import { inventoryApi } from './api/inventoryApi'
 import { invoicesApi } from './api/invoicesApi'
@@ -24,6 +28,10 @@ export const store = configureStore({
     [staffAvailabilityApi.reducerPath]: staffAvailabilityApi.reducer,
     [patientsApi.reducerPath]: patientsApi.reducer,
     [patientMedicalRecordsApi.reducerPath]: patientMedicalRecordsApi.reducer,
+    [treatmentNotesApi.reducerPath]: treatmentNotesApi.reducer,
+    [patientCasesApi.reducerPath]: patientCasesApi.reducer,
+    [patientRecallsApi.reducerPath]: patientRecallsApi.reducer,
+    [patientFilesApi.reducerPath]: patientFilesApi.reducer,
     [staffApi.reducerPath]: staffApi.reducer,
     [inventoryApi.reducerPath]: inventoryApi.reducer,
     [invoicesApi.reducerPath]: invoicesApi.reducer,
@@ -53,6 +61,10 @@ export const store = configureStore({
       staffAvailabilityApi.middleware,
       patientsApi.middleware,
       patientMedicalRecordsApi.middleware,
+      treatmentNotesApi.middleware,
+      patientCasesApi.middleware,
+      patientRecallsApi.middleware,
+      patientFilesApi.middleware,
       staffApi.middleware,
       inventoryApi.middleware,
       invoicesApi.middleware,
