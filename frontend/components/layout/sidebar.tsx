@@ -1,256 +1,195 @@
-'use client'
+"use client";
 
-import React from 'react'
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { cn } from '@/lib/utils'
-import { useAppSelector } from '@/hooks/redux'
-import { selectCurrentUser, selectUserRole } from '@/store/slices/authSlice'
-import { selectSidebarCollapsed } from '@/store/slices/uiSlice'
-import {
-  LayoutDashboard,
-  Users,
-  Calendar,
-  UserCheck,
-  Package,
-  FileText,
-  CreditCard,
-  TrendingDown,
-  MessageSquare,
-  Settings,
-  HelpCircle,
-  Activity,
-  Stethoscope,
-  Building2,
-  Shield
-} from 'lucide-react'
+import React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
+import { useAppSelector } from "@/hooks/redux";
+import { selectCurrentUser, selectUserRole } from "@/store/slices/authSlice";
+import { selectSidebarCollapsed } from "@/store/slices/uiSlice";
 
 interface NavigationItem {
-  name: string
-  href: string
-  icon: React.ComponentType<{ className?: string }>
-  roles: string[]
-  badge?: string
+  name: string;
+  href: string;
+  icon: string;
+  roles: string[];
+  badge?: string;
 }
 
 const navigationItems: NavigationItem[] = [
   {
-    name: 'Dashboard',
-    href: '/',
-    icon: LayoutDashboard,
-    roles: ['super_admin', 'clinic_admin', 'staff', 'patient']
-  },
-  // Super Admin only
-  {
-    name: 'System Overview',
-    href: '/admin/system',
-    icon: Shield,
-    roles: ['super_admin']
+    name: "Dashboard",
+    href: "/dashboard",
+    icon: "dashboard",
+    roles: ["super_admin", "clinic_admin", "staff", "patient"],
   },
   {
-    name: 'All Clinics',
-    href: '/admin/clinics',
-    icon: Building2,
-    roles: ['super_admin']
-  },
-  // Admin features
-  {
-    name: 'Appointments',
-    href: '/clinic-admin/appointments',
-    icon: Calendar,
-    roles: ['clinic_admin']
+    name: "Appointments",
+    href: "/clinic-admin/appointments",
+    icon: "event",
+    roles: ["clinic_admin"],
   },
   {
-    name: 'Staff',
-    href: '/clinic-admin/staff',
-    icon: UserCheck,
-    roles: ['super_admin', 'clinic_admin']
+    name: "Staff",
+    href: "/clinic-admin/staff",
+    icon: "people",
+    roles: ["super_admin", "clinic_admin"],
   },
   {
-    name: 'Patients',
-    href: '/clinic-admin/patients',
-    icon: Users,
-    roles: ['super_admin', 'clinic_admin']
+    name: "Patients",
+    href: "/clinic-admin/patients",
+    icon: "accessible",
+    roles: ["super_admin", "clinic_admin"],
   },
   {
-    name: 'My Patients',
-    href: '/staff/patients',
-    icon: Users,
-    roles: ['staff']
+    name: "Inventory",
+    href: "/clinic-admin/inventory",
+    icon: "inventory",
+    roles: ["super_admin", "clinic_admin"],
   },
   {
-    name: 'Inventory',
-    href: '/clinic-admin/inventory',
-    icon: Package,
-    roles: ['super_admin', 'clinic_admin']
+    name: "Invoices",
+    href: "/clinic-admin/invoices",
+    icon: "receipt_long",
+    roles: ["super_admin", "clinic_admin"],
   },
   {
-    name: 'Invoices',
-    href: '/clinic-admin/invoices',
-    icon: FileText,
-    roles: ['super_admin', 'clinic_admin']
+    name: "Payments",
+    href: "/clinic-admin/payments",
+    icon: "payment",
+    roles: ["super_admin", "clinic_admin"],
   },
   {
-    name: 'Payments',
-    href: '/clinic-admin/payments',
-    icon: CreditCard,
-    roles: ['super_admin', 'clinic_admin']
+    name: "Expenses",
+    href: "/clinic-admin/expenses",
+    icon: "trending_down",
+    roles: ["super_admin", "clinic_admin"],
   },
   {
-    name: 'Expenses',
-    href: '/clinic-admin/expenses',
-    icon: TrendingDown,
-    roles: ['super_admin', 'clinic_admin']
+    name: "Communications",
+    href: "/clinic-admin/communications",
+    icon: "chat",
+    roles: ["super_admin", "clinic_admin"],
   },
   {
-    name: 'Communications',
-    href: '/clinic-admin/communications',
-    icon: MessageSquare,
-    roles: ['super_admin', 'clinic_admin']
-  },
-  // Staff features
-  {
-    name: 'My Appointments',
-    href: '/staff/appointments',
-    icon: Calendar,
-    roles: ['staff']
+    name: "My Appointments",
+    href: "/staff/appointments",
+    icon: "event",
+    roles: ["staff"],
   },
   {
-    name: 'My Availability',
-    href: '/staff/availability',
-    icon: Activity,
-    roles: ['staff']
-  },
-  // Super Admin features
-  {
-    name: 'All Appointments',
-    href: '/super-admin/appointments',
-    icon: Calendar,
-    roles: ['super_admin']
-  },
-  // Patient features
-  {
-    name: 'My Appointments',
-    href: '/patient/appointments',
-    icon: Calendar,
-    roles: ['patient']
-  },
-  // Settings and help for all
-  {
-    name: 'Settings',
-    href: '/settings',
-    icon: Settings,
-    roles: ['super_admin', 'clinic_admin', 'staff', 'patient']
+    name: "My Patients",
+    href: "/staff/patients",
+    icon: "accessible",
+    roles: ["staff"],
   },
   {
-    name: 'Help',
-    href: '/help',
-    icon: HelpCircle,
-    roles: ['super_admin', 'clinic_admin', 'staff', 'patient']
-  }
-]
+    name: "My Appointments",
+    href: "/patient/appointments",
+    icon: "event",
+    roles: ["patient"],
+  },
+];
 
 export const Sidebar: React.FC = () => {
-  const pathname = usePathname()
-  const userRole = useAppSelector(selectUserRole)
-  const user = useAppSelector(selectCurrentUser)
-  const isCollapsed = useAppSelector(selectSidebarCollapsed)
+  const pathname = usePathname();
+  const userRole = useAppSelector(selectUserRole);
+  const user = useAppSelector(selectCurrentUser);
+  const isCollapsed = useAppSelector(selectSidebarCollapsed);
+  const filteredItems = navigationItems.filter(
+    (item) => userRole && item.roles.includes(userRole)
+  );
 
-  const filteredItems = navigationItems.filter(item => 
-    userRole && item.roles.includes(userRole)
-  )
-
-  if (!user) return null
+  if (!user) return null;
 
   return (
-    <div className={cn(
-      "flex flex-col bg-card border-r border-border h-full transition-all duration-300",
+    <aside className={cn(
+      "bg-white border-r border-gray-200 flex flex-col transition-all duration-300",
       isCollapsed ? "w-16" : "w-64"
     )}>
       {/* Logo/Brand */}
-      <div className="p-4 border-b border-border">
-        <div className="flex items-center space-x-3">
-          <div className="w-8 h-8 bg-cyan-500 rounded-md flex items-center justify-center">
-            <Stethoscope className="w-5 h-5 text-white" />
-          </div>
-          {!isCollapsed && (
-            <div>
-              <h1 className="text-lg font-semibold text-foreground">ClinicCare</h1>
-              <p className="text-xs text-muted-foreground">Management System</p>
-            </div>
-          )}
+      <div className="flex items-center p-4 border-b border-gray-200">
+        <div className="flex items-center justify-center h-12 w-12 bg-blue-500 rounded-full text-white font-bold text-xl">
+          CC
         </div>
+        {!isCollapsed && (
+          <div className="ml-3">
+            <h1 className="text-lg font-bold text-gray-800">ClinicCare</h1>
+            <p className="text-sm text-gray-500">Management System</p>
+          </div>
+        )}
       </div>
 
       {/* User info */}
-      <div className="p-4 border-b border-border">
-        <div className="flex items-center space-x-3">
-          <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
-            <span className="text-xs font-medium text-primary-foreground">
-              {user.firstName.charAt(0)}{user.lastName.charAt(0)}
-            </span>
-          </div>
-          {!isCollapsed && (
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-foreground truncate">
-                {user.firstName} {user.lastName}
-              </p>
-              <p className="text-xs text-muted-foreground capitalize">
-                {user.role.replace('_', ' ')}
-              </p>
-            </div>
-          )}
+      <div className="flex items-center p-4 mt-4">
+        <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold">
+          {user.firstName.charAt(0)}
+          {user.lastName.charAt(0)}
         </div>
+        {!isCollapsed && (
+          <div className="ml-3">
+            <p className="font-semibold text-gray-800">
+              {user.firstName} {user.lastName}
+            </p>
+            <p className="text-sm text-gray-500">
+              {user.role === "clinic_admin"
+                ? "Clinic Admin"
+                : user.role.replace("_", " ").charAt(0).toUpperCase() +
+                  user.role.replace("_", " ").slice(1)}
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 p-4 space-y-2">
+      <nav className="flex-1 px-4 py-2 space-y-2">
         {filteredItems.map((item) => {
-          const isActive = pathname === item.href || pathname.startsWith(item.href + '/')
-          const Icon = item.icon
+          const isActive =
+            pathname === item.href || pathname.startsWith(item.href + "/");
 
           return (
             <Link
               key={item.name}
               href={item.href}
               className={cn(
-                "flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                isActive
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground hover:bg-accent",
+                "flex items-center px-4 py-2 rounded-md text-gray-700 hover:bg-gray-100",
+                isActive && "text-white bg-blue-600",
                 isCollapsed && "justify-center"
               )}
+              title={isCollapsed ? item.name : undefined}
             >
-              <Icon className={cn("w-5 h-5", isCollapsed ? "" : "flex-shrink-0")} />
-              {!isCollapsed && (
-                <span className="truncate">{item.name}</span>
-              )}
-              {!isCollapsed && item.badge && (
-                <span className="ml-auto bg-medical-100 text-medical-800 text-xs px-2 py-1 rounded-full">
-                  {item.badge}
-                </span>
-              )}
+              <span className="material-symbols-outlined">{item.icon}</span>
+              {!isCollapsed && <span className="ml-3">{item.name}</span>}
             </Link>
-          )
+          );
         })}
       </nav>
 
-      {/* HIPAA Compliance notice */}
-      {!isCollapsed && (
-        <div className="p-4 border-t border-border">
-          <div className="bg-cyan-50 border border-cyan-200 rounded-md p-3">
-            <div className="flex items-start space-x-2">
-              <Shield className="w-4 h-4 text-cyan-600 mt-0.5 flex-shrink-0" />
-              <div>
-                <p className="text-xs font-medium text-cyan-800">HIPAA Compliant</p>
-                <p className="text-xs text-cyan-600 mt-1">
-                  All data is encrypted and audit logged for compliance.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
+      {/* Bottom navigation */}
+      <div className="px-4 py-2 border-t border-gray-200">
+        <Link
+          href="/settings"
+          className={cn(
+            "flex items-center px-4 py-2 text-gray-700 rounded-md hover:bg-gray-100",
+            isCollapsed && "justify-center"
+          )}
+          title={isCollapsed ? "Settings" : undefined}
+        >
+          <span className="material-symbols-outlined">settings</span>
+          {!isCollapsed && <span className="ml-3">Settings</span>}
+        </Link>
+        <Link
+          href="/help"
+          className={cn(
+            "flex items-center px-4 py-2 text-gray-700 rounded-md hover:bg-gray-100",
+            isCollapsed && "justify-center"
+          )}
+          title={isCollapsed ? "Help" : undefined}
+        >
+          <span className="material-symbols-outlined">help</span>
+          {!isCollapsed && <span className="ml-3">Help</span>}
+        </Link>
+      </div>
+    </aside>
+  );
+};

@@ -2,10 +2,10 @@
 module.exports = {
   darkMode: ["class"],
   content: [
-    './pages/**/*.{ts,tsx}',
-    './components/**/*.{ts,tsx}',
-    './app/**/*.{ts,tsx}',
-    './src/**/*.{ts,tsx}',
+    "./pages/**/*.{ts,tsx}",
+    "./components/**/*.{ts,tsx}",
+    "./app/**/*.{ts,tsx}",
+    "./src/**/*.{ts,tsx}",
   ],
   theme: {
     container: {
@@ -52,29 +52,29 @@ module.exports = {
         },
         // Healthcare specific colors
         medical: {
-          50: '#f0f9ff',
-          100: '#e0f2fe',
-          500: '#06b6d4',
-          600: '#0891b2',
-          700: '#0e7490',
+          50: "#f0f9ff",
+          100: "#e0f2fe",
+          500: "#06b6d4",
+          600: "#0891b2",
+          700: "#0e7490",
         },
         success: {
-          50: '#f0fdf4',
-          100: '#dcfce7',
-          500: '#22c55e',
-          600: '#16a34a',
+          50: "#f0fdf4",
+          100: "#dcfce7",
+          500: "#22c55e",
+          600: "#16a34a",
         },
         warning: {
-          50: '#fffbeb',
-          100: '#fef3c7',
-          500: '#f59e0b',
-          600: '#d97706',
+          50: "#fffbeb",
+          100: "#fef3c7",
+          500: "#f59e0b",
+          600: "#d97706",
         },
         error: {
-          50: '#fef2f2',
-          100: '#fee2e2',
-          500: '#ef4444',
-          600: '#dc2626',
+          50: "#fef2f2",
+          100: "#fee2e2",
+          500: "#ef4444",
+          600: "#dc2626",
         },
       },
       borderRadius: {
@@ -107,10 +107,10 @@ module.exports = {
         "slide-in": "slide-in 0.3s ease-out",
       },
       fontFamily: {
-        sans: ['Inter', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace'],
+        sans: ["Poppins", "sans-serif"],
+        mono: ["monospace"],
       },
     },
   },
   plugins: [require("tailwindcss-animate")],
-}
+};

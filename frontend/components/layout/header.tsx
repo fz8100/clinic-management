@@ -1,9 +1,6 @@
 'use client'
 
-import React from 'react'
-import { Bell, Menu, Search, LogOut, User, Settings, X, Check, AlertTriangle, Package, Calendar, FileText, Trash2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import React, { useState, useRef, useEffect } from 'react'
 import { useAppDispatch, useAppSelector } from '@/hooks/redux'
 import { toggleSidebar } from '@/store/slices/uiSlice'
 import { selectCurrentUser, selectUserClinic } from '@/store/slices/authSlice'
@@ -11,19 +8,6 @@ import { useLogoutMutation } from '@/store/api/authApi'
 import { logout } from '@/store/slices/authSlice'
 import { useGetAlertsQuery, useMarkAlertAsReadMutation, useClearAllAlertsMutation, useDismissAlertMutation } from '@/store/api/alertsApi'
 import { useRouter } from 'next/navigation'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover'
 
 export const Header: React.FC = () => {
   const dispatch = useAppDispatch()
@@ -31,6 +15,10 @@ export const Header: React.FC = () => {
   const user = useAppSelector(selectCurrentUser)
   const clinicId = useAppSelector(selectUserClinic)
   const [logoutMutation, { isLoading: isLoggingOut }] = useLogoutMutation()
+  const [showNotifications, setShowNotifications] = useState(false)
+  const [showProfileMenu, setShowProfileMenu] = useState(false)
+  const notificationRef = useRef<HTMLDivElement>(null)
+  const profileRef = useRef<HTMLDivElement>(null)
   
   // Real notifications from API
   const { data: alertsData, isLoading: isLoadingAlerts } = useGetAlertsQuery(
@@ -42,6 +30,31 @@ export const Header: React.FC = () => {
   const [dismissAlert] = useDismissAlertMutation()
 
   const unreadAlerts = alertsData?.alerts?.filter(alert => !alert.isRead) || []
+
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (notificationRef.current && !notificationRef.current.contains(event.target as Node)) {
+        setShowNotifications(false)
+      }
+      if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+        setShowProfileMenu(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
+
+  const handleNotificationClick = (alertId: string) => {
+    markAlertAsRead({ alertId })
+  }
+
+  const handleClearAllNotifications = () => {
+    if (clinicId) {
+      clearAllAlerts({ clinicId })
+    }
+  }
 
   const handleLogout = async () => {
     try {
@@ -56,245 +69,157 @@ export const Header: React.FC = () => {
     }
   }
 
-  const handleAlertClick = async (alert: any) => {
-    // Mark as read
-    if (!alert.isRead) {
-      try {
-        await markAlertAsRead({ alertId: alert.alertId })
-      } catch (error) {
-        console.error('Failed to mark alert as read:', error)
-      }
-    }
-    // Navigate to action URL
-    if (alert.actionUrl) {
-      router.push(alert.actionUrl)
-    }
-  }
-
-  const handleClearAllNotifications = async () => {
-    try {
-      await clearAllAlerts({ clinicId })
-    } catch (error) {
-      console.error('Failed to clear notifications:', error)
-    }
-  }
-
-  const handleDismissAlert = async (alertId: string, e: React.MouseEvent) => {
-    e.stopPropagation()
-    try {
-      await dismissAlert({ alertId })
-    } catch (error) {
-      console.error('Failed to dismiss alert:', error)
-    }
-  }
-
-  const getAlertIcon = (type: string) => {
-    switch (type) {
-      case 'inventory':
-        return <Package className="h-4 w-4" />
-      case 'appointments':
-        return <Calendar className="h-4 w-4" />
-      case 'financial':
-        return <FileText className="h-4 w-4" />
-      default:
-        return <AlertTriangle className="h-4 w-4" />
-    }
-  }
-
-  const getSeverityColor = (severity: string) => {
-    switch (severity) {
-      case 'critical':
-        return 'text-red-600 bg-red-50 border-red-200'
-      case 'warning':
-        return 'text-orange-600 bg-orange-50 border-orange-200'
-      default:
-        return 'text-blue-600 bg-blue-50 border-blue-200'
-    }
-  }
-
   if (!user) return null
 
   return (
-    <header className="h-16 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="flex h-16 items-center px-4 gap-4">
-        {/* Menu Toggle */}
-        <Button
-          variant="ghost"
-          size="icon"
+    <header className="bg-white border-b border-gray-200 flex items-center justify-between p-4">
+      <div className="flex items-center">
+        <button 
+          className="text-gray-500 focus:outline-none"
           onClick={() => dispatch(toggleSidebar())}
-          className="md:inline-flex"
         >
-          <Menu className="h-5 w-5" />
-        </Button>
-
-        {/* Search */}
-        <div className="flex-1 max-w-md">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              type="search"
-              placeholder="Search patients, appointments..."
-              className="pl-10 bg-muted/50"
-            />
-          </div>
+          <span className="material-symbols-outlined">menu</span>
+        </button>
+        <div className="relative ml-4">
+          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">search</span>
+          <input 
+            className="bg-gray-100 border border-gray-200 rounded-lg py-2 pl-10 pr-4 w-96 focus:outline-none focus:ring-2 focus:ring-blue-500" 
+            placeholder="Search patients, appointments..." 
+            type="text"
+          />
         </div>
-
-        <div className="flex items-center gap-2">
-          {/* Session timer - HIPAA compliance */}
-          <div className="hidden md:flex items-center text-xs text-muted-foreground bg-muted px-3 py-1 rounded-md">
-            <span className="w-2 h-2 bg-success-500 rounded-full mr-2 animate-pulse"></span>
-            Session Active
-          </div>
-
-          {/* Notifications */}
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="ghost" size="icon" className="relative">
-                <Bell className="h-5 w-5" />
+      </div>
+      <div className="flex items-center space-x-6">
+        <button className="text-green-500 bg-green-100 px-3 py-1 rounded-full text-sm font-semibold flex items-center">
+          <span className="material-symbols-outlined text-base mr-1">power_settings_new</span>
+          Session Active
+        </button>
+        <div className="relative" ref={notificationRef}>
+          <button 
+            className="text-gray-500 focus:outline-none hover:text-gray-700"
+            onClick={() => setShowNotifications(!showNotifications)}
+          >
+            <span className="material-symbols-outlined">notifications</span>
+          </button>
+          {unreadAlerts.length > 0 && (
+            <span className="absolute -top-2 -right-2 h-5 w-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
+              {unreadAlerts.length > 9 ? '9+' : unreadAlerts.length}
+            </span>
+          )}
+          
+          {/* Notifications Dropdown */}
+          {showNotifications && (
+            <div className="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
+              <div className="p-4 border-b border-gray-200 flex items-center justify-between">
+                <h3 className="font-semibold text-gray-900">Notifications</h3>
                 {unreadAlerts.length > 0 && (
-                  <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-destructive text-destructive-foreground text-xs flex items-center justify-center">
-                    {unreadAlerts.length > 9 ? '9+' : unreadAlerts.length}
-                  </span>
-                )}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-96" align="end">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-medium">Notifications</h4>
-                  {unreadAlerts.length > 0 && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={handleClearAllNotifications}
-                      className="h-8 px-2 text-xs"
-                    >
-                      <Check className="h-3 w-3 mr-1" />
-                      Clear All
-                    </Button>
-                  )}
-                </div>
-                
-                {isLoadingAlerts ? (
-                  <div className="flex items-center justify-center py-8">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary" />
-                    <span className="ml-2 text-sm text-muted-foreground">Loading...</span>
-                  </div>
-                ) : unreadAlerts.length === 0 ? (
-                  <div className="text-center py-8">
-                    <Bell className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
-                    <p className="text-sm text-muted-foreground">No new notifications</p>
-                  </div>
-                ) : (
-                  <div className="space-y-2 max-h-96 overflow-y-auto">
-                    {unreadAlerts.slice(0, 8).map((alert) => (
-                      <div
-                        key={alert.alertId}
-                        className={`relative p-3 rounded-lg border cursor-pointer hover:shadow-sm transition-all ${getSeverityColor(alert.severity)}`}
-                        onClick={() => handleAlertClick(alert)}
-                      >
-                        <div className="flex items-start space-x-3">
-                          <div className={`flex-shrink-0 ${getSeverityColor(alert.severity).split(' ')[0]}`}>
-                            {getAlertIcon(alert.type)}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between">
-                              <h5 className="text-sm font-medium truncate pr-2">{alert.title}</h5>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-6 w-6 p-0 hover:bg-white/50"
-                                onClick={(e) => handleDismissAlert(alert.alertId, e)}
-                              >
-                                <X className="h-3 w-3" />
-                              </Button>
-                            </div>
-                            <p className="text-xs mt-1 leading-relaxed">
-                              {alert.description}
-                            </p>
-                            <div className="flex items-center justify-between mt-2">
-                              <span className={`text-xs px-2 py-0.5 rounded-full ${
-                                alert.severity === 'critical' ? 'bg-red-100 text-red-700' :
-                                alert.severity === 'warning' ? 'bg-orange-100 text-orange-700' :
-                                'bg-blue-100 text-blue-700'
-                              }`}>
-                                {alert.severity.toUpperCase()}
-                              </span>
-                              <span className="text-xs text-muted-foreground">
-                                {new Date(alert.createdAt).toLocaleDateString('en-US', {
-                                  month: 'short',
-                                  day: 'numeric',
-                                  hour: '2-digit',
-                                  minute: '2-digit'
-                                })}
-                              </span>
-                            </div>
-                            {alert.actionText && (
-                              <div className="mt-2">
-                                <span className="text-xs text-primary hover:underline font-medium">
-                                  {alert.actionText} →
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                    
-                    {unreadAlerts.length > 8 && (
-                      <div className="text-center py-2">
-                        <p className="text-xs text-muted-foreground">
-                          +{unreadAlerts.length - 8} more notifications
-                        </p>
-                      </div>
-                    )}
-                  </div>
+                  <button
+                    onClick={handleClearAllNotifications}
+                    className="text-sm text-blue-600 hover:text-blue-800"
+                  >
+                    Clear all
+                  </button>
                 )}
               </div>
-            </PopoverContent>
-          </Popover>
-
-          {/* User Menu */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-                <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center">
-                  <span className="text-xs font-medium text-primary-foreground">
+              <div className="max-h-96 overflow-y-auto">
+                {unreadAlerts.length === 0 ? (
+                  <div className="p-4 text-gray-500 text-center">
+                    No new notifications
+                  </div>
+                ) : (
+                  unreadAlerts.map((alert) => (
+                    <div
+                      key={alert.id}
+                      className="p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer"
+                      onClick={() => handleNotificationClick(alert.id)}
+                    >
+                      <div className="flex items-start space-x-3">
+                        <div className={`w-2 h-2 rounded-full mt-2 ${
+                          alert.type === 'error' ? 'bg-red-500' :
+                          alert.type === 'warning' ? 'bg-yellow-500' :
+                          alert.type === 'success' ? 'bg-green-500' :
+                          'bg-blue-500'
+                        }`} />
+                        <div className="flex-1">
+                          <p className="font-medium text-gray-900">{alert.title}</p>
+                          <p className="text-sm text-gray-600 mt-1">{alert.message}</p>
+                          <p className="text-xs text-gray-400 mt-2">
+                            {new Date(alert.createdAt).toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="relative" ref={profileRef}>
+          <button
+            className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold hover:bg-blue-200 focus:outline-none"
+            onClick={() => setShowProfileMenu(!showProfileMenu)}
+          >
+            {user.firstName.charAt(0)}{user.lastName.charAt(0)}
+          </button>
+          
+          {/* Profile Dropdown */}
+          {showProfileMenu && (
+            <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
+              <div className="p-4 border-b border-gray-200">
+                <div className="flex items-center space-x-3">
+                  <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold">
                     {user.firstName.charAt(0)}{user.lastName.charAt(0)}
-                  </span>
+                  </div>
+                  <div>
+                    <p className="font-semibold text-gray-900">
+                      {user.firstName} {user.lastName}
+                    </p>
+                    <p className="text-sm text-gray-500">
+                      {user.role === "clinic_admin"
+                        ? "Clinic Admin"
+                        : user.role.replace("_", " ").charAt(0).toUpperCase() +
+                          user.role.replace("_", " ").slice(1)}
+                    </p>
+                  </div>
                 </div>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-56" align="end">
-              <DropdownMenuLabel className="font-normal">
-                <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium">{user.firstName} {user.lastName}</p>
-                  <p className="text-xs text-muted-foreground">{user.email}</p>
-                  <p className="text-xs text-muted-foreground capitalize">
-                    {user.role.replace('_', ' ')}
-                  </p>
-                </div>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => router.push('/dashboard/profile')}>
-                <User className="mr-2 h-4 w-4" />
-                <span>Profile</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Settings className="mr-2 h-4 w-4" />
-                <span>Settings</span>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={handleLogout}
-                disabled={isLoggingOut}
-                className="text-destructive focus:text-destructive"
-              >
-                <LogOut className="mr-2 h-4 w-4" />
-                <span>{isLoggingOut ? 'Logging out...' : 'Log out'}</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+              </div>
+              <div className="py-2">
+                <button
+                  onClick={() => {
+                    setShowProfileMenu(false)
+                    router.push('/profile')
+                  }}
+                  className="w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100 flex items-center space-x-2"
+                >
+                  <span className="material-symbols-outlined text-base">person</span>
+                  <span>My Profile</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setShowProfileMenu(false)
+                    router.push('/settings')
+                  }}
+                  className="w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100 flex items-center space-x-2"
+                >
+                  <span className="material-symbols-outlined text-base">settings</span>
+                  <span>Settings</span>
+                </button>
+                <hr className="my-2" />
+                <button
+                  onClick={() => {
+                    setShowProfileMenu(false)
+                    handleLogout()
+                  }}
+                  disabled={isLoggingOut}
+                  className="w-full text-left px-4 py-2 text-red-600 hover:bg-red-50 flex items-center space-x-2 disabled:opacity-50"
+                >
+                  <span className="material-symbols-outlined text-base">logout</span>
+                  <span>{isLoggingOut ? 'Logging out...' : 'Logout'}</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </header>

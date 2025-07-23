@@ -1,19 +1,22 @@
-'use client'
+"use client";
 
-import React from 'react'
-import { useAppSelector } from '@/hooks/redux'
-import { selectIsAuthenticated, selectAuthInitializing } from '@/store/slices/authSlice'
-import { Sidebar } from '@/components/layout/sidebar'
-import { Header } from '@/components/layout/header'
-import { redirect } from 'next/navigation'
+import React from "react";
+import { useAppSelector } from "@/hooks/redux";
+import {
+  selectIsAuthenticated,
+  selectAuthInitializing,
+} from "@/store/slices/authSlice";
+import { Sidebar } from "@/components/layout/sidebar";
+import { Header } from "@/components/layout/header";
+import { redirect } from "next/navigation";
 
 export default function DashboardLayout({
   children,
 }: {
-  children: React.ReactNode
+  children: React.ReactNode;
 }) {
-  const isAuthenticated = useAppSelector(selectIsAuthenticated)
-  const isInitializing = useAppSelector(selectAuthInitializing)
+  const isAuthenticated = useAppSelector(selectIsAuthenticated);
+  const isInitializing = useAppSelector(selectAuthInitializing);
 
   // Show loading while checking authentication state
   if (isInitializing) {
@@ -24,23 +27,21 @@ export default function DashboardLayout({
           <p className="text-sm text-muted-foreground">Loading...</p>
         </div>
       </div>
-    )
+    );
   }
 
   // Only redirect after initialization is complete and user is not authenticated
   if (!isAuthenticated) {
-    redirect('/auth/login')
+    redirect("/auth/login");
   }
 
   return (
     <div className="flex h-screen bg-background">
       <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1">
         <Header />
-        <main className="flex-1 overflow-x-hidden overflow-y-auto">
-          {children}
-        </main>
+        <main className="flex-1 p-6">{children}</main>
       </div>
     </div>
-  )
+  );
 }

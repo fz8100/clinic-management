@@ -178,7 +178,7 @@ export default function PatientsManagement() {
         <meta charset="UTF-8">
         <title>Patient Report - ${data.patient.name}</title>
         <style>
-          body { font-family: Arial, sans-serif; margin: 40px; line-height: 1.6; color: #333; }
+          body { font-family: 'Poppins', sans-serif; margin: 40px; line-height: 1.6; color: #333; }
           .header { text-align: center; border-bottom: 3px solid #06b6d4; padding-bottom: 20px; margin-bottom: 30px; }
           .clinic-name { color: #06b6d4; font-size: 24px; font-weight: bold; margin-bottom: 5px; }
           .report-title { font-size: 20px; margin: 10px 0; }
