@@ -1,569 +1,672 @@
-const express = require('express');
-const { body, validationResult, query } = require('express-validator');
-const { docClient } = require('../config/database');
-const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand } = require('@aws-sdk/lib-dynamodb');
-const { authenticate, authorize } = require('../middleware/auth');
-const { v4: uuidv4 } = require('uuid');
+const express = require("express");
+const { body, validationResult, query } = require("express-validator");
+const { docClient } = require("../config/database");
+const {
+  QueryCommand,
+  PutCommand,
+  GetCommand,
+  UpdateCommand,
+  DeleteCommand,
+} = require("@aws-sdk/lib-dynamodb");
+const { authenticate, authorize } = require("../middleware/auth");
+const { v4: uuidv4 } = require("uuid");
 
 const router = express.Router();
 
 // Create or update staff availability
-router.post('/', [
-  authenticate,
-  authorize('clinic_admin', 'staff'),
-  body('staffId').isUUID(),
-  body('clinicId').isUUID(),
-  body('date').isISO8601().toDate(),
-  body('timeSlots').isArray({ min: 1 }),
-  body('timeSlots.*.startTime').matches(/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/),
-  body('timeSlots.*.endTime').matches(/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/),
-  body('timeSlots.*.isAvailable').isBoolean()
-], async (req, res) => {
-  try {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
-    }
-
-    const { staffId, clinicId, date, timeSlots, notes } = req.body;
-    const user = req.user;
-
-    // Authorization checks
-    if (user.role === 'staff' && user.userId !== staffId) {
-      return res.status(403).json({ error: 'Staff can only manage their own availability' });
-    }
-    
-    if (user.role !== 'super_admin' && user.clinicId !== clinicId) {
-      return res.status(403).json({ error: 'Access denied to this clinic' });
-    }
-
-    // Validate time slots (minimum 15 minutes)
-    for (const slot of timeSlots) {
-      const start = new Date(`2000-01-01T${slot.startTime}:00`);
-      const end = new Date(`2000-01-01T${slot.endTime}:00`);
-      const diffMinutes = (end - start) / (1000 * 60);
-      
-      if (diffMinutes < 15) {
-        return res.status(400).json({ 
-          error: `Time slot ${slot.startTime}-${slot.endTime} is less than 15 minutes minimum` 
-        });
+router.post(
+  "/",
+  [
+    authenticate,
+    authorize("clinic_admin", "staff"),
+    body("staffId").isUUID(),
+    body("clinicId").isUUID(),
+    body("date").isISO8601().toDate(),
+    body("timeSlots").isArray({ min: 1 }),
+    body("timeSlots.*.startTime").matches(/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/),
+    body("timeSlots.*.endTime").matches(/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/),
+    body("timeSlots.*.isAvailable").isBoolean(),
+  ],
+  async (req, res) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({ errors: errors.array() });
       }
-      
-      if (start >= end) {
-        return res.status(400).json({ 
-          error: `Invalid time slot: ${slot.startTime}-${slot.endTime}` 
-        });
+
+      const { staffId, clinicId, date, timeSlots, notes } = req.body;
+      const user = req.user;
+
+      // Authorization checks
+      if (user.role === "staff" && user.userId !== staffId) {
+        return res
+          .status(403)
+          .json({ error: "Staff can only manage their own availability" });
       }
-    }
 
-    const dateString = new Date(date).toISOString().split('T')[0];
-    const availabilityId = uuidv4();
-    const now = new Date().toISOString();
-
-    // Check if availability exists for this staff and date
-    const existingParams = {
-      TableName: 'clinic_staff_availability',
-      IndexName: 'staff-availability-index',
-      KeyConditionExpression: 'staffId = :staffId AND #date = :date',
-      ExpressionAttributeNames: { '#date': 'date' },
-      ExpressionAttributeValues: {
-        ':staffId': staffId,
-        ':date': dateString
+      if (user.role !== "super_admin" && user.clinicId !== clinicId) {
+        return res.status(403).json({ error: "Access denied to this clinic" });
       }
-    };
 
-    const existingResult = await docClient.send(new QueryCommand(existingParams));
-    
-    if (existingResult.Items.length > 0) {
-      // Update existing availability
-      const existingAvailability = existingResult.Items[0];
-      
-      const updateParams = {
-        TableName: 'clinic_staff_availability',
-        Key: { availabilityId: existingAvailability.availabilityId },
-        UpdateExpression: 'SET timeSlots = :timeSlots, updatedAt = :updatedAt, updatedBy = :updatedBy',
-        ExpressionAttributeValues: {
-          ':timeSlots': timeSlots,
-          ':updatedAt': now,
-          ':updatedBy': user.userId
+      // Validate time slots (minimum 15 minutes)
+      for (const slot of timeSlots) {
+        const start = new Date(`2000-01-01T${slot.startTime}:00`);
+        const end = new Date(`2000-01-01T${slot.endTime}:00`);
+        const diffMinutes = (end - start) / (1000 * 60);
+
+        if (diffMinutes < 15) {
+          return res.status(400).json({
+            error: `Time slot ${slot.startTime}-${slot.endTime} is less than 15 minutes minimum`,
+          });
         }
-      };
 
-      if (notes) {
-        updateParams.UpdateExpression += ', notes = :notes';
-        updateParams.ExpressionAttributeValues[':notes'] = notes;
+        if (start >= end) {
+          return res.status(400).json({
+            error: `Invalid time slot: ${slot.startTime}-${slot.endTime}`,
+          });
+        }
       }
 
-      updateParams.ReturnValues = 'ALL_NEW';
-      const result = await docClient.send(new UpdateCommand(updateParams));
+      const dateString = new Date(date).toISOString().split("T")[0];
+      const availabilityId = uuidv4();
+      const now = new Date().toISOString();
 
-      return res.json({
-        message: 'Staff availability updated successfully',
-        availability: result.Attributes
-      });
-    } else {
-      // Create new availability
-      const availability = {
-        availabilityId,
-        staffId,
-        clinicId,
-        date: dateString,
-        timeSlots,
-        notes: notes || '',
-        createdAt: now,
-        updatedAt: now,
-        createdBy: user.userId,
-        updatedBy: user.userId
+      // Check if availability exists for this staff and date
+      const existingParams = {
+        TableName: "clinic_staff_availability",
+        IndexName: "staff-availability-index",
+        KeyConditionExpression: "staffId = :staffId AND #date = :date",
+        ExpressionAttributeNames: { "#date": "date" },
+        ExpressionAttributeValues: {
+          ":staffId": staffId,
+          ":date": dateString,
+        },
       };
 
-      const params = {
-        TableName: 'clinic_staff_availability',
-        Item: availability
-      };
+      const existingResult = await docClient.send(
+        new QueryCommand(existingParams)
+      );
 
-      await docClient.send(new PutCommand(params));
+      if (existingResult.Items.length > 0) {
+        // Update existing availability
+        const existingAvailability = existingResult.Items[0];
 
-      res.status(201).json({
-        message: 'Staff availability created successfully',
-        availability
-      });
+        const updateParams = {
+          TableName: "clinic_staff_availability",
+          Key: { availabilityId: existingAvailability.availabilityId },
+          UpdateExpression:
+            "SET timeSlots = :timeSlots, updatedAt = :updatedAt, updatedBy = :updatedBy",
+          ExpressionAttributeValues: {
+            ":timeSlots": timeSlots,
+            ":updatedAt": now,
+            ":updatedBy": user.userId,
+          },
+        };
+
+        if (notes) {
+          updateParams.UpdateExpression += ", notes = :notes";
+          updateParams.ExpressionAttributeValues[":notes"] = notes;
+        }
+
+        updateParams.ReturnValues = "ALL_NEW";
+        const result = await docClient.send(new UpdateCommand(updateParams));
+
+        return res.json({
+          message: "Staff availability updated successfully",
+          availability: result.Attributes,
+        });
+      } else {
+        // Create new availability
+        const availability = {
+          availabilityId,
+          staffId,
+          clinicId,
+          date: dateString,
+          timeSlots,
+          notes: notes || "",
+          createdAt: now,
+          updatedAt: now,
+          createdBy: user.userId,
+          updatedBy: user.userId,
+        };
+
+        const params = {
+          TableName: "clinic_staff_availability",
+          Item: availability,
+        };
+
+        await docClient.send(new PutCommand(params));
+
+        res.status(201).json({
+          message: "Staff availability created successfully",
+          availability,
+        });
+      }
+    } catch (error) {
+      console.error("Create/Update staff availability error:", error);
+      res.status(500).json({ error: "Failed to manage staff availability" });
     }
-
-  } catch (error) {
-    console.error('Create/Update staff availability error:', error);
-    res.status(500).json({ error: 'Failed to manage staff availability' });
   }
-});
+);
 
 // Get staff availability
-router.get('/', [
-  authenticate,
-  query('clinicId').optional().isUUID(),
-  query('staffId').optional().isUUID(),
-  query('date').optional().isISO8601(),
-  query('startDate').optional().isISO8601(),
-  query('endDate').optional().isISO8601()
-], async (req, res) => {
-  try {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
-    }
-
-    const { clinicId, staffId, date, startDate, endDate } = req.query;
-    const user = req.user;
-
-    let params = {
-      TableName: 'clinic_staff_availability'
-    };
-
-    if (staffId) {
-      // Get availability for specific staff
-      if (user.role === 'staff' && user.userId !== staffId) {
-        return res.status(403).json({ error: 'Access denied' });
+router.get(
+  "/",
+  [
+    authenticate,
+    query("clinicId").optional().isUUID(),
+    query("staffId").optional().isUUID(),
+    query("date").optional().isISO8601(),
+    query("startDate").optional().isISO8601(),
+    query("endDate").optional().isISO8601(),
+  ],
+  async (req, res) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({ errors: errors.array() });
       }
 
-      params.IndexName = 'staff-availability-index';
-      params.KeyConditionExpression = 'staffId = :staffId';
-      params.ExpressionAttributeValues = { ':staffId': staffId };
+      const { clinicId, staffId, date, startDate, endDate } = req.query;
+      const user = req.user;
 
-      if (date) {
-        params.KeyConditionExpression += ' AND #date = :date';
-        params.ExpressionAttributeNames = { '#date': 'date' };
-        params.ExpressionAttributeValues[':date'] = date;
-      } else if (startDate && endDate) {
-        params.KeyConditionExpression += ' AND #date BETWEEN :startDate AND :endDate';
-        params.ExpressionAttributeNames = { '#date': 'date' };
-        params.ExpressionAttributeValues[':startDate'] = startDate;
-        params.ExpressionAttributeValues[':endDate'] = endDate;
-      }
-    } else if (clinicId) {
-      // Get availability for clinic
-      if (user.role !== 'super_admin' && user.clinicId !== clinicId) {
-        return res.status(403).json({ error: 'Access denied to this clinic' });
-      }
+      let params = {
+        TableName: "clinic_staff_availability",
+      };
 
-      params.IndexName = 'clinic-staff-availability-index';
-      params.KeyConditionExpression = 'clinicId = :clinicId';
-      params.ExpressionAttributeValues = { ':clinicId': clinicId };
+      if (staffId) {
+        // Get availability for specific staff
+        if (user.role === "staff" && user.userId !== staffId) {
+          return res.status(403).json({ error: "Access denied" });
+        }
 
-      if (date) {
-        params.KeyConditionExpression += ' AND #date = :date';
-        params.ExpressionAttributeNames = { '#date': 'date' };
-        params.ExpressionAttributeValues[':date'] = date;
-      } else if (startDate && endDate) {
-        params.KeyConditionExpression += ' AND #date BETWEEN :startDate AND :endDate';
-        params.ExpressionAttributeNames = { '#date': 'date' };
-        params.ExpressionAttributeValues[':startDate'] = startDate;
-        params.ExpressionAttributeValues[':endDate'] = endDate;
-      }
-    } else {
-      // Default based on user role
-      if (user.role === 'staff') {
-        params.IndexName = 'staff-availability-index';
-        params.KeyConditionExpression = 'staffId = :staffId';
-        params.ExpressionAttributeValues = { ':staffId': user.userId };
+        params.IndexName = "staff-availability-index";
+        params.KeyConditionExpression = "staffId = :staffId";
+        params.ExpressionAttributeValues = { ":staffId": staffId };
+
+        if (date) {
+          params.KeyConditionExpression += " AND #date = :date";
+          params.ExpressionAttributeNames = { "#date": "date" };
+          params.ExpressionAttributeValues[":date"] = date;
+        } else if (startDate && endDate) {
+          params.KeyConditionExpression +=
+            " AND #date BETWEEN :startDate AND :endDate";
+          params.ExpressionAttributeNames = { "#date": "date" };
+          params.ExpressionAttributeValues[":startDate"] = startDate;
+          params.ExpressionAttributeValues[":endDate"] = endDate;
+        }
+      } else if (clinicId) {
+        // Get availability for clinic
+        if (user.role !== "super_admin" && user.clinicId !== clinicId) {
+          return res
+            .status(403)
+            .json({ error: "Access denied to this clinic" });
+        }
+
+        params.IndexName = "clinic-staff-availability-index";
+        params.KeyConditionExpression = "clinicId = :clinicId";
+        params.ExpressionAttributeValues = { ":clinicId": clinicId };
+
+        if (date) {
+          params.KeyConditionExpression += " AND #date = :date";
+          params.ExpressionAttributeNames = { "#date": "date" };
+          params.ExpressionAttributeValues[":date"] = date;
+        } else if (startDate && endDate) {
+          params.KeyConditionExpression +=
+            " AND #date BETWEEN :startDate AND :endDate";
+          params.ExpressionAttributeNames = { "#date": "date" };
+          params.ExpressionAttributeValues[":startDate"] = startDate;
+          params.ExpressionAttributeValues[":endDate"] = endDate;
+        }
       } else {
-        params.IndexName = 'clinic-staff-availability-index';
-        params.KeyConditionExpression = 'clinicId = :clinicId';
-        params.ExpressionAttributeValues = { ':clinicId': user.clinicId };
+        // Default based on user role
+        if (user.role === "staff") {
+          params.IndexName = "staff-availability-index";
+          params.KeyConditionExpression = "staffId = :staffId";
+          params.ExpressionAttributeValues = { ":staffId": user.userId };
+        } else {
+          params.IndexName = "clinic-staff-availability-index";
+          params.KeyConditionExpression = "clinicId = :clinicId";
+          params.ExpressionAttributeValues = { ":clinicId": user.clinicId };
+        }
+
+        if (date) {
+          params.KeyConditionExpression += " AND #date = :date";
+          params.ExpressionAttributeNames = { "#date": "date" };
+          params.ExpressionAttributeValues[":date"] = date;
+        } else if (startDate && endDate) {
+          params.KeyConditionExpression +=
+            " AND #date BETWEEN :startDate AND :endDate";
+          params.ExpressionAttributeNames = { "#date": "date" };
+          params.ExpressionAttributeValues[":startDate"] = startDate;
+          params.ExpressionAttributeValues[":endDate"] = endDate;
+        }
       }
 
-      if (date) {
-        params.KeyConditionExpression += ' AND #date = :date';
-        params.ExpressionAttributeNames = { '#date': 'date' };
-        params.ExpressionAttributeValues[':date'] = date;
-      } else if (startDate && endDate) {
-        params.KeyConditionExpression += ' AND #date BETWEEN :startDate AND :endDate';
-        params.ExpressionAttributeNames = { '#date': 'date' };
-        params.ExpressionAttributeValues[':startDate'] = startDate;
-        params.ExpressionAttributeValues[':endDate'] = endDate;
-      }
+      const result = await docClient.send(new QueryCommand(params));
+
+      res.json({
+        availability: result.Items,
+        count: result.Count,
+      });
+    } catch (error) {
+      console.error("Get staff availability error:", error);
+      res.status(500).json({ error: "Failed to retrieve staff availability" });
     }
-
-    const result = await docClient.send(new QueryCommand(params));
-
-    res.json({
-      availability: result.Items,
-      count: result.Count
-    });
-
-  } catch (error) {
-    console.error('Get staff availability error:', error);
-    res.status(500).json({ error: 'Failed to retrieve staff availability' });
   }
-});
+);
 
 // Get available time slots for appointment booking
-router.get('/available-slots', [
-  authenticate,
-  query('staffId').isUUID(),
-  query('date').isISO8601(),
-  query('duration').optional().isInt({ min: 15 })
-], async (req, res) => {
-  try {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
-    }
-
-    const { staffId, date, duration = 30 } = req.query;
-    const user = req.user;
-
-    // Get staff availability for the date
-    const availabilityParams = {
-      TableName: 'clinic_staff_availability',
-      IndexName: 'staff-availability-index',
-      KeyConditionExpression: 'staffId = :staffId AND #date = :date',
-      ExpressionAttributeNames: { '#date': 'date' },
-      ExpressionAttributeValues: {
-        ':staffId': staffId,
-        ':date': date
+router.get(
+  "/available-slots",
+  [
+    authenticate,
+    query("staffId").isUUID(),
+    query("date").isISO8601(),
+    query("duration").optional().isInt({ min: 15 }),
+  ],
+  async (req, res) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({ errors: errors.array() });
       }
-    };
 
-    const availabilityResult = await docClient.send(new QueryCommand(availabilityParams));
-    
-    if (availabilityResult.Items.length === 0) {
-      return res.json({ availableSlots: [] });
-    }
+      const { staffId, date, duration = 30 } = req.query;
+      const user = req.user;
 
-    const availability = availabilityResult.Items[0];
-    const availableTimeSlots = availability.timeSlots.filter(slot => slot.isAvailable);
+      // Get staff availability for the date
+      const availabilityParams = {
+        TableName: "clinic_staff_availability",
+        IndexName: "staff-availability-index",
+        KeyConditionExpression: "staffId = :staffId AND #date = :date",
+        ExpressionAttributeNames: { "#date": "date" },
+        ExpressionAttributeValues: {
+          ":staffId": staffId,
+          ":date": date,
+        },
+      };
 
-    // Get existing appointments for the date
-    const appointmentsParams = {
-      TableName: 'clinic_appointments',
-      IndexName: 'staff-appointments-index',
-      KeyConditionExpression: 'staffId = :staffId AND begins_with(appointmentDate, :date)',
-      ExpressionAttributeValues: {
-        ':staffId': staffId,
-        ':date': date
+      const availabilityResult = await docClient.send(
+        new QueryCommand(availabilityParams)
+      );
+
+      if (availabilityResult.Items.length === 0) {
+        return res.json({ availableSlots: [] });
       }
-    };
 
-    const appointmentsResult = await docClient.send(new QueryCommand(appointmentsParams));
-    const existingAppointments = appointmentsResult.Items.filter(
-      apt => apt.status !== 'cancelled' && apt.status !== 'no-show'
-    );
+      const availability = availabilityResult.Items[0];
+      const availableTimeSlots = availability.timeSlots.filter(
+        (slot) => slot.isAvailable
+      );
 
-    // Calculate available slots
-    const availableSlots = [];
-    
-    for (const timeSlot of availableTimeSlots) {
-      const slotStart = new Date(`${date}T${timeSlot.startTime}:00`);
-      const slotEnd = new Date(`${date}T${timeSlot.endTime}:00`);
-      
-      // Generate 15-minute intervals within this time slot
-      let currentTime = new Date(slotStart);
-      
-      while (currentTime < slotEnd) {
-        const proposedEndTime = new Date(currentTime.getTime() + (duration * 60 * 1000));
-        
-        if (proposedEndTime <= slotEnd) {
-          // Check if this slot conflicts with existing appointments
-          const hasConflict = existingAppointments.some(appointment => {
-            const appointmentStart = new Date(appointment.appointmentDate);
-            const appointmentEnd = new Date(appointmentStart.getTime() + (appointment.duration * 60 * 1000));
-            
-            return (currentTime < appointmentEnd && proposedEndTime > appointmentStart);
-          });
-          
-          if (!hasConflict) {
-            availableSlots.push({
-              startTime: currentTime.toTimeString().substring(0, 5),
-              endTime: proposedEndTime.toTimeString().substring(0, 5),
-              duration: duration,
-              date: date
+      // Get existing appointments for the date
+      const appointmentsParams = {
+        TableName: "clinic_appointments",
+        IndexName: "staff-appointments-index",
+        KeyConditionExpression:
+          "staffId = :staffId AND begins_with(appointmentDate, :date)",
+        ExpressionAttributeValues: {
+          ":staffId": staffId,
+          ":date": date,
+        },
+      };
+
+      const appointmentsResult = await docClient.send(
+        new QueryCommand(appointmentsParams)
+      );
+      const existingAppointments = appointmentsResult.Items.filter(
+        (apt) => apt.status !== "cancelled" && apt.status !== "no-show"
+      );
+
+      // Calculate available slots
+      const availableSlots = [];
+
+      for (const timeSlot of availableTimeSlots) {
+        const slotStart = new Date(`${date}T${timeSlot.startTime}:00`);
+        const slotEnd = new Date(`${date}T${timeSlot.endTime}:00`);
+
+        // Generate 15-minute intervals within this time slot
+        let currentTime = new Date(slotStart);
+
+        while (currentTime < slotEnd) {
+          const proposedEndTime = new Date(
+            currentTime.getTime() + duration * 60 * 1000
+          );
+
+          if (proposedEndTime <= slotEnd) {
+            // Check if this slot conflicts with existing appointments
+            const hasConflict = existingAppointments.some((appointment) => {
+              const appointmentStart = new Date(appointment.appointmentDate);
+              const appointmentEnd = new Date(
+                appointmentStart.getTime() + appointment.duration * 60 * 1000
+              );
+
+              return (
+                currentTime < appointmentEnd &&
+                proposedEndTime > appointmentStart
+              );
             });
+
+            if (!hasConflict) {
+              availableSlots.push({
+                startTime: currentTime.toTimeString().substring(0, 5),
+                endTime: proposedEndTime.toTimeString().substring(0, 5),
+                duration: duration,
+                date: date,
+              });
+            }
           }
+
+          // Move to next 15-minute interval
+          currentTime = new Date(currentTime.getTime() + 15 * 60 * 1000);
         }
-        
-        // Move to next 15-minute interval
-        currentTime = new Date(currentTime.getTime() + (15 * 60 * 1000));
       }
+
+      res.json({ availableSlots });
+    } catch (error) {
+      console.error("Get available slots error:", error);
+      res.status(500).json({ error: "Failed to retrieve available slots" });
     }
-
-    res.json({ availableSlots });
-
-  } catch (error) {
-    console.error('Get available slots error:', error);
-    res.status(500).json({ error: 'Failed to retrieve available slots' });
   }
-});
-
+);
 
 // Get complete daily availability for all staff in a clinic
-router.get('/daily-overview', [
-  authenticate,
-  authorize('clinic_admin', 'super_admin'),
-  query('clinicId').isUUID(),
-  query('date').isISO8601()
-], async (req, res) => {
-  try {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      console.error('Validation errors in daily-overview:', errors.array());
-      return res.status(400).json({ errors: errors.array() });
-    }
-
-    const { clinicId, date } = req.query;
-    const user = req.user;
-
-    console.log('Daily overview request:', { clinicId, date, userRole: user.role });
-
-    // Authorization check
-    if (user.role !== 'super_admin' && user.clinicId !== clinicId) {
-      console.error('Authorization failed:', { userRole: user.role, userClinicId: user.clinicId, requestedClinicId: clinicId });
-      return res.status(403).json({ error: 'Access denied to this clinic' });
-    }
-
-    // Get all staff in the clinic
-    console.log('Fetching staff members...');
-    const staffParams = {
-      TableName: 'clinic_users',
-      IndexName: 'clinic-users-index',
-      KeyConditionExpression: 'clinicId = :clinicId',
-      FilterExpression: '#role = :role AND #status = :status',
-      ExpressionAttributeNames: {
-        '#role': 'role',
-        '#status': 'status'
-      },
-      ExpressionAttributeValues: {
-        ':clinicId': clinicId,
-        ':role': 'staff',
-        ':status': 'active'
-      }
-    };
-
-    let staffResult;
+router.get(
+  "/daily-overview",
+  [
+    authenticate,
+    authorize("clinic_admin", "super_admin"),
+    query("clinicId").isUUID(),
+    query("date").isISO8601(),
+  ],
+  async (req, res) => {
     try {
-      staffResult = await docClient.send(new QueryCommand(staffParams));
-      console.log('Staff query successful, found:', staffResult.Items?.length || 0);
-    } catch (staffError) {
-      console.error('Error fetching staff:', staffError);
-      return res.status(500).json({ error: 'Failed to fetch staff members', details: staffError.message });
-    }
-    const staffMembers = staffResult.Items;
-
-    // Get availability for all staff for the specific date
-    console.log('Fetching availability data...');
-    const availabilityParams = {
-      TableName: 'clinic_staff_availability',
-      IndexName: 'clinic-staff-availability-index',
-      KeyConditionExpression: 'clinicId = :clinicId AND #date = :date',
-      ExpressionAttributeNames: { '#date': 'date' },
-      ExpressionAttributeValues: {
-        ':clinicId': clinicId,
-        ':date': date
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        console.error("Validation errors in daily-overview:", errors.array());
+        return res.status(400).json({ errors: errors.array() });
       }
-    };
 
-    let availabilityResult;
-    try {
-      availabilityResult = await docClient.send(new QueryCommand(availabilityParams));
-      console.log('Availability query successful, found:', availabilityResult.Items?.length || 0);
-    } catch (availabilityError) {
-      console.error('Error fetching availability:', availabilityError);
-      return res.status(500).json({ error: 'Failed to fetch availability data', details: availabilityError.message });
-    }
-    const availabilityData = availabilityResult.Items;
+      const { clinicId, date } = req.query;
+      const user = req.user;
 
-    // Get existing appointments for all staff for the date
-    console.log('Fetching appointments...');
-    const appointmentsParams = {
-      TableName: 'clinic_appointments',
-      IndexName: 'clinic-appointments-index',
-      KeyConditionExpression: 'clinicId = :clinicId AND begins_with(appointmentDate, :date)',
-      ExpressionAttributeValues: {
-        ':clinicId': clinicId,
-        ':date': date
+      console.log("Daily overview request:", {
+        clinicId,
+        date,
+        userRole: user.role,
+      });
+
+      // Authorization check
+      if (user.role !== "super_admin" && user.clinicId !== clinicId) {
+        console.error("Authorization failed:", {
+          userRole: user.role,
+          userClinicId: user.clinicId,
+          requestedClinicId: clinicId,
+        });
+        return res.status(403).json({ error: "Access denied to this clinic" });
       }
-    };
 
-    let appointmentsResult;
-    try {
-      appointmentsResult = await docClient.send(new QueryCommand(appointmentsParams));
-      console.log('Appointments query successful, found:', appointmentsResult.Items?.length || 0);
-    } catch (appointmentsError) {
-      console.error('Error fetching appointments:', appointmentsError);
-      return res.status(500).json({ error: 'Failed to fetch appointments', details: appointmentsError.message });
-    }
-    const appointments = appointmentsResult.Items.filter(
-      apt => apt.status !== 'cancelled' && apt.status !== 'no-show'
-    );
+      // Get all staff in the clinic
+      console.log("Fetching staff members...");
+      const staffParams = {
+        TableName: "clinic_users",
+        IndexName: "clinic-users-index",
+        KeyConditionExpression: "clinicId = :clinicId",
+        FilterExpression: "#role = :role AND #status = :status",
+        ExpressionAttributeNames: {
+          "#role": "role",
+          "#status": "status",
+        },
+        ExpressionAttributeValues: {
+          ":clinicId": clinicId,
+          ":role": "staff",
+          ":status": "active",
+        },
+      };
 
-    // Build comprehensive daily overview
-    const dailyOverview = staffMembers.map(staff => {
-      const staffAvailability = availabilityData.find(av => av.staffId === staff.userId);
-      const staffAppointments = appointments.filter(apt => apt.staffId === staff.userId);
-
-      // Create hourly breakdown (8 AM to 8 PM)
-      const hourlySchedule = [];
-      for (let hour = 8; hour < 20; hour++) {
-        const timeSlot = `${hour.toString().padStart(2, '0')}:00`;
-        const nextHour = `${(hour + 1).toString().padStart(2, '0')}:00`;
-        
-        // Check availability
-        let isAvailable = false;
-        let availabilityNotes = '';
-        
-        if (staffAvailability) {
-          const availableSlot = staffAvailability.timeSlots.find(slot => {
-            const slotStart = slot.startTime;
-            const slotEnd = slot.endTime;
-            return slotStart <= timeSlot && slotEnd > timeSlot && slot.isAvailable;
+      let staffResult;
+      try {
+        staffResult = await docClient.send(new QueryCommand(staffParams));
+        console.log(
+          "Staff query successful, found:",
+          staffResult.Items?.length || 0
+        );
+      } catch (staffError) {
+        console.error("Error fetching staff:", staffError);
+        return res
+          .status(500)
+          .json({
+            error: "Failed to fetch staff members",
+            details: staffError.message,
           });
-          
-          if (availableSlot) {
-            isAvailable = true;
+      }
+      const staffMembers = staffResult.Items;
+
+      // Get availability for all staff for the specific date
+      console.log("Fetching availability data...");
+      const availabilityParams = {
+        TableName: "clinic_staff_availability",
+        IndexName: "clinic-staff-availability-index",
+        KeyConditionExpression: "clinicId = :clinicId AND #date = :date",
+        ExpressionAttributeNames: { "#date": "date" },
+        ExpressionAttributeValues: {
+          ":clinicId": clinicId,
+          ":date": date,
+        },
+      };
+
+      let availabilityResult;
+      try {
+        availabilityResult = await docClient.send(
+          new QueryCommand(availabilityParams)
+        );
+        console.log(
+          "Availability query successful, found:",
+          availabilityResult.Items?.length || 0
+        );
+      } catch (availabilityError) {
+        console.error("Error fetching availability:", availabilityError);
+        return res
+          .status(500)
+          .json({
+            error: "Failed to fetch availability data",
+            details: availabilityError.message,
+          });
+      }
+      const availabilityData = availabilityResult.Items;
+
+      // Get existing appointments for all staff for the date
+      console.log("Fetching appointments...");
+      const appointmentsParams = {
+        TableName: "clinic_appointments",
+        IndexName: "clinic-appointments-index",
+        KeyConditionExpression:
+          "clinicId = :clinicId AND begins_with(appointmentDate, :date)",
+        ExpressionAttributeValues: {
+          ":clinicId": clinicId,
+          ":date": date,
+        },
+      };
+
+      let appointmentsResult;
+      try {
+        appointmentsResult = await docClient.send(
+          new QueryCommand(appointmentsParams)
+        );
+        console.log(
+          "Appointments query successful, found:",
+          appointmentsResult.Items?.length || 0
+        );
+      } catch (appointmentsError) {
+        console.error("Error fetching appointments:", appointmentsError);
+        return res
+          .status(500)
+          .json({
+            error: "Failed to fetch appointments",
+            details: appointmentsError.message,
+          });
+      }
+      const appointments = appointmentsResult.Items.filter(
+        (apt) => apt.status !== "cancelled" && apt.status !== "no-show"
+      );
+
+      // Build comprehensive daily overview
+      const dailyOverview = staffMembers.map((staff) => {
+        const staffAvailability = availabilityData.find(
+          (av) => av.staffId === staff.userId
+        );
+        const staffAppointments = appointments.filter(
+          (apt) => apt.staffId === staff.userId
+        );
+
+        // Create hourly breakdown (8 AM to 8 PM)
+        const hourlySchedule = [];
+        for (let hour = 8; hour < 20; hour++) {
+          const timeSlot = `${hour.toString().padStart(2, "0")}:00`;
+          const nextHour = `${(hour + 1).toString().padStart(2, "0")}:00`;
+
+          // Check availability
+          let isAvailable = false;
+          let availabilityNotes = "";
+
+          if (staffAvailability) {
+            const availableSlot = staffAvailability.timeSlots.find((slot) => {
+              const slotStart = slot.startTime;
+              const slotEnd = slot.endTime;
+              return (
+                slotStart <= timeSlot && slotEnd > timeSlot && slot.isAvailable
+              );
+            });
+
+            if (availableSlot) {
+              isAvailable = true;
+            }
+            availabilityNotes = staffAvailability.notes || "";
           }
-          availabilityNotes = staffAvailability.notes || '';
+
+          // Check for existing appointments
+          const appointmentInSlot = staffAppointments.find((apt) => {
+            const aptDate = new Date(apt.appointmentDate);
+            const aptHour = aptDate.getHours();
+            return aptHour === hour;
+          });
+
+          hourlySchedule.push({
+            hour: timeSlot,
+            isAvailable,
+            isBooked: !!appointmentInSlot,
+            appointment: appointmentInSlot
+              ? {
+                  appointmentId: appointmentInSlot.appointmentId,
+                  patientId: appointmentInSlot.patientId,
+                  type: appointmentInSlot.type,
+                  duration: appointmentInSlot.duration,
+                  status: appointmentInSlot.status,
+                  startTime: new Date(appointmentInSlot.appointmentDate)
+                    .toTimeString()
+                    .substring(0, 5),
+                }
+              : null,
+          });
         }
 
-        // Check for existing appointments
-        const appointmentInSlot = staffAppointments.find(apt => {
-          const aptDate = new Date(apt.appointmentDate);
-          const aptHour = aptDate.getHours();
-          return aptHour === hour;
-        });
+        return {
+          staffId: staff.userId,
+          staffName: `${staff.firstName} ${staff.lastName}`,
+          email: staff.email,
+          specialization: staff.specialization || "General",
+          hasAvailabilitySet: !!staffAvailability,
+          availabilityNotes: staffAvailability?.notes || "",
+          totalAppointments: staffAppointments.length,
+          hourlySchedule,
+          timeSlots: staffAvailability?.timeSlots || [],
+          lastUpdated: staffAvailability?.updatedAt || null,
+        };
+      });
 
-        hourlySchedule.push({
-          hour: timeSlot,
-          isAvailable,
-          isBooked: !!appointmentInSlot,
-          appointment: appointmentInSlot ? {
-            appointmentId: appointmentInSlot.appointmentId,
-            patientId: appointmentInSlot.patientId,
-            type: appointmentInSlot.type,
-            duration: appointmentInSlot.duration,
-            status: appointmentInSlot.status,
-            startTime: new Date(appointmentInSlot.appointmentDate).toTimeString().substring(0, 5)
-          } : null
-        });
-      }
+      const sortedDailyOverview = dailyOverview?.sort((a, b) => {
+        // Sort by availability first, then by name
+        if (a.hasAvailabilitySet && !b.hasAvailabilitySet) return -1;
+        if (!a.hasAvailabilitySet && b.hasAvailabilitySet) return 1;
+        return a.staffName.localeCompare(b.staffName);
+      });
 
-      return {
-        staffId: staff.userId,
-        staffName: `${staff.firstName} ${staff.lastName}`,
-        email: staff.email,
-        specialization: staff.specialization || 'General',
-        hasAvailabilitySet: !!staffAvailability,
-        availabilityNotes: staffAvailability?.notes || '',
-        totalAppointments: staffAppointments.length,
-        hourlySchedule,
-        timeSlots: staffAvailability?.timeSlots || [],
-        lastUpdated: staffAvailability?.updatedAt || null
-      };
-    });
+      console.log(
+        "Returning daily overview with",
+        dailyOverview.length,
+        "staff members"
+      );
 
-    console.log('Returning daily overview with', dailyOverview.length, 'staff members');
-
-    res.json({
-      date,
-      clinicId,
-      staffOverview: dailyOverview,
-      totalStaff: staffMembers.length,
-      totalWithAvailability: dailyOverview.filter(s => s.hasAvailabilitySet).length,
-      totalAppointments: appointments.length
-    });
-
-  } catch (error) {
-    console.error('Get daily overview error:', error);
-    console.error('Full error stack:', error.stack);
-    res.status(500).json({ 
-      error: 'Failed to retrieve daily overview', 
-      details: error.message,
-      stack: process.env.NODE_ENV === 'development' ? error.stack : undefined
-    });
+      res.json({
+        date,
+        clinicId,
+        staffOverview: sortedDailyOverview,
+        totalStaff: staffMembers.length,
+        totalWithAvailability: dailyOverview.filter((s) => s.hasAvailabilitySet)
+          .length,
+        totalAppointments: appointments.length,
+      });
+    } catch (error) {
+      console.error("Get daily overview error:", error);
+      console.error("Full error stack:", error.stack);
+      res.status(500).json({
+        error: "Failed to retrieve daily overview",
+        details: error.message,
+        stack: process.env.NODE_ENV === "development" ? error.stack : undefined,
+      });
+    }
   }
-});
+);
 
 // Delete staff availability
-router.delete('/:availabilityId', [
-  authenticate,
-  authorize('clinic_admin', 'staff')
-], async (req, res) => {
-  try {
-    const { availabilityId } = req.params;
-    const user = req.user;
+router.delete(
+  "/:availabilityId",
+  [authenticate, authorize("clinic_admin", "staff")],
+  async (req, res) => {
+    try {
+      const { availabilityId } = req.params;
+      const user = req.user;
 
-    // Get availability to check ownership
-    const getParams = {
-      TableName: 'clinic_staff_availability',
-      Key: { availabilityId }
-    };
+      // Get availability to check ownership
+      const getParams = {
+        TableName: "clinic_staff_availability",
+        Key: { availabilityId },
+      };
 
-    const result = await docClient.send(new GetCommand(getParams));
-    if (!result.Item) {
-      return res.status(404).json({ error: 'Availability not found' });
+      const result = await docClient.send(new GetCommand(getParams));
+      if (!result.Item) {
+        return res.status(404).json({ error: "Availability not found" });
+      }
+
+      const availability = result.Item;
+
+      // Authorization checks
+      if (user.role === "staff" && user.userId !== availability.staffId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      if (
+        user.role !== "super_admin" &&
+        user.clinicId !== availability.clinicId
+      ) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      // Delete availability
+      const deleteParams = {
+        TableName: "clinic_staff_availability",
+        Key: { availabilityId },
+      };
+
+      await docClient.send(new DeleteCommand(deleteParams));
+
+      res.json({ message: "Staff availability deleted successfully" });
+    } catch (error) {
+      console.error("Delete staff availability error:", error);
+      res.status(500).json({ error: "Failed to delete staff availability" });
     }
-
-    const availability = result.Item;
-
-    // Authorization checks
-    if (user.role === 'staff' && user.userId !== availability.staffId) {
-      return res.status(403).json({ error: 'Access denied' });
-    }
-    
-    if (user.role !== 'super_admin' && user.clinicId !== availability.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
-    }
-
-    // Delete availability
-    const deleteParams = {
-      TableName: 'clinic_staff_availability',
-      Key: { availabilityId }
-    };
-
-    await docClient.send(new DeleteCommand(deleteParams));
-
-    res.json({ message: 'Staff availability deleted successfully' });
-
-  } catch (error) {
-    console.error('Delete staff availability error:', error);
-    res.status(500).json({ error: 'Failed to delete staff availability' });
   }
-});
+);
 
 module.exports = router;

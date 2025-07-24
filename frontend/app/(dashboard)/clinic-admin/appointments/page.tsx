@@ -29,7 +29,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import "react-big-calendar/lib/css/react-big-calendar.css";
+import BlockCard from "@/components/ui/block-card";
+import {
+  CalendarDaysIcon,
+  CalendarIcon,
+  UsersIcon,
+  UserPlusIcon,
+  PlusIcon,
+} from "@heroicons/react/24/outline";
 
 // Setup the localizer for react-big-calendar
 const localizer = momentLocalizer(moment);
@@ -284,14 +291,18 @@ export default function AppointmentsPage() {
       {/* Header */}
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h2 className="text-3xl font-bold text-gray-800">Appointments Calendar</h2>
-          <p className="text-gray-500 mt-1">Manage clinic appointments and staff availability</p>
+          <h2 className="text-3xl font-bold text-gray-800">
+            Appointments Calendar
+          </h2>
+          <p className="text-gray-500 mt-1">
+            Manage clinic appointments and staff availability
+          </p>
         </div>
-        <button 
+        <button
           className="bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold flex items-center shadow-md hover:bg-blue-700 transition duration-300"
           onClick={() => router.push("/clinic-admin/appointments/new")}
         >
-          <span className="material-symbols-outlined mr-2">add</span>
+          <PlusIcon className="h-4 w-4 mr-2" />
           New Appointment
         </button>
       </div>
@@ -299,10 +310,10 @@ export default function AppointmentsPage() {
       {/* Controls */}
       <div className="flex justify-between items-center mb-6">
         <div className="flex items-center bg-white border border-gray-200 rounded-lg px-4 py-2">
-          <span className="material-symbols-outlined text-gray-600 mr-2">people</span>
-          <select 
+          <UsersIcon className="h-4 w-4 text-gray-600 mr-2" />
+          <select
             className="bg-white border-none text-gray-800 font-medium focus:outline-none"
-            value={selectedStaff} 
+            value={selectedStaff}
             onChange={(e) => setSelectedStaff(e.target.value)}
           >
             <option value="all">All Staff</option>
@@ -315,13 +326,16 @@ export default function AppointmentsPage() {
         </div>
         <div className="flex items-center space-x-6 text-sm text-gray-600">
           <div className="flex items-center">
-            <span className="h-3 w-3 rounded-full bg-yellow-400 mr-2"></span> Scheduled
+            <span className="h-3 w-3 rounded-full bg-yellow-400 mr-2"></span>{" "}
+            Scheduled
           </div>
           <div className="flex items-center">
-            <span className="h-3 w-3 rounded-full bg-blue-500 mr-2"></span> Confirmed
+            <span className="h-3 w-3 rounded-full bg-blue-500 mr-2"></span>{" "}
+            Confirmed
           </div>
           <div className="flex items-center">
-            <span className="h-3 w-3 rounded-full bg-green-500 mr-2"></span> Available
+            <span className="h-3 w-3 rounded-full bg-green-500 mr-2"></span>{" "}
+            Available
           </div>
           <div className="flex items-center">
             <span className="h-3 w-3 rounded-full bg-red-500 mr-2"></span> Busy
@@ -331,108 +345,111 @@ export default function AppointmentsPage() {
 
       {/* Statistics Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-        <div className="bg-blue-500 text-white p-6 rounded-xl flex items-start justify-between shadow-lg">
-          <div>
-            <p className="opacity-80 text-sm">Total Appointments</p>
-            <p className="text-4xl font-bold mt-1">{appointmentEvents.length}</p>
-            <p className="text-xs opacity-70 mt-2">For selected period</p>
-          </div>
-          <div className="bg-white/30 p-2 rounded-lg">
-            <span className="material-symbols-outlined">event_note</span>
-          </div>
-        </div>
-        <div className="bg-indigo-500 text-white p-6 rounded-xl flex items-start justify-between shadow-lg">
-          <div>
-            <p className="opacity-80 text-sm">Today's Appointments</p>
-            <p className="text-4xl font-bold mt-1">
-              {
-                appointmentEvents.filter((apt) =>
-                  moment(apt.start).isSame(moment(), "day")
-                ).length
-              }
-            </p>
-            <p className="text-xs opacity-70 mt-2">Scheduled for today</p>
-          </div>
-          <div className="bg-white/30 p-2 rounded-lg">
-            <span className="material-symbols-outlined">today</span>
-          </div>
-        </div>
-        <div className="bg-green-500 text-white p-6 rounded-xl flex items-start justify-between shadow-lg">
-          <div>
-            <p className="opacity-80 text-sm">Active Staff</p>
-            <p className="text-4xl font-bold mt-1">{staffMembers.length}</p>
-            <p className="text-xs opacity-70 mt-2">Available for appointments</p>
-          </div>
-          <div className="bg-white/30 p-2 rounded-lg">
-            <span className="material-symbols-outlined">groups</span>
-          </div>
-        </div>
-        <div className="bg-yellow-500 text-white p-6 rounded-xl flex items-start justify-between shadow-lg">
-          <div>
-            <p className="opacity-80 text-sm">Confirmed Today</p>
-            <p className="text-4xl font-bold mt-1">
-              {
-                appointmentEvents.filter(
-                  (apt) =>
-                    moment(apt.start).isSame(moment(), "day") &&
-                    apt.status === "confirmed"
-                ).length
-              }
-            </p>
-            <p className="text-xs opacity-70 mt-2">Ready to proceed</p>
-          </div>
-          <div className="bg-white/30 p-2 rounded-lg">
-            <span className="material-symbols-outlined">person_add</span>
-          </div>
-        </div>
+        <BlockCard
+          heading="Total Appointments"
+          value={appointmentEvents.length}
+          icon={CalendarDaysIcon}
+          color="bg-blue-500"
+        />
+        <BlockCard
+          heading="Today's Appointments"
+          value={
+            appointmentEvents.filter((apt) =>
+              moment(apt.start).isSame(moment(), "day")
+            ).length
+          }
+          subText="Scheduled for today"
+          icon={CalendarIcon}
+          color="bg-indigo-500"
+        />
+        <BlockCard
+          heading="Active Staff"
+          value={staffMembers.length}
+          subText="Available for appointments"
+          icon={UsersIcon}
+          color="bg-green-500"
+        />
+        <BlockCard
+          heading="Confirmed Today"
+          color="bg-yellow-500"
+          value={
+            appointmentEvents.filter(
+              (apt) =>
+                moment(apt.start).isSame(moment(), "day") &&
+                apt.status === "confirmed"
+            ).length
+          }
+          subText="Ready to proceed"
+          icon={UserPlusIcon}
+        />
       </div>
 
       {/* Calendar */}
       <div className="bg-white p-6 rounded-xl border border-gray-200">
         <div className="flex justify-between items-center mb-4">
           <div className="flex items-center space-x-2">
-            <button 
+            <button
               className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100"
               onClick={() => setCurrentDate(new Date())}
             >
               Today
             </button>
-            <button 
+            <button
               className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100"
-              onClick={() => setCurrentDate(moment(currentDate).subtract(1, currentView === 'day' ? 'day' : 'month').toDate())}
+              onClick={() =>
+                setCurrentDate(
+                  moment(currentDate)
+                    .subtract(1, currentView === "day" ? "day" : "month")
+                    .toDate()
+                )
+              }
             >
               Back
             </button>
-            <button 
+            <button
               className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100"
-              onClick={() => setCurrentDate(moment(currentDate).add(1, currentView === 'day' ? 'day' : 'month').toDate())}
+              onClick={() =>
+                setCurrentDate(
+                  moment(currentDate)
+                    .add(1, currentView === "day" ? "day" : "month")
+                    .toDate()
+                )
+              }
             >
               Next
             </button>
           </div>
-          <h3 className="text-xl font-semibold text-gray-800">{moment(currentDate).format('MMMM YYYY')}</h3>
+          <h3 className="text-xl font-semibold text-gray-800">
+            {moment(currentDate).format("MMMM YYYY")}
+          </h3>
           <div className="flex items-center border border-gray-300 rounded-lg">
-            <button 
+            <button
               className={`px-4 py-2 font-semibold rounded-l-lg ${
-                currentView === 'month' ? 'bg-gray-200 text-gray-800' : 'text-gray-700 hover:bg-gray-100'
+                currentView === "month"
+                  ? "bg-gray-200 text-gray-800"
+                  : "text-gray-700 hover:bg-gray-100"
               }`}
-              onClick={() => setCurrentView('month')}
+              onClick={() => setCurrentView("month")}
             >
               Month
             </button>
-            <button 
+            <button
               className={`px-4 py-2 ${
-                currentView === 'week' ? 'bg-gray-200 text-gray-800' : 'text-gray-700 hover:bg-gray-100'
+                currentView === "week"
+                  ? "bg-gray-200 text-gray-800"
+                  : "text-gray-700 hover:bg-gray-100"
               }`}
-              onClick={() => setCurrentView('week')}
+              onClick={() => setCurrentView("week")}
             >
               Week
             </button>
-            <button 
+            <button
               className={`px-4 py-2 rounded-r-lg ${
-                currentView === 'day' ? 'bg-gray-200 text-gray-800' : 'text-gray-700 hover:bg-gray-100'
+                currentView === "day"
+                  ? "bg-gray-200 text-gray-800"
+                  : "text-gray-700 hover:bg-gray-100"
               }`}
-              onClick={() => setCurrentView('day')}
+              onClick={() => setCurrentView("day")}
             >
               Day
             </button>

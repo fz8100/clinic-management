@@ -56,7 +56,6 @@ import {
   Edit,
 } from "lucide-react";
 
-import "react-big-calendar/lib/css/react-big-calendar.css";
 
 // Setup the localizer for react-big-calendar
 const localizer = momentLocalizer(moment);

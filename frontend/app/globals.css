@@ -78,40 +78,6 @@
   }
 }
 
-/* Material Symbols support */
-.material-symbols-outlined {
-  font-family: 'Material Symbols Outlined';
-  font-weight: normal;
-  font-style: normal;
-  font-size: 24px;
-  line-height: 1;
-  letter-spacing: normal;
-  text-transform: none;
-  display: inline-block;
-  white-space: nowrap;
-  word-wrap: normal;
-  direction: ltr;
-  -webkit-font-feature-settings: 'liga';
-  -webkit-font-smoothing: antialiased;
-}
-
-/* Ensure Material Symbols are properly sized */
-.material-symbols-outlined.text-base {
-  font-size: 16px !important;
-}
-
-.material-symbols-outlined.text-sm {
-  font-size: 14px !important;
-}
-
-.material-symbols-outlined.text-lg {
-  font-size: 18px !important;
-}
-
-.material-symbols-outlined.text-xl {
-  font-size: 20px !important;
-}
-
 @layer components {
   /* Custom scrollbar for webkit browsers */
   .custom-scrollbar::-webkit-scrollbar {
@@ -302,67 +268,67 @@
   }
 
   .rbc-header {
-    @apply bg-muted text-muted-foreground font-medium text-sm py-2 px-3 border-b border-border;
+    @apply bg-muted text-muted-foreground font-medium text-sm py-2 px-3 border-b border-border !important;
   }
 
   .rbc-today {
-    @apply bg-primary/10;
+    @apply bg-primary/10 !important;
   }
 
   .rbc-off-range-bg {
-    @apply bg-muted/30;
+    @apply bg-muted/30 !important;
   }
 
   .rbc-date-cell {
-    @apply p-1 text-sm;
+    @apply p-1 text-sm !important;
   }
 
   .rbc-date-cell.rbc-now {
-    @apply font-bold text-primary;
+    @apply font-bold text-primary !important;
   }
 
   .rbc-event {
-    @apply rounded text-xs px-2 py-1 border-none font-medium;
+    @apply rounded text-xs px-2 py-1 border-none font-medium !important;
   }
 
   .rbc-slot-selection {
-    @apply bg-primary/20;
+    @apply bg-primary/20 !important;
   }
 
   .rbc-time-view .rbc-header {
-    @apply border-b border-border;
+    @apply border-b border-border !important;
   }
 
   .rbc-time-content {
-    @apply border-t border-border;
+    @apply border-t border-border !important;
   }
 
   .rbc-time-slot {
-    @apply border-b border-border/50;
+    @apply border-b border-border/50 !important;
   }
 
   .rbc-timeslot-group {
-    @apply border-b border-border;
+    @apply border-b border-border !important;
   }
 
   .rbc-day-slot .rbc-time-slot {
-    @apply min-h-[20px];
+    @apply min-h-[20px] !important;
   }
 
   .rbc-toolbar {
-    @apply flex flex-wrap items-center justify-between mb-4 p-3 bg-muted/50 rounded-lg;
+    @apply flex flex-wrap items-center justify-between mb-4 p-3 bg-muted/50 rounded-lg !important;
   }
 
   .rbc-toolbar button {
-    @apply px-3 py-2 text-sm font-medium rounded-md border border-input bg-background hover:bg-accent hover:text-accent-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2;
+    @apply px-3 py-2 text-sm font-medium rounded-md border border-input bg-background hover:bg-accent hover:text-accent-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 !important;
   }
 
   .rbc-toolbar button.rbc-active {
-    @apply bg-primary text-primary-foreground hover:bg-primary/90;
+    @apply bg-primary text-primary-foreground hover:bg-primary/90 !important;
   }
 
   .rbc-toolbar-label {
-    @apply text-lg font-semibold text-foreground;
+    @apply text-lg font-semibold text-foreground !important;
   }
 
   .rbc-btn-group {
@@ -383,27 +349,27 @@
 
   /* Custom calendar event colors */
   .rbc-event.appointment-scheduled {
-    @apply bg-yellow-500 text-white;
+    @apply bg-yellow-500 text-white !important;
   }
 
   .rbc-event.appointment-confirmed {
-    @apply bg-cyan-500 text-white;
+    @apply bg-cyan-500 text-white !important;
   }
 
   .rbc-event.appointment-completed {
-    @apply bg-green-500 text-white;
+    @apply bg-green-500 text-white !important;
   }
 
   .rbc-event.appointment-cancelled {
-    @apply bg-red-500 text-white;
+    @apply bg-red-500 text-white !important;
   }
 
   .rbc-event.availability-available {
-    @apply bg-green-500/70 text-white;
+    @apply bg-green-500/70 text-white !important;
   }
 
   .rbc-event.availability-busy {
-    @apply bg-red-500/70 text-white;
+    @apply bg-red-500/70 text-white !important;
   }
 
   /* Dark mode calendar adjustments */

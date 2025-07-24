@@ -7,11 +7,24 @@ import { cn } from "@/lib/utils";
 import { useAppSelector } from "@/hooks/redux";
 import { selectCurrentUser, selectUserRole } from "@/store/slices/authSlice";
 import { selectSidebarCollapsed } from "@/store/slices/uiSlice";
+import {
+  HomeIcon,
+  CalendarIcon,
+  UsersIcon,
+  UserIcon,
+  CubeIcon,
+  DocumentTextIcon,
+  CreditCardIcon,
+  ArrowTrendingDownIcon,
+  ChatBubbleLeftRightIcon,
+  CogIcon,
+  QuestionMarkCircleIcon,
+} from "@heroicons/react/24/outline";
 
 interface NavigationItem {
   name: string;
   href: string;
-  icon: string;
+  icon: React.ComponentType<{ className?: string }>;
   roles: string[];
   badge?: string;
 }
@@ -20,73 +33,73 @@ const navigationItems: NavigationItem[] = [
   {
     name: "Dashboard",
     href: "/dashboard",
-    icon: "dashboard",
+    icon: HomeIcon,
     roles: ["super_admin", "clinic_admin", "staff", "patient"],
   },
   {
     name: "Appointments",
     href: "/clinic-admin/appointments",
-    icon: "event",
+    icon: CalendarIcon,
     roles: ["clinic_admin"],
   },
   {
     name: "Staff",
     href: "/clinic-admin/staff",
-    icon: "people",
+    icon: UsersIcon,
     roles: ["super_admin", "clinic_admin"],
   },
   {
     name: "Patients",
     href: "/clinic-admin/patients",
-    icon: "accessible",
+    icon: UserIcon,
     roles: ["super_admin", "clinic_admin"],
   },
   {
     name: "Inventory",
     href: "/clinic-admin/inventory",
-    icon: "inventory",
+    icon: CubeIcon,
     roles: ["super_admin", "clinic_admin"],
   },
   {
     name: "Invoices",
     href: "/clinic-admin/invoices",
-    icon: "receipt_long",
+    icon: DocumentTextIcon,
     roles: ["super_admin", "clinic_admin"],
   },
   {
     name: "Payments",
     href: "/clinic-admin/payments",
-    icon: "payment",
+    icon: CreditCardIcon,
     roles: ["super_admin", "clinic_admin"],
   },
   {
     name: "Expenses",
     href: "/clinic-admin/expenses",
-    icon: "trending_down",
+    icon: ArrowTrendingDownIcon,
     roles: ["super_admin", "clinic_admin"],
   },
   {
     name: "Communications",
     href: "/clinic-admin/communications",
-    icon: "chat",
+    icon: ChatBubbleLeftRightIcon,
     roles: ["super_admin", "clinic_admin"],
   },
   {
     name: "My Appointments",
     href: "/staff/appointments",
-    icon: "event",
+    icon: CalendarIcon,
     roles: ["staff"],
   },
   {
     name: "My Patients",
     href: "/staff/patients",
-    icon: "accessible",
+    icon: UserIcon,
     roles: ["staff"],
   },
   {
     name: "My Appointments",
     href: "/patient/appointments",
-    icon: "event",
+    icon: CalendarIcon,
     roles: ["patient"],
   },
 ];
@@ -104,7 +117,7 @@ export const Sidebar: React.FC = () => {
 
   return (
     <aside className={cn(
-      "bg-white border-r border-gray-200 flex flex-col transition-all duration-300",
+      "bg-white border-r border-gray-200 flex flex-col transition-all duration-300 h-screen",
       isCollapsed ? "w-16" : "w-64"
     )}>
       {/* Logo/Brand */}
@@ -142,7 +155,7 @@ export const Sidebar: React.FC = () => {
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 px-4 py-2 space-y-2">
+      <nav className="flex-1 px-4 py-2 space-y-2 overflow-y-auto custom-scrollbar">
         {filteredItems.map((item) => {
           const isActive =
             pathname === item.href || pathname.startsWith(item.href + "/");
@@ -158,7 +171,7 @@ export const Sidebar: React.FC = () => {
               )}
               title={isCollapsed ? item.name : undefined}
             >
-              <span className="material-symbols-outlined">{item.icon}</span>
+              <item.icon className="h-5 w-5" />
               {!isCollapsed && <span className="ml-3">{item.name}</span>}
             </Link>
           );
@@ -175,7 +188,7 @@ export const Sidebar: React.FC = () => {
           )}
           title={isCollapsed ? "Settings" : undefined}
         >
-          <span className="material-symbols-outlined">settings</span>
+          <CogIcon className="h-5 w-5" />
           {!isCollapsed && <span className="ml-3">Settings</span>}
         </Link>
         <Link
@@ -186,7 +199,7 @@ export const Sidebar: React.FC = () => {
           )}
           title={isCollapsed ? "Help" : undefined}
         >
-          <span className="material-symbols-outlined">help</span>
+          <QuestionMarkCircleIcon className="h-5 w-5" />
           {!isCollapsed && <span className="ml-3">Help</span>}
         </Link>
       </div>

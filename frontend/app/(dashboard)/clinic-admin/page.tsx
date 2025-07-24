@@ -50,6 +50,12 @@ import {
   Pie,
   Cell,
 } from "recharts";
+import BlockCard from "@/components/ui/block-card";
+import {
+  CalendarDaysIcon,
+  UsersIcon,
+  CurrencyDollarIcon,
+} from "@heroicons/react/24/outline";
 
 // Mock data for charts - in production this would come from APIs
 const appointmentTrendsData = [
@@ -90,22 +96,33 @@ export default function ClinicAdminDashboard() {
       }
     );
   const { data: paymentsData, isLoading: isLoadingPayments } =
-    useGetPaymentsQuery({ clinicId: clinicId || "" }, {
-      skip: !clinicId,
-    });
+    useGetPaymentsQuery(
+      { clinicId: clinicId || "" },
+      {
+        skip: !clinicId,
+      }
+    );
   const { data: inventoryData, isLoading: isLoadingInventory } =
-    useGetInventoryQuery({ clinicId: clinicId || "" }, {
+    useGetInventoryQuery(
+      { clinicId: clinicId || "" },
+      {
+        skip: !clinicId,
+      }
+    );
+  const { data: alertsData, isLoading: isLoadingAlerts } = useGetAlertsQuery(
+    { clinicId: clinicId || "" },
+    {
       skip: !clinicId,
-    });
-  const { data: alertsData, isLoading: isLoadingAlerts } =
-    useGetAlertsQuery({ clinicId: clinicId || "" }, {
-      skip: !clinicId,
-    });
+    }
+  );
 
   // Get today's staff schedule overview
   const { data: dailyOverviewData, isLoading: isLoadingDailyOverview } =
     useGetDailyOverviewQuery(
-      { clinicId: clinicId || "", date: new Date().toISOString().split('T')[0] },
+      {
+        clinicId: clinicId || "",
+        date: new Date().toISOString().split("T")[0],
+      },
       { skip: !clinicId }
     );
 
@@ -127,12 +144,14 @@ export default function ClinicAdminDashboard() {
     if (!paymentsData?.payments) return 0;
     const currentMonth = new Date().getMonth();
     const currentYear = new Date().getFullYear();
-    
+
     return paymentsData.payments
-      .filter(payment => {
+      .filter((payment) => {
         const paymentDate = new Date(payment.paymentDate);
-        return paymentDate.getMonth() === currentMonth && 
-               paymentDate.getFullYear() === currentYear;
+        return (
+          paymentDate.getMonth() === currentMonth &&
+          paymentDate.getFullYear() === currentYear
+        );
       })
       .reduce((total, payment) => total + payment.totalAmount, 0);
   }, [paymentsData]);
@@ -142,92 +161,105 @@ export default function ClinicAdminDashboard() {
     if (!patientsData?.patients) return 0;
     const currentMonth = new Date().getMonth();
     const currentYear = new Date().getFullYear();
-    
-    return patientsData.patients.filter(patient => {
+
+    return patientsData.patients.filter((patient) => {
       const createdDate = new Date(patient.createdAt);
-      return createdDate.getMonth() === currentMonth && 
-             createdDate.getFullYear() === currentYear;
+      return (
+        createdDate.getMonth() === currentMonth &&
+        createdDate.getFullYear() === currentYear
+      );
     }).length;
   }, [patientsData]);
 
   // Calculate appointment trends data
   const appointmentTrendsData = useMemo(() => {
     if (!appointmentsData?.appointments || !paymentsData?.payments) return [];
-    
+
     const last6Months = [];
     const today = new Date();
-    
+
     for (let i = 5; i >= 0; i--) {
       const date = new Date(today.getFullYear(), today.getMonth() - i, 1);
-      const monthName = date.toLocaleDateString('en-US', { month: 'short' });
+      const monthName = date.toLocaleDateString("en-US", { month: "short" });
       const month = date.getMonth();
       const year = date.getFullYear();
-      
-      const appointmentsInMonth = appointmentsData.appointments.filter(apt => {
-        const aptDate = new Date(apt.appointmentDate);
-        return aptDate.getMonth() === month && aptDate.getFullYear() === year;
-      }).length;
-      
+
+      const appointmentsInMonth = appointmentsData.appointments.filter(
+        (apt) => {
+          const aptDate = new Date(apt.appointmentDate);
+          return aptDate.getMonth() === month && aptDate.getFullYear() === year;
+        }
+      ).length;
+
       const revenueInMonth = paymentsData.payments
-        .filter(payment => {
+        .filter((payment) => {
           const paymentDate = new Date(payment.paymentDate);
-          return paymentDate.getMonth() === month && paymentDate.getFullYear() === year;
+          return (
+            paymentDate.getMonth() === month &&
+            paymentDate.getFullYear() === year
+          );
         })
         .reduce((total, payment) => total + payment.totalAmount, 0);
-      
+
       last6Months.push({
         name: monthName,
         appointments: appointmentsInMonth,
-        revenue: revenueInMonth
+        revenue: revenueInMonth,
       });
     }
-    
+
     return last6Months;
   }, [appointmentsData, paymentsData]);
 
   // Calculate appointment status distribution
   const appointmentStatusData = useMemo(() => {
     if (!appointmentsData?.appointments) return [];
-    
+
     const statusCounts = appointmentsData.appointments.reduce((acc, apt) => {
       acc[apt.status] = (acc[apt.status] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
-    
+
     const statusColors = {
-      'scheduled': '#06b6d4',
-      'confirmed': '#3b82f6', 
-      'completed': '#22c55e',
-      'cancelled': '#ef4444',
-      'no-show': '#f59e0b',
-      'in-progress': '#8b5cf6'
+      scheduled: "#06b6d4",
+      confirmed: "#3b82f6",
+      completed: "#22c55e",
+      cancelled: "#ef4444",
+      "no-show": "#f59e0b",
+      "in-progress": "#8b5cf6",
     };
-    
+
     return Object.entries(statusCounts).map(([status, count]) => ({
-      name: status.charAt(0).toUpperCase() + status.slice(1).replace('-', ' '),
+      name: status.charAt(0).toUpperCase() + status.slice(1).replace("-", " "),
       value: count,
-      color: statusColors[status as keyof typeof statusColors] || '#6b7280'
+      color: statusColors[status as keyof typeof statusColors] || "#6b7280",
     }));
   }, [appointmentsData]);
 
   // Get today's appointments with real data
   const todaysAppointments = useMemo(() => {
     if (!appointmentsData?.appointments) return [];
-    
+
     return appointmentsData.appointments
-      .filter(apt => 
-        new Date(apt.appointmentDate).toDateString() === new Date().toDateString()
+      .filter(
+        (apt) =>
+          new Date(apt.appointmentDate).toDateString() ===
+          new Date().toDateString()
       )
-      .sort((a, b) => new Date(a.appointmentDate).getTime() - new Date(b.appointmentDate).getTime())
+      .sort(
+        (a, b) =>
+          new Date(a.appointmentDate).getTime() -
+          new Date(b.appointmentDate).getTime()
+      )
       .slice(0, 4); // Show first 4 appointments
   }, [appointmentsData]);
 
   // Calculate inventory alerts
   const lowStockItems = useMemo(() => {
     if (!inventoryData?.inventory) return [];
-    
-    return inventoryData.inventory.filter(item => 
-      item.quantity <= item.minimumStock && item.status === 'active'
+
+    return inventoryData.inventory.filter(
+      (item) => item.quantity <= item.minimumStock && item.status === "active"
     );
   }, [inventoryData]);
 
@@ -261,63 +293,41 @@ export default function ClinicAdminDashboard() {
 
       {/* Key Metrics */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Today's Appointments
-            </CardTitle>
-            <Calendar className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{todayAppointments}</div>
-            <p className="text-xs text-muted-foreground">
-              {pendingAppointments} pending confirmation
-            </p>
-          </CardContent>
-        </Card>
+        <BlockCard
+          heading="Today's Appointments"
+          value={todayAppointments}
+          subText={`${pendingAppointments} pending confirmation`}
+          icon={CalendarDaysIcon}
+          color="bg-blue-500"
+        />
+        <BlockCard
+          heading="Total Patients"
+          value={totalPatients}
+          subText={`${
+            monthlyPatientGrowth > 0 ? "+" : ""
+          }${monthlyPatientGrowth} this month`}
+          icon={UsersIcon}
+          color="bg-green-500"
+        />
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Total Patients
-            </CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totalPatients}</div>
-            <p className="text-xs text-muted-foreground">
-              {monthlyPatientGrowth > 0 ? `+${monthlyPatientGrowth}` : monthlyPatientGrowth} this month
-            </p>
-          </CardContent>
-        </Card>
+        <BlockCard
+          heading="Total Staff"
+          value={totalStaff}
+          subText="All active today"
+          icon={UsersIcon}
+          color="bg-purple-500"
+        />
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Staff Members</CardTitle>
-            <UserCheck className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totalStaff}</div>
-            <p className="text-xs text-muted-foreground">All active today</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Monthly Revenue
-            </CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              ${monthlyRevenue.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              This month's total
-            </p>
-          </CardContent>
-        </Card>
+        <BlockCard
+          heading="Monthly Revenue"
+          value={`$${monthlyRevenue.toLocaleString("en-US", {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0,
+          })}`}
+          subText="This month's total"
+          icon={CurrencyDollarIcon}
+          color="bg-yellow-500"
+        />
       </div>
 
       {/* Charts Row */}
@@ -399,7 +409,8 @@ export default function ClinicAdminDashboard() {
             Staff Schedule - Today
           </CardTitle>
           <CardDescription>
-            Current staff availability and schedule for {new Date().toLocaleDateString()}
+            Current staff availability and schedule for{" "}
+            {new Date().toLocaleDateString()}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -411,78 +422,112 @@ export default function ClinicAdminDashboard() {
           ) : dailyOverviewData?.staffOverview ? (
             <div className="space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
-                {dailyOverviewData.staffOverview.slice(0, 6).map((staff, index) => (
-                  <div 
-                    key={staff.staffId}
-                    className="p-4 border rounded-lg bg-background"
-                  >
-                    <div className="flex items-center justify-between mb-3">
-                      <div>
-                        <h4 className="font-medium text-foreground">{staff.staffName}</h4>
-                        <p className="text-sm text-muted-foreground">{staff.specialization}</p>
-                      </div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => router.push(`/clinic-admin/staff/schedule/${staff.staffId}`)}
-                      >
-                        <Eye className="h-4 w-4 mr-1" />
-                        View Schedule
-                      </Button>
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Availability:</span>
-                        <span className={staff.hasAvailabilitySet ? "text-green-600" : "text-orange-600"}>
-                          {staff.hasAvailabilitySet ? "Set" : "Not Set"}
-                        </span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Today's Appointments:</span>
-                        <span className="text-foreground font-medium">{staff.totalAppointments}</span>
-                      </div>
-                      
-                      {/* Time slots preview */}
-                      {staff.hasAvailabilitySet && staff.timeSlots.length > 0 && (
-                        <div className="mt-2">
-                          <p className="text-xs text-muted-foreground mb-1">Available Times:</p>
-                          <div className="flex flex-wrap gap-1">
-                            {staff.timeSlots
-                              .filter(slot => slot.isAvailable)
-                              .slice(0, 3)
-                              .map((slot, slotIndex) => (
-                                <span 
-                                  key={slotIndex}
-                                  className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded"
-                                >
-                                  {slot.startTime}-{slot.endTime}
-                                </span>
-                              ))}
-                            {staff.timeSlots.filter(slot => slot.isAvailable).length > 3 && (
-                              <span className="text-xs text-muted-foreground">
-                                +{staff.timeSlots.filter(slot => slot.isAvailable).length - 3} more
-                              </span>
-                            )}
-                          </div>
+                {dailyOverviewData.staffOverview
+                  .slice(0, 2)
+                  .map((staff, index) => (
+                    <div
+                      key={staff.staffId}
+                      className="p-4 border rounded-lg bg-background"
+                    >
+                      <div className="flex items-center justify-between mb-3">
+                        <div>
+                          <h4 className="font-medium text-foreground">
+                            {staff.staffName}
+                          </h4>
+                          <p className="text-sm text-muted-foreground">
+                            {staff.specialization}
+                          </p>
                         </div>
-                      )}
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            router.push(
+                              `/clinic-admin/staff/schedule/${staff.staffId}`
+                            )
+                          }
+                        >
+                          <Eye className="h-4 w-4 mr-1" />
+                          View Schedule
+                        </Button>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">
+                            Availability:
+                          </span>
+                          <span
+                            className={
+                              staff.hasAvailabilitySet
+                                ? "text-green-600"
+                                : "text-orange-600"
+                            }
+                          >
+                            {staff.hasAvailabilitySet ? "Set" : "Not Set"}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">
+                            Today's Appointments:
+                          </span>
+                          <span className="text-foreground font-medium">
+                            {staff.totalAppointments}
+                          </span>
+                        </div>
+
+                        {/* Time slots preview */}
+                        {staff.hasAvailabilitySet &&
+                          staff.timeSlots.length > 0 && (
+                            <div className="mt-2">
+                              <p className="text-xs text-muted-foreground mb-1">
+                                Available Times:
+                              </p>
+                              <div className="flex flex-wrap gap-1">
+                                {staff.timeSlots
+                                  .filter((slot) => slot.isAvailable)
+                                  .slice(0, 3)
+                                  .map((slot, slotIndex) => (
+                                    <span
+                                      key={slotIndex}
+                                      className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded"
+                                    >
+                                      {slot.startTime}-{slot.endTime}
+                                    </span>
+                                  ))}
+                                {staff.timeSlots.filter(
+                                  (slot) => slot.isAvailable
+                                ).length > 3 && (
+                                  <span className="text-xs text-muted-foreground">
+                                    +
+                                    {staff.timeSlots.filter(
+                                      (slot) => slot.isAvailable
+                                    ).length - 3}{" "}
+                                    more
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
               </div>
-              
-              {dailyOverviewData.staffOverview.length > 6 && (
+
+              {dailyOverviewData.staffOverview.length > 2 && (
                 <div className="flex justify-center pt-4">
                   <Button
                     variant="outline"
-                    onClick={() => router.push('/clinic-admin/staff/availability')}
+                    onClick={() =>
+                      router.push("/clinic-admin/staff/availability")
+                    }
                   >
-                    Show More Staff ({dailyOverviewData.staffOverview.length - 6} remaining)
+                    Show More Staff (
+                    {dailyOverviewData.staffOverview.length - 2} remaining)
                   </Button>
                 </div>
               )}
-              
+
               {dailyOverviewData.staffOverview.length === 0 && (
                 <div className="text-center py-8">
                   <UserCheck className="mx-auto h-8 w-8 text-muted-foreground" />
@@ -533,19 +578,28 @@ export default function ClinicAdminDashboard() {
                   >
                     <div className="flex items-center space-x-3">
                       <div className="text-sm font-medium w-16">
-                        {new Date(appointment.appointmentDate).toLocaleTimeString('en-US', {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                          hour12: true
+                        {new Date(
+                          appointment.appointmentDate
+                        ).toLocaleTimeString("en-US", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          hour12: true,
                         })}
                       </div>
                       <div>
                         <p className="text-sm font-medium">
-                          {patientsData?.patients?.find(p => p.patientId === appointment.patientId)?.firstName || 'Unknown'}{' '}
-                          {patientsData?.patients?.find(p => p.patientId === appointment.patientId)?.lastName || 'Patient'}
+                          {patientsData?.patients?.find(
+                            (p) => p.patientId === appointment.patientId
+                          )?.firstName || "Unknown"}{" "}
+                          {patientsData?.patients?.find(
+                            (p) => p.patientId === appointment.patientId
+                          )?.lastName || "Patient"}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {staffData?.users?.find(s => s.userId === appointment.staffId)?.firstName || 'Staff'} • {appointment.type}
+                          {staffData?.users?.find(
+                            (s) => s.userId === appointment.staffId
+                          )?.firstName || "Staff"}{" "}
+                          • {appointment.type}
                         </p>
                       </div>
                     </div>
@@ -593,33 +647,33 @@ export default function ClinicAdminDashboard() {
                 alertsData.alerts.slice(0, 4).map((alert) => {
                   const getSeverityStyles = (severity: string) => {
                     switch (severity) {
-                      case 'critical':
-                        return 'bg-red-50 border-red-200';
-                      case 'warning':
-                        return 'bg-yellow-50 border-yellow-200';
+                      case "critical":
+                        return "bg-red-50 border-red-200";
+                      case "warning":
+                        return "bg-yellow-50 border-yellow-200";
                       default:
-                        return 'bg-blue-50 border-blue-200';
+                        return "bg-blue-50 border-blue-200";
                     }
                   };
 
                   const getSeverityTextColor = (severity: string) => {
                     switch (severity) {
-                      case 'critical':
-                        return 'text-red-800';
-                      case 'warning':
-                        return 'text-yellow-800';
+                      case "critical":
+                        return "text-red-800";
+                      case "warning":
+                        return "text-yellow-800";
                       default:
-                        return 'text-blue-800';
+                        return "text-blue-800";
                     }
                   };
 
                   const getIcon = (type: string) => {
                     switch (type) {
-                      case 'inventory':
+                      case "inventory":
                         return <Package className="h-4 w-4 mt-0.5" />;
-                      case 'appointments':
+                      case "appointments":
                         return <Calendar className="h-4 w-4 mt-0.5" />;
-                      case 'financial':
+                      case "financial":
                         return <FileText className="h-4 w-4 mt-0.5" />;
                       default:
                         return <AlertTriangle className="h-4 w-4 mt-0.5" />;
@@ -629,21 +683,31 @@ export default function ClinicAdminDashboard() {
                   return (
                     <div
                       key={alert.alertId}
-                      className={`flex items-start space-x-3 p-3 ${getSeverityStyles(alert.severity)} border rounded-md`}
+                      className={`flex items-start space-x-3 p-3 ${getSeverityStyles(
+                        alert.severity
+                      )} border rounded-md`}
                     >
                       <div className={getSeverityTextColor(alert.severity)}>
                         {getIcon(alert.type)}
                       </div>
                       <div className="flex-1">
-                        <p className={`text-sm font-medium ${getSeverityTextColor(alert.severity)}`}>
+                        <p
+                          className={`text-sm font-medium ${getSeverityTextColor(
+                            alert.severity
+                          )}`}
+                        >
                           {alert.title}
                         </p>
-                        <p className={`text-xs ${getSeverityTextColor(alert.severity)} opacity-75`}>
+                        <p
+                          className={`text-xs ${getSeverityTextColor(
+                            alert.severity
+                          )} opacity-75`}
+                        >
                           {alert.description}
                         </p>
                       </div>
-                      <Button 
-                        size="sm" 
+                      <Button
+                        size="sm"
                         variant="outline"
                         onClick={() => router.push(alert.actionUrl)}
                       >
@@ -668,49 +732,39 @@ export default function ClinicAdminDashboard() {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
             <Button
               className="h-20 flex flex-col gap-2"
-              onClick={() =>
-                router.push("/clinic-admin/appointments")
-              }
+              onClick={() => router.push("/clinic-admin/appointments")}
             >
               <Calendar className="h-5 w-5" />
               <span className="text-sm">Appointments</span>
             </Button>
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               className="h-20 flex flex-col gap-2"
-              onClick={() =>
-                router.push("/clinic-admin/patients/new")
-              }
+              onClick={() => router.push("/clinic-admin/patients/new")}
             >
               <Users className="h-5 w-5" />
               <span className="text-sm">Add Patient</span>
             </Button>
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               className="h-20 flex flex-col gap-2"
-              onClick={() =>
-                router.push("/clinic-admin/staff")
-              }
+              onClick={() => router.push("/clinic-admin/staff")}
             >
               <UserCheck className="h-5 w-5" />
               <span className="text-sm">Manage Staff</span>
             </Button>
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               className="h-20 flex flex-col gap-2"
-              onClick={() =>
-                router.push("/clinic-admin/invoices")
-              }
+              onClick={() => router.push("/clinic-admin/invoices")}
             >
               <FileText className="h-5 w-5" />
               <span className="text-sm">Generate Report</span>
             </Button>
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               className="h-20 flex flex-col gap-2"
-              onClick={() =>
-                router.push("/clinic-admin/inventory")
-              }
+              onClick={() => router.push("/clinic-admin/inventory")}
             >
               <Package className="h-5 w-5" />
               <span className="text-sm">Check Inventory</span>

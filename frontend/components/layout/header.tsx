@@ -8,6 +8,15 @@ import { useLogoutMutation } from '@/store/api/authApi'
 import { logout } from '@/store/slices/authSlice'
 import { useGetAlertsQuery, useMarkAlertAsReadMutation, useClearAllAlertsMutation, useDismissAlertMutation } from '@/store/api/alertsApi'
 import { useRouter } from 'next/navigation'
+import {
+  Bars3Icon,
+  MagnifyingGlassIcon,
+  PowerIcon,
+  BellIcon,
+  UserIcon,
+  CogIcon,
+  ArrowRightOnRectangleIcon,
+} from '@heroicons/react/24/outline'
 
 export const Header: React.FC = () => {
   const dispatch = useAppDispatch()
@@ -72,16 +81,16 @@ export const Header: React.FC = () => {
   if (!user) return null
 
   return (
-    <header className="bg-white border-b border-gray-200 flex items-center justify-between p-4">
+    <header className="bg-white border-b border-gray-200 flex items-center justify-between p-4 flex-shrink-0">
       <div className="flex items-center">
         <button 
           className="text-gray-500 focus:outline-none"
           onClick={() => dispatch(toggleSidebar())}
         >
-          <span className="material-symbols-outlined">menu</span>
+          <Bars3Icon className="h-5 w-5" />
         </button>
         <div className="relative ml-4">
-          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">search</span>
+          <MagnifyingGlassIcon className="h-5 w-5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input 
             className="bg-gray-100 border border-gray-200 rounded-lg py-2 pl-10 pr-4 w-96 focus:outline-none focus:ring-2 focus:ring-blue-500" 
             placeholder="Search patients, appointments..." 
@@ -91,7 +100,7 @@ export const Header: React.FC = () => {
       </div>
       <div className="flex items-center space-x-6">
         <button className="text-green-500 bg-green-100 px-3 py-1 rounded-full text-sm font-semibold flex items-center">
-          <span className="material-symbols-outlined text-base mr-1">power_settings_new</span>
+          <PowerIcon className="h-4 w-4 mr-1" />
           Session Active
         </button>
         <div className="relative" ref={notificationRef}>
@@ -99,7 +108,7 @@ export const Header: React.FC = () => {
             className="text-gray-500 focus:outline-none hover:text-gray-700"
             onClick={() => setShowNotifications(!showNotifications)}
           >
-            <span className="material-symbols-outlined">notifications</span>
+            <BellIcon className="h-5 w-5" />
           </button>
           {unreadAlerts.length > 0 && (
             <span className="absolute -top-2 -right-2 h-5 w-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
@@ -192,7 +201,7 @@ export const Header: React.FC = () => {
                   }}
                   className="w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100 flex items-center space-x-2"
                 >
-                  <span className="material-symbols-outlined text-base">person</span>
+                  <UserIcon className="h-4 w-4" />
                   <span>My Profile</span>
                 </button>
                 <button
@@ -202,7 +211,7 @@ export const Header: React.FC = () => {
                   }}
                   className="w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100 flex items-center space-x-2"
                 >
-                  <span className="material-symbols-outlined text-base">settings</span>
+                  <CogIcon className="h-4 w-4" />
                   <span>Settings</span>
                 </button>
                 <hr className="my-2" />
@@ -214,7 +223,7 @@ export const Header: React.FC = () => {
                   disabled={isLoggingOut}
                   className="w-full text-left px-4 py-2 text-red-600 hover:bg-red-50 flex items-center space-x-2 disabled:opacity-50"
                 >
-                  <span className="material-symbols-outlined text-base">logout</span>
+                  <ArrowRightOnRectangleIcon className="h-4 w-4" />
                   <span>{isLoggingOut ? 'Logging out...' : 'Logout'}</span>
                 </button>
               </div>
