@@ -1,3 +1,4 @@
+import { z } from "zod";
 export interface Appointment {
   appointmentId: string;
   patientId: string;
@@ -32,3 +33,20 @@ export interface Patient {
   phoneNumber: string;
   dateOfBirth: string;
 }
+
+// Form validation schema
+export const appointmentSchema = z.object({
+  patientId: z.string().uuid("Please select a patient"),
+  staffId: z.string().uuid("Please select a staff member"),
+  appointmentDate: z.string().min(1, "Please select a date and time"),
+  duration: z
+    .number()
+    .min(15, "Minimum duration is 15 minutes")
+    .max(480, "Maximum duration is 8 hours"),
+  type: z.enum(["consultation", "checkup", "procedure", "follow-up"], {
+    required_error: "Please select appointment type",
+  }),
+  notes: z.string().optional(),
+});
+
+export type AppointmentFormData = z.infer<typeof appointmentSchema>;

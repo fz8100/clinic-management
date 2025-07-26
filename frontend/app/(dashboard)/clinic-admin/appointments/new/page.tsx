@@ -4,7 +4,7 @@ import React, { useState, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+
 import moment from "moment";
 import { useAppSelector } from "@/hooks/redux";
 import {
@@ -13,7 +13,10 @@ import {
   selectUserClinic,
 } from "@/store/slices/authSlice";
 import { useCreateAppointmentMutation } from "@/store/api/appointmentsApi";
-import { useGetAvailableSlotsQuery, useGetDailyOverviewQuery } from "@/store/api/staffAvailabilityApi";
+import {
+  useGetAvailableSlotsQuery,
+  useGetDailyOverviewQuery,
+} from "@/store/api/staffAvailabilityApi";
 import { useGetClinicUsersQuery } from "@/store/api/usersApi";
 import { useGetPatientsQuery } from "@/store/api/patientsApi";
 import { useToast } from "@/hooks/useToast";
@@ -43,23 +46,7 @@ import {
   Plus,
   Loader2,
 } from "lucide-react";
-
-// Form validation schema
-const appointmentSchema = z.object({
-  patientId: z.string().uuid("Please select a patient"),
-  staffId: z.string().uuid("Please select a staff member"),
-  appointmentDate: z.string().min(1, "Please select a date and time"),
-  duration: z
-    .number()
-    .min(15, "Minimum duration is 15 minutes")
-    .max(480, "Maximum duration is 8 hours"),
-  type: z.enum(["consultation", "checkup", "procedure", "follow-up"], {
-    required_error: "Please select appointment type",
-  }),
-  notes: z.string().optional(),
-});
-
-type AppointmentFormData = z.infer<typeof appointmentSchema>;
+import { AppointmentFormData, appointmentSchema } from "../types";
 
 export default function NewAppointmentPage() {
   const router = useRouter();
@@ -94,39 +81,39 @@ export default function NewAppointmentPage() {
     { skip: !clinicId }
   );
 
-  const { 
-    data: availableSlotsData, 
+  const {
+    data: availableSlotsData,
     refetch: refetchAvailableSlots,
     isLoading: isLoadingSlots,
     isError: isSlotsError,
-    error: slotsError 
+    error: slotsError,
   } = useGetAvailableSlotsQuery(
-      {
-        staffId: selectedStaff,
-        date: selectedDate,
-        duration: parseInt(initialDuration),
-      },
-      {
-        skip: !selectedStaff || !selectedDate,
-      }
-    );
+    {
+      staffId: selectedStaff,
+      date: selectedDate,
+      duration: parseInt(initialDuration),
+    },
+    {
+      skip: !selectedStaff || !selectedDate,
+    }
+  );
 
   // Fetch daily overview for all staff
-  const { 
-    data: dailyOverviewData, 
+  const {
+    data: dailyOverviewData,
     refetch: refetchDailyOverview,
     isLoading: isLoadingOverview,
     isError: isOverviewError,
-    error: overviewError 
+    error: overviewError,
   } = useGetDailyOverviewQuery(
-      {
-        clinicId: clinicId!,
-        date: selectedDate,
-      },
-      {
-        skip: !clinicId || !selectedDate,
-      }
-    );
+    {
+      clinicId: clinicId!,
+      date: selectedDate,
+    },
+    {
+      skip: !clinicId || !selectedDate,
+    }
+  );
 
   // Filter staff members only
   const staffMembers = useMemo(() => {
@@ -227,13 +214,15 @@ export default function NewAppointmentPage() {
       }).unwrap();
 
       toast.success("Appointment created successfully!");
-      
+
       // Redirect back to appointments page
       router.push("/clinic-admin/appointments");
     } catch (error: any) {
       console.error("Failed to create appointment:", error);
       toast.error(
-        error.data?.error || error.message || "Failed to create appointment. Please try again."
+        error.data?.error ||
+          error.message ||
+          "Failed to create appointment. Please try again."
       );
     }
   };
@@ -455,8 +444,18 @@ export default function NewAppointmentPage() {
                   onClick={() => refetchDailyOverview()}
                   className="h-8"
                 >
-                  <svg className="h-3 w-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  <svg
+                    className="h-3 w-3 mr-1"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2"
+                      d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                    />
                   </svg>
                   Refresh
                 </Button>
@@ -465,10 +464,12 @@ export default function NewAppointmentPage() {
             <CardDescription>
               {selectedDate ? (
                 <>
-                  Staff availability for {moment(selectedDate).format("dddd, MMMM Do, YYYY")}
+                  Staff availability for{" "}
+                  {moment(selectedDate).format("dddd, MMMM Do, YYYY")}
                   {dailyOverviewData && (
                     <div className="mt-1 text-sm">
-                      {dailyOverviewData.totalWithAvailability} of {dailyOverviewData.totalStaff} staff have availability set
+                      {dailyOverviewData.totalWithAvailability} of{" "}
+                      {dailyOverviewData.totalStaff} staff have availability set
                     </div>
                   )}
                 </>
@@ -498,13 +499,14 @@ export default function NewAppointmentPage() {
                       Failed to load staff overview
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">
-                      {overviewError && 'data' in overviewError 
-                        ? (overviewError.data as any)?.error || 'Unknown error occurred'
-                        : 'Please try again or contact support'}
+                      {overviewError && "data" in overviewError
+                        ? (overviewError.data as any)?.error ||
+                          "Unknown error occurred"
+                        : "Please try again or contact support"}
                     </p>
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
+                    <Button
+                      variant="outline"
+                      size="sm"
                       onClick={() => refetchDailyOverview()}
                       className="mt-3"
                     >
@@ -515,12 +517,12 @@ export default function NewAppointmentPage() {
                   <>
                     <div className="max-h-96 overflow-y-auto space-y-3">
                       {dailyOverviewData.staffOverview.map((staff) => (
-                        <div 
+                        <div
                           key={staff.staffId}
                           className={`border rounded-lg p-3 transition-all ${
-                            selectedStaff === staff.staffId 
-                              ? 'border-primary bg-primary/5' 
-                              : 'border-border hover:border-primary/50'
+                            selectedStaff === staff.staffId
+                              ? "border-primary bg-primary/5"
+                              : "border-border hover:border-primary/50"
                           }`}
                         >
                           <div className="flex items-center justify-between mb-2">
@@ -550,35 +552,52 @@ export default function NewAppointmentPage() {
                                   {staff.totalAppointments} appts
                                 </span>
                               )}
-                              <div className={`w-3 h-3 rounded-full ${
-                                staff.hasAvailabilitySet ? 'bg-green-500' : 'bg-gray-300'
-                              }`} />
+                              <div
+                                className={`w-3 h-3 rounded-full ${
+                                  staff.hasAvailabilitySet
+                                    ? "bg-green-500"
+                                    : "bg-gray-300"
+                                }`}
+                              />
                             </div>
                           </div>
-                          
+
                           {staff.hasAvailabilitySet ? (
                             <div className="space-y-2">
                               <div className="grid grid-cols-6 gap-1 text-xs">
                                 {staff.hourlySchedule.map((slot, idx) => {
-                                  const hour = parseInt(slot.hour.split(':')[0]);
-                                  const displayHour = hour > 12 ? hour - 12 : hour === 0 ? 12 : hour;
-                                  const ampm = hour >= 12 ? 'PM' : 'AM';
-                                  
+                                  const hour = parseInt(
+                                    slot.hour.split(":")[0]
+                                  );
+                                  const displayHour =
+                                    hour > 12
+                                      ? hour - 12
+                                      : hour === 0
+                                      ? 12
+                                      : hour;
+                                  const ampm = hour >= 12 ? "PM" : "AM";
+
                                   return (
                                     <div
                                       key={idx}
                                       className={`p-1 text-center rounded text-xs font-medium ${
                                         slot.isBooked
-                                          ? 'bg-red-100 text-red-800'
+                                          ? "bg-red-100 text-red-800"
                                           : slot.isAvailable
-                                          ? 'bg-green-100 text-green-800 cursor-pointer hover:bg-green-200'
-                                          : 'bg-gray-100 text-gray-500'
+                                          ? "bg-green-100 text-green-800 cursor-pointer hover:bg-green-200"
+                                          : "bg-gray-100 text-gray-500"
                                       }`}
                                       onClick={() => {
-                                        if (slot.isAvailable && !slot.isBooked) {
+                                        if (
+                                          slot.isAvailable &&
+                                          !slot.isBooked
+                                        ) {
                                           setSelectedStaff(staff.staffId);
                                           setValue("staffId", staff.staffId);
-                                          setValue("appointmentDate", `${selectedDate}T${slot.hour}:00`);
+                                          setValue(
+                                            "appointmentDate",
+                                            `${selectedDate}T${slot.hour}:00`
+                                          );
                                         }
                                       }}
                                       title={
@@ -589,7 +608,8 @@ export default function NewAppointmentPage() {
                                           : `Not available at ${displayHour}${ampm}`
                                       }
                                     >
-                                      {displayHour}{ampm.charAt(0)}
+                                      {displayHour}
+                                      {ampm.charAt(0)}
                                     </div>
                                   );
                                 })}
@@ -609,7 +629,9 @@ export default function NewAppointmentPage() {
                       ))}
                     </div>
                     <div className="text-xs text-muted-foreground border-t pt-3 space-y-1">
-                      <p><strong>Legend:</strong></p>
+                      <p>
+                        <strong>Legend:</strong>
+                      </p>
                       <div className="flex items-center space-x-4">
                         <div className="flex items-center space-x-1">
                           <div className="w-3 h-3 bg-green-100 rounded"></div>
@@ -624,7 +646,9 @@ export default function NewAppointmentPage() {
                           <span>Not Available</span>
                         </div>
                       </div>
-                      <p className="italic">Click on available time slots to select them</p>
+                      <p className="italic">
+                        Click on available time slots to select them
+                      </p>
                     </div>
                   </>
                 ) : (
@@ -634,7 +658,8 @@ export default function NewAppointmentPage() {
                       No staff found for this clinic
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Please check if staff members exist and have been assigned to this clinic
+                      Please check if staff members exist and have been assigned
+                      to this clinic
                     </p>
                   </div>
                 )}

@@ -1,7 +1,13 @@
 "use client";
 
 import React, { useState, useMemo, useCallback } from "react";
-import { Calendar, momentLocalizer, Event, View } from "react-big-calendar";
+import {
+  Calendar,
+  momentLocalizer,
+  Event,
+  View,
+  Components,
+} from "react-big-calendar";
 import moment from "moment";
 import { useRouter } from "next/navigation";
 import { useAppSelector } from "@/hooks/redux";
@@ -286,10 +292,14 @@ export default function AppointmentsPage() {
     []
   );
 
-  const handleSelectEvent = (event: AppointmentEvent | AvailabilityEvent) => {
+  const handleSelectEvent = (
+    event: Event,
+    e: React.SyntheticEvent<HTMLElement, globalThis.Event>
+  ) => {
+    // Cast to AppointmentEvent or AvailabilityEvent as needed
     if ("appointmentId" in event) {
       const selectedAppointment = appointmentsData?.appointments?.find(
-        (apt) => apt.appointmentId === event.appointmentId
+        (apt) => apt.appointmentId === (event as AppointmentEvent).appointmentId
       );
       console.log("Selected appointment:", event);
       setSelectedAppointment(selectedAppointment);
@@ -310,6 +320,50 @@ export default function AppointmentsPage() {
 
     router.push(`/clinic-admin/appointments/new?${searchParams.toString()}`);
   };
+
+  // Custom component for showing more events link
+  const CustomShowMore = ({
+    count,
+    date,
+    onShowMore,
+  }: {
+    count: number;
+    date: Date;
+    onShowMore: () => void;
+  }) => {
+    return (
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          onShowMore();
+        }}
+        className="text-xs text-blue-600 hover:text-blue-800 underline mt-1 block w-full text-left"
+      >
+        +{count} more
+      </button>
+    );
+  };
+
+  // Handle show more events - override the popup behavior
+  const handleShowMore = (events: any[], date: Date) => {
+    const dateStr = moment(date).format("YYYY-MM-DD");
+    router.push(`/clinic-admin/appointments/daily?date=${dateStr}`);
+  };
+
+  // Custom components for react-big-calendar
+  const components: Components = useMemo(
+    () => ({
+      month: {
+        dateHeader: ({ date, label }: { date: Date; label: string }) => (
+          <span className="text-sm font-medium text-gray-700">{label}</span>
+        ),
+        event: ({ event }: { event: Event }) => (
+          <div className="text-xs">{(event as any).title}</div>
+        ),
+      },
+    }),
+    []
+  );
 
   if (isLoadingStaff || isLoadingAppointments || isLoadingAvailability) {
     return (
@@ -499,6 +553,7 @@ export default function AppointmentsPage() {
             style={{ height: "100%", minHeight: "600px" }}
             onSelectEvent={handleSelectEvent}
             onSelectSlot={handleSelectSlot}
+            onShowMore={handleShowMore}
             selectable
             view={currentView}
             onView={setCurrentView}
@@ -511,9 +566,14 @@ export default function AppointmentsPage() {
             max={new Date(2024, 0, 1, 23, 59)} // 11:59 PM
             views={["month", "week", "day"]}
             toolbar={false}
+            components={components}
+            popup={false}
+            showMultiDayTimes
             // Assign custom className to events using eventPropGetter
             eventPropGetter={(event) => {
-              const className = eventStyleGetter(event);
+              const className = eventStyleGetter(
+                event as AppointmentEvent | AvailabilityEvent
+              );
               return { className };
             }}
           />
@@ -524,7 +584,6 @@ export default function AppointmentsPage() {
         setViewSidebarOpen={setViewSidebarOpen}
         appointment={selectedAppointment || undefined}
       />
-      ;
     </div>
   );
 }
