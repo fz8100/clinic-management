@@ -1,6 +1,7 @@
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import { createApi } from "@reduxjs/toolkit/query/react";
 import type { RootState } from "../index";
 import { User } from "../slices/authSlice";
+import { baseQueryWithRateLimit } from "../middleware/errorMiddleware";
 
 interface StaffSearchParams {
   search?: string;
@@ -62,18 +63,15 @@ interface StaffDeleteResponse {
 
 export const staffApi = createApi({
   reducerPath: "staffApi",
-  baseQuery: fetchBaseQuery({
-    baseUrl: `${
-      process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4379/api"
-    }/staff`,
-    prepareHeaders: (headers, { getState }) => {
-      const token = (getState() as RootState).auth.accessToken;
-      if (token) {
-        headers.set("authorization", `Bearer ${token}`);
-      }
-      return headers;
-    },
-  }),
+  baseQuery: (args, api, extraOptions) => {
+    // Modify the URL to include the staff path
+    if (typeof args === 'string') {
+      args = { url: `/staff${args}` };
+    } else if (args && typeof args === 'object' && 'url' in args) {
+      args = { ...args, url: `/staff${args.url}` };
+    }
+    return baseQueryWithRateLimit(args, api, extraOptions);
+  },
   tagTypes: ["Staff"],
   endpoints: (builder) => ({
     getStaff: builder.query<StaffListResponse, StaffSearchParams | void>({

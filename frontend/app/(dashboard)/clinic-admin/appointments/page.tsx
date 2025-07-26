@@ -398,41 +398,7 @@ export default function AppointmentsPage() {
           New Appointment
         </button>
       </div>
-      {/* Controls */}
-      <div className="flex justify-between items-center mb-6">
-        <div className="flex items-center bg-white border border-gray-200 rounded-lg px-4 py-2">
-          <UsersIcon className="h-4 w-4 text-gray-600 mr-2" />
-          <select
-            className="bg-white border-none text-gray-800 font-medium focus:outline-none"
-            value={selectedStaff}
-            onChange={(e) => setSelectedStaff(e.target.value)}
-          >
-            <option value="all">All Staff</option>
-            {staffMembers.map((staff) => (
-              <option key={staff.userId} value={staff.userId}>
-                {staff.firstName} {staff.lastName}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex items-center space-x-6 text-sm text-gray-600">
-          <div className="flex items-center">
-            <span className="h-3 w-3 rounded-full bg-yellow-400 mr-2"></span>{" "}
-            Scheduled
-          </div>
-          <div className="flex items-center">
-            <span className="h-3 w-3 rounded-full bg-blue-500 mr-2"></span>{" "}
-            Confirmed
-          </div>
-          <div className="flex items-center">
-            <span className="h-3 w-3 rounded-full bg-green-500 mr-2"></span>{" "}
-            Available
-          </div>
-          <div className="flex items-center">
-            <span className="h-3 w-3 rounded-full bg-red-500 mr-2"></span> Busy
-          </div>
-        </div>
-      </div>
+
       {/* Statistics Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
         <BlockCard
@@ -472,6 +438,41 @@ export default function AppointmentsPage() {
           subText="Ready to proceed"
           icon={UserPlusIcon}
         />
+      </div>
+      {/* Controls */}
+      <div className="flex justify-between items-center mb-6">
+        <div className="flex items-center bg-white border border-gray-200 rounded-lg px-4 py-2">
+          <UsersIcon className="h-4 w-4 text-gray-600 mr-2" />
+          <select
+            className="bg-white border-none text-gray-800 font-medium focus:outline-none"
+            value={selectedStaff}
+            onChange={(e) => setSelectedStaff(e.target.value)}
+          >
+            <option value="all">All Staff</option>
+            {staffMembers.map((staff) => (
+              <option key={staff.userId} value={staff.userId}>
+                {staff.firstName} {staff.lastName}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex items-center space-x-6 text-sm text-gray-600">
+          <div className="flex items-center">
+            <span className="h-3 w-3 rounded-full bg-yellow-400 mr-2"></span>{" "}
+            Scheduled
+          </div>
+          <div className="flex items-center">
+            <span className="h-3 w-3 rounded-full bg-blue-500 mr-2"></span>{" "}
+            Confirmed
+          </div>
+          <div className="flex items-center">
+            <span className="h-3 w-3 rounded-full bg-green-500 mr-2"></span>{" "}
+            Available
+          </div>
+          <div className="flex items-center">
+            <span className="h-3 w-3 rounded-full bg-red-500 mr-2"></span> Busy
+          </div>
+        </div>
       </div>
       {/* Calendar */}
       <div className="bg-white p-6 rounded-xl border border-gray-200">

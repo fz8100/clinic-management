@@ -1,5 +1,6 @@
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import { createApi } from "@reduxjs/toolkit/query/react";
 import type { RootState } from "../index";
+import { baseQueryWithRateLimit } from "../middleware/errorMiddleware";
 
 interface Expense {
   expenseId: string;
@@ -16,18 +17,15 @@ interface Expense {
 
 export const expensesApi = createApi({
   reducerPath: "expensesApi",
-  baseQuery: fetchBaseQuery({
-    baseUrl: `${
-      process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4379/api"
-    }/expenses`,
-    prepareHeaders: (headers, { getState }) => {
-      const token = (getState() as RootState).auth.accessToken;
-      if (token) {
-        headers.set("authorization", `Bearer ${token}`);
-      }
-      return headers;
-    },
-  }),
+  baseQuery: (args, api, extraOptions) => {
+    // Modify the URL to include the expenses path
+    if (typeof args === 'string') {
+      args = { url: `/expenses${args}` };
+    } else if (args && typeof args === 'object' && 'url' in args) {
+      args = { ...args, url: `/expenses${args.url}` };
+    }
+    return baseQueryWithRateLimit(args, api, extraOptions);
+  },
   tagTypes: ["Expense"],
   endpoints: (builder) => ({
     getExpenses: builder.query<{ expenses: Expense[] }, { clinicId?: string }>({

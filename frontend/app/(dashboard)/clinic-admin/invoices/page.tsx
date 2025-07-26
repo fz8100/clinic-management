@@ -64,8 +64,8 @@ import { useToast } from "@/hooks/useToast";
 
 const ITEMS_PER_PAGE = 10;
 
-type SortField = 'createdAt' | 'amount' | 'patientName';
-type SortOrder = 'asc' | 'desc';
+type SortField = "createdAt" | "amount" | "patientName";
+type SortOrder = "asc" | "desc";
 
 export default function InvoicesPage() {
   const router = useRouter();
@@ -75,8 +75,8 @@ export default function InvoicesPage() {
 
   // State for filters, sorting, and pagination
   const [search, setSearch] = useState("");
-  const [sortBy, setSortBy] = useState<SortField>('createdAt');
-  const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
+  const [sortBy, setSortBy] = useState<SortField>("createdAt");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
   const [currentPage, setCurrentPage] = useState(1);
 
   // State for modals and dialogs
@@ -91,17 +91,19 @@ export default function InvoicesPage() {
   const offset = (currentPage - 1) * ITEMS_PER_PAGE;
 
   // Fetch data - moved before conditional return
-  const { data: invoicesData, isLoading, error } = useGetInvoicesQuery(
-    clinicId
-      ? {
-          clinicId,
-          search: search || undefined,
-          sortBy,
-          sortOrder,
-          limit: ITEMS_PER_PAGE,
-          offset,
-        }
-      : undefined,
+  const {
+    data: invoicesData,
+    isLoading,
+    error,
+  } = useGetInvoicesQuery(
+    {
+      clinicId,
+      search: search || undefined,
+      sortBy,
+      sortOrder,
+      limit: ITEMS_PER_PAGE,
+      offset,
+    },
     { skip: !clinicId }
   );
 
@@ -159,7 +161,11 @@ export default function InvoicesPage() {
   const isOverdue = (invoice: Invoice) => {
     const dueDate = new Date(invoice.dueDate);
     const today = new Date();
-    return dueDate < today && invoice.status !== 'paid' && invoice.status !== 'cancelled';
+    return (
+      dueDate < today &&
+      invoice.status !== "paid" &&
+      invoice.status !== "cancelled"
+    );
   };
 
   // Event handlers
@@ -170,10 +176,10 @@ export default function InvoicesPage() {
 
   const handleSort = (field: SortField) => {
     if (sortBy === field) {
-      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+      setSortOrder(sortOrder === "asc" ? "desc" : "asc");
     } else {
       setSortBy(field);
-      setSortOrder('desc');
+      setSortOrder("desc");
     }
     setCurrentPage(1);
   };
@@ -182,7 +188,11 @@ export default function InvoicesPage() {
     if (sortBy !== field) {
       return <ArrowUpDown className="h-4 w-4" />;
     }
-    return sortOrder === 'asc' ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />;
+    return sortOrder === "asc" ? (
+      <ArrowUp className="h-4 w-4" />
+    ) : (
+      <ArrowDown className="h-4 w-4" />
+    );
   };
 
   const handleViewInvoice = (invoice: Invoice) => {
@@ -196,7 +206,9 @@ export default function InvoicesPage() {
   const handleSendInvoice = async (invoice: Invoice) => {
     try {
       await sendInvoice(invoice.invoiceId).unwrap();
-      toast.success(`Invoice ${invoice.invoiceNumber} has been sent successfully.`);
+      toast.success(
+        `Invoice ${invoice.invoiceNumber} has been sent successfully.`
+      );
     } catch (error) {
       toast.error("Failed to send invoice. Please try again.");
     }
@@ -234,7 +246,9 @@ export default function InvoicesPage() {
       <div className="flex items-center justify-center h-96">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-          <p className="mt-2 text-sm text-muted-foreground">Loading invoices...</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Loading invoices...
+          </p>
         </div>
       </div>
     );
@@ -261,7 +275,9 @@ export default function InvoicesPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Invoice Management</h1>
+          <h1 className="text-3xl font-bold text-foreground">
+            Invoice Management
+          </h1>
           <p className="text-muted-foreground">
             Create and manage patient invoices
           </p>
@@ -297,10 +313,13 @@ export default function InvoicesPage() {
 
             {/* Sort Options */}
             <div className="w-full md:w-48">
-              <Select 
-                value={`${sortBy}-${sortOrder}`} 
+              <Select
+                value={`${sortBy}-${sortOrder}`}
                 onValueChange={(value) => {
-                  const [field, order] = value.split('-') as [SortField, SortOrder];
+                  const [field, order] = value.split("-") as [
+                    SortField,
+                    SortOrder
+                  ];
                   setSortBy(field);
                   setSortOrder(order);
                   setCurrentPage(1);
@@ -337,33 +356,33 @@ export default function InvoicesPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>
-                    <Button 
-                      variant="ghost" 
-                      onClick={() => handleSort('createdAt')}
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("createdAt")}
                       className="h-auto p-0 font-semibold"
                     >
                       Invoice
-                      {getSortIcon('createdAt')}
+                      {getSortIcon("createdAt")}
                     </Button>
                   </TableHead>
                   <TableHead>
-                    <Button 
-                      variant="ghost" 
-                      onClick={() => handleSort('patientName')}
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("patientName")}
                       className="h-auto p-0 font-semibold"
                     >
                       Patient
-                      {getSortIcon('patientName')}
+                      {getSortIcon("patientName")}
                     </Button>
                   </TableHead>
                   <TableHead>
-                    <Button 
-                      variant="ghost" 
-                      onClick={() => handleSort('amount')}
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("amount")}
                       className="h-auto p-0 font-semibold"
                     >
                       Amount
-                      {getSortIcon('amount')}
+                      {getSortIcon("amount")}
                     </Button>
                   </TableHead>
                   <TableHead>Due Date</TableHead>
@@ -386,30 +405,41 @@ export default function InvoicesPage() {
                     <TableRow key={invoice.invoiceId}>
                       <TableCell>
                         <div className="flex flex-col">
-                          <span className="font-medium">{invoice.invoiceNumber}</span>
+                          <span className="font-medium">
+                            {invoice.invoiceNumber}
+                          </span>
                           <span className="text-sm text-muted-foreground">
                             {formatDate(invoice.issueDate)}
                           </span>
                         </div>
                       </TableCell>
                       <TableCell>
-                        <span className="font-medium">{invoice.patientName}</span>
+                        <span className="font-medium">
+                          {invoice.patientName}
+                        </span>
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col">
-                          <span className="font-semibold">{formatCurrency(invoice.total)}</span>
+                          <span className="font-semibold">
+                            {formatCurrency(invoice.total)}
+                          </span>
                           <span className="text-sm text-muted-foreground">
-                            Tax: {formatCurrency(invoice.taxAmount)} ({invoice.taxName})
+                            Tax: {formatCurrency(invoice.taxAmount)} (
+                            {invoice.taxName})
                           </span>
                         </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col">
-                          <span className={isOverdue(invoice) ? "text-red-600" : ""}>
+                          <span
+                            className={isOverdue(invoice) ? "text-red-600" : ""}
+                          >
                             {formatDate(invoice.dueDate)}
                           </span>
                           {isOverdue(invoice) && (
-                            <span className="text-xs text-red-600">Overdue</span>
+                            <span className="text-xs text-red-600">
+                              Overdue
+                            </span>
                           )}
                         </div>
                       </TableCell>
@@ -434,7 +464,7 @@ export default function InvoicesPage() {
                           >
                             <Edit className="h-4 w-4" />
                           </Button>
-                          {invoice.status === 'pending' && (
+                          {invoice.status === "pending" && (
                             <Button
                               variant="ghost"
                               size="sm"
@@ -477,7 +507,9 @@ export default function InvoicesPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                  onClick={() =>
+                    setCurrentPage((prev) => Math.max(prev - 1, 1))
+                  }
                   disabled={currentPage === 1}
                 >
                   <ChevronLeft className="h-4 w-4" />
@@ -485,7 +517,9 @@ export default function InvoicesPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+                  onClick={() =>
+                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                  }
                   disabled={currentPage === totalPages || !hasMore}
                 >
                   <ChevronRight className="h-4 w-4" />
@@ -502,8 +536,9 @@ export default function InvoicesPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Invoice</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete invoice &quot;{invoiceToDelete?.invoiceNumber}&quot;? 
-              This action cannot be undone.
+              Are you sure you want to delete invoice &quot;
+              {invoiceToDelete?.invoiceNumber}&quot;? This action cannot be
+              undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

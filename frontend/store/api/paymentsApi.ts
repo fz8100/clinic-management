@@ -1,5 +1,6 @@
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import { createApi } from "@reduxjs/toolkit/query/react";
 import type { RootState } from "../index";
+import { baseQueryWithRateLimit } from "../middleware/errorMiddleware";
 
 export interface Payment {
   paymentId: string;
@@ -77,18 +78,7 @@ export interface UpdatePaymentRequest {
 
 export const paymentsApi = createApi({
   reducerPath: "paymentsApi",
-  baseQuery: fetchBaseQuery({
-    baseUrl: `${
-      process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4379/api"
-    }`,
-    prepareHeaders: (headers, { getState }) => {
-      const token = (getState() as RootState).auth.accessToken;
-      if (token) {
-        headers.set("authorization", `Bearer ${token}`);
-      }
-      return headers;
-    },
-  }),
+  baseQuery: baseQueryWithRateLimit,
   tagTypes: ["Payment", "PaymentTypes", "TaxRates"],
   endpoints: (builder) => ({
     // Get payments with filters

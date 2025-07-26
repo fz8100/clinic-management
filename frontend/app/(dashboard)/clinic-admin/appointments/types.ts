@@ -41,7 +41,7 @@ export const appointmentSchema = z.object({
   appointmentDate: z.string().min(1, "Please select a date and time"),
   duration: z
     .number()
-    .min(15, "Minimum duration is 15 minutes")
+    .min(10, "Minimum duration is 10 minutes")
     .max(480, "Maximum duration is 8 hours"),
   type: z.enum(["consultation", "checkup", "procedure", "follow-up"], {
     required_error: "Please select appointment type",

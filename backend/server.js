@@ -63,6 +63,11 @@ const limiter = rateLimit({
   message: "Too many requests from this IP, please try again later.",
   standardHeaders: true,
   legacyHeaders: false,
+  handler: (req, res) => {
+    // Ensure CORS headers are added even on rate limit
+    ensureCorsHeaders(req, res);
+    res.status(429).json({ error: "Too many requests from this IP, please try again later." });
+  }
 });
 app.use(limiter);
 
@@ -94,6 +99,12 @@ app.use(express.urlencoded({ extended: true }));
 
 // Audit logging middleware
 app.use(auditLogger);
+
+// Handle all preflight requests explicitly
+app.options('*', (req, res) => {
+  ensureCorsHeaders(req, res);
+  res.status(200).end();
+});
 
 // Health check endpoint
 app.get("/health", (req, res) => {

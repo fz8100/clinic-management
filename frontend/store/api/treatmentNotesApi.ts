@@ -1,5 +1,6 @@
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import { createApi } from "@reduxjs/toolkit/query/react";
 import type { RootState } from "../index";
+import { baseQueryWithRateLimit } from "../middleware/errorMiddleware";
 
 export interface TreatmentNote {
   noteId: string;
@@ -62,18 +63,15 @@ export interface UpdateTreatmentNoteRequest {
 
 export const treatmentNotesApi = createApi({
   reducerPath: "treatmentNotesApi",
-  baseQuery: fetchBaseQuery({
-    baseUrl: `${
-      process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4379/api"
-    }/treatment-notes`,
-    prepareHeaders: (headers, { getState }) => {
-      const token = (getState() as RootState).auth.accessToken;
-      if (token) {
-        headers.set("authorization", `Bearer ${token}`);
-      }
-      return headers;
-    },
-  }),
+  baseQuery: (args, api, extraOptions) => {
+    // Modify the URL to include the treatment-notes path
+    if (typeof args === 'string') {
+      args = { url: `/treatment-notes${args}` };
+    } else if (args && typeof args === 'object' && 'url' in args) {
+      args = { ...args, url: `/treatment-notes${args.url}` };
+    }
+    return baseQueryWithRateLimit(args, api, extraOptions);
+  },
   tagTypes: ["TreatmentNote"],
   endpoints: (builder) => ({
     // Get treatment notes for a patient

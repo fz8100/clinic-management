@@ -1,5 +1,6 @@
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import { createApi } from "@reduxjs/toolkit/query/react";
 import type { RootState } from "../index";
+import { baseQueryWithRateLimit } from "../middleware/errorMiddleware";
 
 export interface PatientCase {
   caseId: string;
@@ -93,18 +94,15 @@ export interface AddAppointmentToCaseRequest {
 
 export const patientCasesApi = createApi({
   reducerPath: "patientCasesApi",
-  baseQuery: fetchBaseQuery({
-    baseUrl: `${
-      process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4379/api"
-    }/cases`,
-    prepareHeaders: (headers, { getState }) => {
-      const token = (getState() as RootState).auth.accessToken;
-      if (token) {
-        headers.set("authorization", `Bearer ${token}`);
-      }
-      return headers;
-    },
-  }),
+  baseQuery: (args, api, extraOptions) => {
+    // Modify the URL to include the cases path
+    if (typeof args === 'string') {
+      args = { url: `/cases${args}` };
+    } else if (args && typeof args === 'object' && 'url' in args) {
+      args = { ...args, url: `/cases${args.url}` };
+    }
+    return baseQueryWithRateLimit(args, api, extraOptions);
+  },
   tagTypes: ["PatientCase"],
   endpoints: (builder) => ({
     // Get cases for a patient

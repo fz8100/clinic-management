@@ -1,5 +1,6 @@
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import { createApi } from "@reduxjs/toolkit/query/react";
 import type { RootState } from "../index";
+import { baseQueryWithRateLimit } from "../middleware/errorMiddleware";
 
 export interface TimeSlot {
   startTime: string;
@@ -92,18 +93,15 @@ export interface DailyOverviewResponse {
 
 export const staffAvailabilityApi = createApi({
   reducerPath: "staffAvailabilityApi",
-  baseQuery: fetchBaseQuery({
-    baseUrl: `${
-      process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4379/api"
-    }/staff-availability`,
-    prepareHeaders: (headers, { getState }) => {
-      const token = (getState() as RootState).auth.accessToken;
-      if (token) {
-        headers.set("authorization", `Bearer ${token}`);
-      }
-      return headers;
-    },
-  }),
+  baseQuery: (args, api, extraOptions) => {
+    // Modify the URL to include the staff-availability path
+    if (typeof args === 'string') {
+      args = { url: `/staff-availability${args}` };
+    } else if (args && typeof args === 'object' && 'url' in args) {
+      args = { ...args, url: `/staff-availability${args.url}` };
+    }
+    return baseQueryWithRateLimit(args, api, extraOptions);
+  },
   tagTypes: ["StaffAvailability", "AvailableSlots"],
   endpoints: (builder) => ({
     getStaffAvailability: builder.query<

@@ -29,7 +29,7 @@ const calculateTax = (subtotal, country) => {
 };
 
 // Get invoices for a patient
-router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res, next) => {
+router.get('/patient/:patientId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res, next) => {
   try {
     const { patientId } = req.params;
     const user = req.user;

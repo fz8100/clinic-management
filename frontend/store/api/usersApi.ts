@@ -1,6 +1,7 @@
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import { createApi } from "@reduxjs/toolkit/query/react";
 import type { RootState } from "../index";
 import { User } from "../slices/authSlice";
+import { baseQueryWithRateLimit } from "../middleware/errorMiddleware";
 
 interface GetUsersParams {
   limit?: number;
@@ -37,18 +38,15 @@ interface UpdateProfileRequest {
 
 export const usersApi = createApi({
   reducerPath: "usersApi",
-  baseQuery: fetchBaseQuery({
-    baseUrl: `${
-      process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4379/api"
-    }/users`,
-    prepareHeaders: (headers, { getState }) => {
-      const token = (getState() as RootState).auth.accessToken;
-      if (token) {
-        headers.set("authorization", `Bearer ${token}`);
-      }
-      return headers;
-    },
-  }),
+  baseQuery: (args, api, extraOptions) => {
+    // Modify the URL to include the users path
+    if (typeof args === 'string') {
+      args = { url: `/users${args}` };
+    } else if (args && typeof args === 'object' && 'url' in args) {
+      args = { ...args, url: `/users${args.url}` };
+    }
+    return baseQueryWithRateLimit(args, api, extraOptions);
+  },
   tagTypes: ["User", "UserList"],
   endpoints: (builder) => ({
     getUsers: builder.query<GetUsersResponse, GetUsersParams | void>({

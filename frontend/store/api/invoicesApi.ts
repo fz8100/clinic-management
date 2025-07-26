@@ -1,5 +1,6 @@
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import { createApi } from "@reduxjs/toolkit/query/react";
 import type { RootState } from "../index";
+import { baseQueryWithRateLimit } from "../middleware/errorMiddleware";
 
 export interface InvoiceItem {
   description: string;
@@ -20,7 +21,7 @@ export interface Invoice {
   taxAmount: number;
   total: number;
   country: string;
-  status: 'pending' | 'sent' | 'paid' | 'overdue' | 'cancelled';
+  status: "pending" | "sent" | "paid" | "overdue" | "cancelled";
   issueDate: string;
   dueDate: string;
   sentDate?: string;
@@ -40,8 +41,8 @@ export interface Country {
 
 export interface InvoiceFilters {
   search?: string;
-  sortBy?: 'createdAt' | 'amount' | 'patientName';
-  sortOrder?: 'asc' | 'desc';
+  sortBy?: "createdAt" | "amount" | "patientName";
+  sortOrder?: "asc" | "desc";
   limit?: number;
   offset?: number;
 }
@@ -66,28 +67,20 @@ export interface UpdateInvoiceRequest {
   items?: InvoiceItem[];
   country?: string;
   dueDate?: string;
-  status?: 'pending' | 'sent' | 'paid' | 'overdue' | 'cancelled';
+  status?: "pending" | "sent" | "paid" | "overdue" | "cancelled";
   notes?: string;
 }
 
 export const invoicesApi = createApi({
   reducerPath: "invoicesApi",
-  baseQuery: fetchBaseQuery({
-    baseUrl: `${
-      process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4379/api"
-    }`,
-    prepareHeaders: (headers, { getState }) => {
-      const token = (getState() as RootState).auth.accessToken;
-      if (token) {
-        headers.set("authorization", `Bearer ${token}`);
-      }
-      return headers;
-    },
-  }),
+  baseQuery: baseQueryWithRateLimit,
   tagTypes: ["Invoice", "TaxRates"],
   endpoints: (builder) => ({
     // Get invoices with filters
-    getInvoices: builder.query<InvoiceResponse, { clinicId?: string } & InvoiceFilters>({
+    getInvoices: builder.query<
+      InvoiceResponse,
+      { clinicId?: string } & InvoiceFilters
+    >({
       query: ({ clinicId, ...filters }) => ({
         url: "/invoices",
         params: {

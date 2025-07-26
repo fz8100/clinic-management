@@ -245,13 +245,13 @@ export const {
 export default authSlice.reducer
 
 // Selectors
-export const selectCurrentUser = (state: { auth: AuthState }) => state.auth.user
-export const selectIsAuthenticated = (state: { auth: AuthState }) => state.auth.isAuthenticated
-export const selectAccessToken = (state: { auth: AuthState }) => state.auth.accessToken
-export const selectRefreshToken = (state: { auth: AuthState }) => state.auth.refreshToken
-export const selectAuthLoading = (state: { auth: AuthState }) => state.auth.loading
-export const selectSessionExpiry = (state: { auth: AuthState }) => state.auth.sessionExpiry
-export const selectMfaRequired = (state: { auth: AuthState }) => state.auth.mfaRequired
-export const selectUserRole = (state: { auth: AuthState }) => state.auth.user?.role
-export const selectUserClinic = (state: { auth: AuthState }) => state.auth.user?.clinicId
-export const selectAuthInitializing = (state: { auth: AuthState }) => state.auth.initializing
+export const selectCurrentUser = (state: any) => state.auth.user
+export const selectIsAuthenticated = (state: any) => state.auth.isAuthenticated
+export const selectAccessToken = (state: any) => state.auth.accessToken
+export const selectRefreshToken = (state: any) => state.auth.refreshToken
+export const selectAuthLoading = (state: any) => state.auth.loading
+export const selectSessionExpiry = (state: any) => state.auth.sessionExpiry
+export const selectMfaRequired = (state: any) => state.auth.mfaRequired
+export const selectUserRole = (state: any) => state.auth.user?.role
+export const selectUserClinic = (state: any) => state.auth.user?.clinicId
+export const selectAuthInitializing = (state: any) => state.auth.initializing

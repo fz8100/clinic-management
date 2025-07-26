@@ -7,7 +7,6 @@ import { useAppSelector } from "@/hooks/redux";
 import { selectUserClinic } from "@/store/slices/authSlice";
 import { useGetAppointmentsQuery } from "@/store/api/appointmentsApi";
 import { useGetClinicUsersQuery } from "@/store/api/usersApi";
-import { useGetPatientByIdQuery } from "@/store/api/patientsApi";
 import {
   CalendarDaysIcon,
   ChevronLeftIcon,
@@ -17,7 +16,6 @@ import {
 } from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import AppointmentDetail from "../appoinment-detail/page";
 import { Appointment } from "../types";
 
@@ -75,9 +73,12 @@ export default function DailyAppointmentsPage() {
   // Sort appointments by time
   const sortedAppointments = useMemo(() => {
     if (!appointmentsData?.appointments) return [];
-    
+
     return [...appointmentsData.appointments].sort((a, b) => {
-      return new Date(a.appointmentDate).getTime() - new Date(b.appointmentDate).getTime();
+      return (
+        new Date(a.appointmentDate).getTime() -
+        new Date(b.appointmentDate).getTime()
+      );
     });
   }, [appointmentsData]);
 
@@ -99,7 +100,9 @@ export default function DailyAppointmentsPage() {
 
     setSelectedDate(newDate);
     // Update URL without page reload
-    const newUrl = `/clinic-admin/appointments/daily?date=${newDate.format("YYYY-MM-DD")}`;
+    const newUrl = `/clinic-admin/appointments/daily?date=${newDate.format(
+      "YYYY-MM-DD"
+    )}`;
     window.history.replaceState({}, "", newUrl);
   };
 
@@ -137,7 +140,9 @@ export default function DailyAppointmentsPage() {
     }
     const hours = Math.floor(minutes / 60);
     const remainingMinutes = minutes % 60;
-    return remainingMinutes > 0 ? `${hours}h ${remainingMinutes}m` : `${hours}h`;
+    return remainingMinutes > 0
+      ? `${hours}h ${remainingMinutes}m`
+      : `${hours}h`;
   };
 
   if (isLoadingAppointments || isLoadingStaff) {
@@ -178,7 +183,10 @@ export default function DailyAppointmentsPage() {
       {/* Date Navigation */}
       <div className="flex justify-between items-center">
         <div className="flex items-center space-x-2">
-          <Button variant="outline" onClick={() => handleDateNavigation("today")}>
+          <Button
+            className="bg-blue-600 text-white hover:bg-blue-700"
+            onClick={() => handleDateNavigation("today")}
+          >
             Today
           </Button>
           <Button
@@ -201,7 +209,8 @@ export default function DailyAppointmentsPage() {
         </h3>
         <div className="flex items-center text-sm text-gray-600">
           <CalendarDaysIcon className="h-4 w-4 mr-2" />
-          {sortedAppointments.length} appointment{sortedAppointments.length !== 1 ? "s" : ""}
+          {sortedAppointments.length} appointment
+          {sortedAppointments.length !== 1 ? "s" : ""}
         </div>
       </div>
 
@@ -215,13 +224,16 @@ export default function DailyAppointmentsPage() {
                 No appointments scheduled
               </h3>
               <p className="text-gray-500 text-center">
-                There are no appointments scheduled for {selectedDate.format("MMMM D, YYYY")}.
+                There are no appointments scheduled for{" "}
+                {selectedDate.format("MMMM D, YYYY")}.
               </p>
             </CardContent>
           </Card>
         ) : (
           sortedAppointments.map((appointment) => {
-            const staff = staffMembers.find((s) => s.userId === appointment.staffId);
+            const staff = staffMembers.find(
+              (s) => s.userId === appointment.staffId
+            );
             const staffName = staff
               ? `${staff.firstName} ${staff.lastName}`
               : "Unknown Staff";
@@ -229,51 +241,60 @@ export default function DailyAppointmentsPage() {
             return (
               <Card
                 key={appointment.appointmentId}
-                className="hover:shadow-md transition-shadow cursor-pointer"
+                className="hover:shadow-md transition-shadow cursor-pointer rounded-xl"
                 onClick={() => handleAppointmentClick(appointment)}
               >
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-4">
-                      <div className="flex flex-col items-center">
-                        <ClockIcon className="h-5 w-5 text-gray-400 mb-1" />
-                        <span className="text-sm font-medium text-gray-900">
-                          {formatTime(appointment.appointmentDate)}
-                        </span>
-                        <span className="text-xs text-gray-500">
-                          {formatDuration(appointment.duration)}
-                        </span>
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-center space-x-3 mb-2">
-                          <h3 className="text-lg font-medium text-gray-900">
-                            {appointment.type.charAt(0).toUpperCase() + appointment.type.slice(1)}
-                          </h3>
-                          <Badge
-                            className={`${getStatusColor(appointment.status)} border`}
-                          >
-                            {appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1)}
-                          </Badge>
-                        </div>
-                        <div className="flex items-center space-x-4 text-sm text-gray-600">
-                          <div className="flex items-center">
-                            <UserIcon className="h-4 w-4 mr-1" />
-                            <span>Staff: {staffName}</span>
-                          </div>
-                          <div>
-                            Patient ID: {appointment.patientId}
-                          </div>
-                        </div>
-                        {appointment.notes && (
-                          <p className="text-sm text-gray-600 mt-2">
-                            <strong>Notes:</strong> {appointment.notes}
-                          </p>
-                        )}
-                      </div>
+                <div className="grid grid-cols-[auto,1fr,auto] items-center gap-6 p-4 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors">
+                  <div className="text-center pr-6 border-r border-gray-200">
+                    <p className="text-lg font-semibold text-gray-800">
+                      {formatTime(appointment.appointmentDate)}
+                    </p>
+                    <p className="text-sm text-gray-500">
+                      {formatDuration(appointment.duration)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={1.5}
+                        stroke="currentColor"
+                        className="size-6"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
+                        />
+                      </svg>
                     </div>
+                    <div>
+                      <p className="font-semibold text-gray-800 text-lg">
+                        {appointment.type.charAt(0).toUpperCase() +
+                          appointment.type.slice(1)}
+                      </p>
+                      <p className="text-sm text-gray-500 mt-1">
+                        <span className="font-medium">Staff:</span> {staffName}{" "}
+                        <span className="mx-2 text-gray-300">|</span>{" "}
+                        <span className="font-medium">Patient ID:</span>{" "}
+                        {appointment.patientId}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <span
+                      className={`${getStatusColor(
+                        appointment.status
+                      )} border px-3 py-1 text-xs font-semibold text-red-700 bg-red-100 rounded-full`}
+                    >
+                      {appointment.status.charAt(0).toUpperCase() +
+                        appointment.status.slice(1)}
+                    </span>
                     <ChevronRightIcon className="h-5 w-5 text-gray-400" />
                   </div>
-                </CardContent>
+                </div>
               </Card>
             );
           })

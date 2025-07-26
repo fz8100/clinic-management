@@ -584,3 +584,7 @@
 .rbc-time-view .rbc-time-header {
   @apply h-[50px];
 }
+
+.rbc-time-view .rbc-events-container .rbc-event {
+  @apply !left-0;
+}
