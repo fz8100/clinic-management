@@ -38,8 +38,30 @@ import {
   PlusIcon,
 } from "@heroicons/react/24/outline";
 
-// Setup the localizer for react-big-calendar
+// Setup the localizer for react-big-calendar with 24-hour format
 const localizer = momentLocalizer(moment);
+
+// Define 24-hour time formats
+const formats = {
+  timeGutterFormat: "HH:mm",
+  eventTimeRangeFormat: (
+    { start, end }: { start: Date; end: Date },
+    culture: string | undefined,
+    localizer: any
+  ) =>
+    localizer.format(start, "HH:mm", culture) +
+    " - " +
+    localizer.format(end, "HH:mm", culture),
+  dayHeaderFormat: "dddd MMM DD",
+  dayRangeHeaderFormat: (
+    { start, end }: { start: Date; end: Date },
+    culture: string | undefined,
+    localizer: any
+  ) =>
+    localizer.format(start, "MMM DD", culture) +
+    " - " +
+    localizer.format(end, "MMM DD", culture),
+};
 
 interface AppointmentEvent extends Event {
   id: string;
@@ -127,6 +149,16 @@ export default function AppointmentsPage() {
     return staffData?.users?.filter((user) => user.role === "staff") || [];
   }, [staffData]);
 
+  const getExactTime = (startDate: Date, endDate: Date) => {
+    // Format time display for month view
+    const startTime = moment(startDate).format("HH:mm");
+    const endTime = moment(endDate).format("HH:mm");
+    return {
+      startTime: startTime + " " + startDate.toLocaleString().slice(-2),
+      endTime: endTime + " " + endDate.toLocaleString().slice(-2),
+    };
+  };
+
   // Process appointments into calendar events
   const appointmentEvents: AppointmentEvent[] = useMemo(() => {
     if (!appointmentsData?.appointments) return [];
@@ -142,10 +174,26 @@ export default function AppointmentsPage() {
         ? `${staff.firstName} ${staff.lastName}`
         : "Unknown Staff";
 
+      // Get staff initials from firstname
+      const staffInitials = staff?.firstName
+        ? staff.firstName.charAt(0).toUpperCase()
+        : "?";
+
+      const appointmentTime = getExactTime(startDate, endDate);
+
       return {
         id: appointment.appointmentId,
         appointmentId: appointment.appointmentId,
-        title: `${appointment.type} - ${staffName}`,
+        title: `${
+          currentView === "month"
+            ? appointmentTime.startTime +
+              " - " +
+              appointmentTime.endTime +
+              " - " +
+              staffInitials +
+              "."
+            : staffInitials
+        } ${staff?.lastName}`,
         start: startDate,
         end: endDate,
         patientName: appointment.patientId, // In real app, you'd fetch patient data
@@ -156,7 +204,7 @@ export default function AppointmentsPage() {
         notes: appointment.notes,
       };
     });
-  }, [appointmentsData, staffMembers]);
+  }, [appointmentsData, staffMembers, currentView]);
 
   // Process availability into calendar events
   const availabilityEvents: AvailabilityEvent[] = useMemo(() => {
@@ -198,55 +246,42 @@ export default function AppointmentsPage() {
   // Event style getter
   const eventStyleGetter = useCallback(
     (event: AppointmentEvent | AvailabilityEvent) => {
-      let backgroundColor = "#3174ad";
-      let borderColor = "#3174ad";
+      let calendarClassName = "";
 
       if ("type" in event && event.type === "availability") {
         const availEvent = event as AvailabilityEvent;
-        backgroundColor = availEvent.isAvailable ? "#22c55e" : "#ef4444";
-        borderColor = backgroundColor;
-        return {
-          style: {
-            backgroundColor,
-            borderColor,
-            opacity: 0.7,
-            color: "white",
-            border: "none",
-            fontSize: "12px",
-          },
-        };
+        calendarClassName = availEvent.isAvailable
+          ? "bg-green-100 border-solid border-green-300 text-green-800 text-xs rounded-md px-2 py-1 w-full left-0"
+          : "bg-red-100 border border-red-300 text-red-800 text-xs rounded-md px-2 py-1";
+        return calendarClassName;
       } else {
         const appointmentEvent = event as AppointmentEvent;
+        calendarClassName = "border text-xs rounded-md px-2 py-1 !left-0";
         switch (appointmentEvent.status) {
           case "scheduled":
-            backgroundColor = "#f59e0b";
+            calendarClassName +=
+              " bg-yellow-100 border-yellow-300 text-yellow-800";
             break;
           case "confirmed":
-            backgroundColor = "#06b6d4";
+            calendarClassName += " bg-blue-100 border-blue-300 text-blue-800";
             break;
           case "in-progress":
-            backgroundColor = "#8b5cf6";
+            calendarClassName +=
+              " bg-purple-100 border-purple-300 text-purple-800";
             break;
           case "completed":
-            backgroundColor = "#22c55e";
+            calendarClassName += " bg-gray-100 border-gray-300 text-gray-500";
             break;
           case "cancelled":
-            backgroundColor = "#ef4444";
+            calendarClassName += " bg-red-100 border-red-300 text-red-800";
             break;
           case "no-show":
-            backgroundColor = "#6b7280";
+            calendarClassName += " bg-gray-100 border-gray-300 text-gray-800";
             break;
         }
       }
 
-      return {
-        style: {
-          backgroundColor,
-          borderColor,
-          color: "white",
-          border: "none",
-        },
-      };
+      return calendarClassName;
     },
     []
   );
@@ -256,6 +291,7 @@ export default function AppointmentsPage() {
       // Handle appointment click
       console.log("Selected appointment:", event);
       // You could open a modal or navigate to appointment details
+      // router.push(`/clinic-admin/appointments/${event.appointmentId}`);
     }
   };
 
@@ -287,7 +323,7 @@ export default function AppointmentsPage() {
   }
 
   return (
-    <div>
+    <div className="space-y-6 p-6">
       {/* Header */}
       <div className="flex justify-between items-center mb-6">
         <div>
@@ -455,13 +491,13 @@ export default function AppointmentsPage() {
             </button>
           </div>
         </div>
-        <div style={{ height: "600px" }}>
+        <div style={{ overflow: "hidden" }}>
           <Calendar
             localizer={localizer}
             events={allEvents}
             startAccessor="start"
             endAccessor="end"
-            style={{ height: "100%" }}
+            style={{ height: "100%", minHeight: "600px" }}
             onSelectEvent={handleSelectEvent}
             onSelectSlot={handleSelectSlot}
             selectable
@@ -469,13 +505,18 @@ export default function AppointmentsPage() {
             onView={setCurrentView}
             date={currentDate}
             onNavigate={setCurrentDate}
-            eventPropGetter={eventStyleGetter}
+            formats={formats}
             step={15}
-            timeslots={4}
-            min={new Date(2024, 0, 1, 8, 0)} // 8:00 AM
-            max={new Date(2024, 0, 1, 20, 0)} // 8:00 PM
+            timeslots={2}
+            min={new Date(2024, 0, 1, 0, 0)} // 12:00 AM (midnight)
+            max={new Date(2024, 0, 1, 23, 59)} // 11:59 PM
             views={["month", "week", "day"]}
             toolbar={false}
+            // Assign custom className to events using eventPropGetter
+            eventPropGetter={(event) => {
+              const className = eventStyleGetter(event);
+              return { className };
+            }}
           />
         </div>
       </div>

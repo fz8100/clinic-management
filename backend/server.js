@@ -30,6 +30,7 @@ const inventoryImagesRoutes = require("./routes/inventoryImages");
 
 const { auditLogger } = require("./middleware/auditLog");
 const { errorHandler } = require("./middleware/errorHandler");
+const { ensureCorsHeaders } = require("./middleware/corsHelper");
 
 const app = express();
 
@@ -58,7 +59,7 @@ app.use(
 // Rate limiting for HIPAA compliance
 const limiter = rateLimit({
   windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
-  max: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || 100,
+  max: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || 500,
   message: "Too many requests from this IP, please try again later.",
   standardHeaders: true,
   legacyHeaders: false,
@@ -73,7 +74,18 @@ app.use(
         ? ["https://your-clinic-domain.com"]
         : ["http://localhost:3000", "https://localhost:3000"],
     credentials: true,
+    methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+    allowedHeaders: [
+      "Origin",
+      "X-Requested-With",
+      "Content-Type",
+      "Accept",
+      "Authorization",
+      "Cache-Control",
+    ],
+    exposedHeaders: ["Authorization"],
     optionsSuccessStatus: 200,
+    preflightContinue: false,
   })
 );
 
@@ -120,12 +132,28 @@ app.use("/api/inventory-images", inventoryImagesRoutes);
 // Error handling middleware
 app.use(errorHandler);
 
-// 404 handler
+// 404 handler with CORS headers
 app.use("*", (req, res) => {
+  // Ensure CORS headers on 404 responses
+  ensureCorsHeaders(req, res);
   res.status(404).json({ error: "Route not found" });
 });
 
 const PORT = process.env.PORT || 4379;
+
+// Handle uncaught exceptions and unhandled promise rejections
+process.on("uncaughtException", (error) => {
+  console.error("Uncaught Exception:", error);
+  // Log the error but don't exit the process in production
+  if (process.env.NODE_ENV !== "production") {
+    process.exit(1);
+  }
+});
+
+process.on("unhandledRejection", (reason, promise) => {
+  console.error("Unhandled Promise Rejection at:", promise, "reason:", reason);
+  // Log the error but don't exit the process
+});
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);

@@ -1,7 +1,11 @@
 const { logAuditEvent } = require('./auditLog');
+const { ensureCorsHeaders } = require('./corsHelper');
 
 // Global error handler middleware
 const errorHandler = (err, req, res, next) => {
+  // Ensure CORS headers are always present on error responses
+  ensureCorsHeaders(req, res);
+
   console.error('Error occurred:', {
     error: err.message,
     stack: err.stack,

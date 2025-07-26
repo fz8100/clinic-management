@@ -9,7 +9,7 @@ const { v4: uuidv4 } = require('uuid');
 const router = express.Router();
 
 // Get all users (Super Admin only)
-router.get('/', authenticate, authorize('super_admin'), async (req, res) => {
+router.get('/', authenticate, authorize('super_admin'), async (req, res, next) => {
   try {
     const { limit = 50, lastEvaluatedKey, role, status } = req.query;
 
@@ -80,12 +80,12 @@ router.get('/', authenticate, authorize('super_admin'), async (req, res) => {
 
   } catch (error) {
     console.error('Get users error:', error);
-    res.status(500).json({ error: 'Failed to retrieve users' });
+    next(error);
   }
 });
 
 // Get users by clinic (Clinic Admin and above)
-router.get('/clinic/:clinicId', authenticate, authorize('super_admin', 'clinic_admin'), authorizeClinicAccess, async (req, res) => {
+router.get('/clinic/:clinicId', authenticate, authorize('super_admin', 'clinic_admin'), authorizeClinicAccess, async (req, res, next) => {
   try {
     const { clinicId } = req.params;
     const { limit = 50, lastEvaluatedKey, role } = req.query;
@@ -128,19 +128,21 @@ router.get('/clinic/:clinicId', authenticate, authorize('super_admin', 'clinic_a
 
   } catch (error) {
     console.error('Get clinic users error:', error);
-    res.status(500).json({ error: 'Failed to retrieve clinic users' });
+    next(error);
   }
 });
 
 // Get single user
-router.get('/:userId', authenticate, async (req, res) => {
+router.get('/:userId', authenticate, async (req, res, next) => {
   try {
     const { userId } = req.params;
     const currentUser = req.user;
 
     // Users can only view their own profile unless they're admin
     if (currentUser.userId !== userId && !['super_admin', 'clinic_admin'].includes(currentUser.role)) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     const params = {
@@ -151,14 +153,18 @@ router.get('/:userId', authenticate, async (req, res) => {
     const result = await docClient.send(new GetCommand(params));
     
     if (!result.Item) {
-      return res.status(404).json({ error: 'User not found' });
+      const error = new Error('User not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const user = result.Item;
 
     // Check clinic access for non-super admins
     if (currentUser.role !== 'super_admin' && currentUser.clinicId !== user.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Remove sensitive data
@@ -168,7 +174,7 @@ router.get('/:userId', authenticate, async (req, res) => {
 
   } catch (error) {
     console.error('Get user error:', error);
-    res.status(500).json({ error: 'Failed to retrieve user' });
+    next(error);
   }
 });
 
@@ -182,11 +188,14 @@ router.put('/:userId', [
   body('status').optional().isIn(['active', 'inactive', 'pending', 'suspended']),
   body('phoneNumber').optional().isMobilePhone(),
   body('clinicId').optional().isUUID()
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { userId } = req.params;
@@ -202,7 +211,9 @@ router.put('/:userId', [
     const result = await docClient.send(new GetCommand(params));
     
     if (!result.Item) {
-      return res.status(404).json({ error: 'User not found' });
+      const error = new Error('User not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const existingUser = result.Item;
@@ -214,23 +225,31 @@ router.put('/:userId', [
 
     // Users can only update their own basic info unless they're admin
     if (!isSelfUpdate && !isAdmin) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Clinic admins can't update super admins or users from other clinics
     if (!isSuperAdmin && !isSelfUpdate) {
       if (existingUser.role === 'super_admin') {
-        return res.status(403).json({ error: 'Cannot update super admin' });
+        const error = new Error('Cannot update super admin');
+      error.statusCode = 403;
+      return next(error);
       }
       if (currentUser.clinicId !== existingUser.clinicId) {
-        return res.status(403).json({ error: 'Access denied' });
+        const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
       }
     }
 
     // Role change restrictions
     if (updateData.role && updateData.role !== existingUser.role) {
       if (!isSuperAdmin) {
-        return res.status(403).json({ error: 'Only super admin can change roles' });
+        const error = new Error('Only super admin can change roles');
+      error.statusCode = 403;
+      return next(error);
       }
     }
 
@@ -288,7 +307,7 @@ router.put('/:userId', [
 
   } catch (error) {
     console.error('Update user error:', error);
-    res.status(500).json({ error: 'Failed to update user' });
+    next(error);
   }
 });
 
@@ -298,11 +317,14 @@ router.patch('/:userId/approval', [
   authorize('super_admin', 'clinic_admin'),
   body('action').isIn(['approve', 'reject']),
   body('reason').optional().isLength({ min: 1 })
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { userId } = req.params;
@@ -318,14 +340,18 @@ router.patch('/:userId/approval', [
     const result = await docClient.send(new GetCommand(params));
     
     if (!result.Item) {
-      return res.status(404).json({ error: 'User not found' });
+      const error = new Error('User not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const user = result.Item;
 
     // Check clinic access for non-super admins
     if (currentUser.role !== 'super_admin' && currentUser.clinicId !== user.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     const newStatus = action === 'approve' ? 'active' : 'rejected';
@@ -361,12 +387,12 @@ router.patch('/:userId/approval', [
 
   } catch (error) {
     console.error('User approval error:', error);
-    res.status(500).json({ error: 'Failed to process user approval' });
+    next(error);
   }
 });
 
 // Delete/deactivate user (Admin only)
-router.delete('/:userId', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res) => {
+router.delete('/:userId', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res, next) => {
   try {
     const { userId } = req.params;
     const currentUser = req.user;
@@ -381,19 +407,25 @@ router.delete('/:userId', authenticate, authorize('super_admin', 'clinic_admin')
     const result = await docClient.send(new GetCommand(params));
     
     if (!result.Item) {
-      return res.status(404).json({ error: 'User not found' });
+      const error = new Error('User not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const user = result.Item;
 
     // Check clinic access for non-super admins
     if (currentUser.role !== 'super_admin' && currentUser.clinicId !== user.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Prevent self-deletion
     if (userId === currentUser.userId) {
-      return res.status(400).json({ error: 'Cannot delete your own account' });
+      const error = new Error('Cannot delete your own account');
+      error.statusCode = 400;
+      return next(error);
     }
 
     // For GDPR/HIPAA compliance, we typically deactivate rather than permanently delete
@@ -425,7 +457,7 @@ router.delete('/:userId', authenticate, authorize('super_admin', 'clinic_admin')
 
   } catch (error) {
     console.error('Delete user error:', error);
-    res.status(500).json({ error: 'Failed to delete user' });
+    next(error);
   }
 });
 

@@ -39,7 +39,7 @@ const calculateTax = (amount, country) => {
 };
 
 // Get payments for a patient (NEW - for patient details page)
-router.get('/patient/:patientId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res) => {
+router.get('/patient/:patientId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res, next) => {
   try {
     const { patientId } = req.params;
     const user = req.user;
@@ -52,11 +52,15 @@ router.get('/patient/:patientId', authenticate, authorize('super_admin', 'clinic
 
     const patientResult = await docClient.send(new GetCommand(patientParams));
     if (!patientResult.Item) {
-      return res.status(404).json({ error: 'Patient not found' });
+      const error = new Error('Patient not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     if (user.role !== 'super_admin' && user.clinicId !== patientResult.Item.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Get clinic payments and filter for this patient
@@ -82,7 +86,7 @@ router.get('/patient/:patientId', authenticate, authorize('super_admin', 'clinic
 
   } catch (error) {
     console.error('Get patient payments error:', error);
-    res.status(500).json({ error: 'Failed to retrieve patient payments' });
+    next(error);
   }
 });
 
@@ -96,11 +100,14 @@ router.get('/', [
   query('sortOrder').optional().isIn(['asc', 'desc']),
   query('limit').optional().isInt({ min: 1, max: 100 }),
   query('offset').optional().isInt({ min: 0 })
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { clinicId, search, paymentType, sortBy = 'createdAt', sortOrder = 'desc', limit = 20, offset = 0 } = req.query;
@@ -108,7 +115,9 @@ router.get('/', [
     
     // Authorization check
     if (req.user.role !== 'super_admin' && req.user.clinicId !== targetClinicId) {
-      return res.status(403).json({ error: 'Access denied to this clinic' });
+      const error = new Error('Access denied to this clinic');
+      error.statusCode = 403;
+      return next(error);
     }
 
     const params = {
@@ -164,7 +173,7 @@ router.get('/', [
     });
   } catch (error) {
     console.error('Get payments error:', error);
-    res.status(500).json({ error: 'Failed to retrieve payments' });
+    next(error);
   }
 });
 
@@ -172,7 +181,7 @@ router.get('/', [
 router.get('/:paymentId', [
   authenticate, 
   authorize('super_admin', 'clinic_admin')
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const { paymentId } = req.params;
     
@@ -183,18 +192,22 @@ router.get('/:paymentId', [
 
     const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
-      return res.status(404).json({ error: 'Payment not found' });
+      const error = new Error('Payment not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     // Authorization check
     if (req.user.role !== 'super_admin' && req.user.clinicId !== result.Item.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     res.json({ payment: result.Item });
   } catch (error) {
     console.error('Get payment error:', error);
-    res.status(500).json({ error: 'Failed to retrieve payment' });
+    next(error);
   }
 });
 
@@ -222,17 +235,22 @@ router.post('/', [
   body('description').optional().isString().isLength({ max: 500 }),
   body('referenceNumber').optional().isString().isLength({ max: 100 }),
   body('notes').optional().isString()
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     // Validate input
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     // Verify user has clinicId
     if (!req.user || !req.user.clinicId) {
-      return res.status(400).json({ error: 'User must be associated with a clinic to create payments' });
+      const error = new Error('User must be associated with a clinic to create payments');
+      error.statusCode = 400;
+      return next(error);
     }
 
     const {
@@ -255,11 +273,15 @@ router.post('/', [
 
     const patientResult = await docClient.send(new GetCommand(patientParams));
     if (!patientResult.Item) {
-      return res.status(404).json({ error: 'Patient not found' });
+      const error = new Error('Patient not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     if (patientResult.Item.clinicId !== req.user.clinicId) {
-      return res.status(403).json({ error: 'Patient does not belong to your clinic' });
+      const error = new Error('Patient does not belong to your clinic');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // If invoiceId is provided and is a valid UUID, validate it exists and belongs to clinic
@@ -271,11 +293,15 @@ router.post('/', [
 
       const invoiceResult = await docClient.send(new GetCommand(invoiceParams));
       if (!invoiceResult.Item) {
-        return res.status(404).json({ error: 'Invoice not found' });
+        const error = new Error('Invoice not found');
+      error.statusCode = 404;
+      return next(error);
       }
 
       if (invoiceResult.Item.clinicId !== req.user.clinicId) {
-        return res.status(403).json({ error: 'Invoice does not belong to your clinic' });
+        const error = new Error('Invoice does not belong to your clinic');
+      error.statusCode = 403;
+      return next(error);
       }
     }
 
@@ -360,7 +386,9 @@ router.post('/', [
   } catch (error) {
     // Handle DynamoDB conditional check failures
     if (error.code === 'ConditionalCheckFailedException') {
-      return res.status(409).json({ error: 'Payment ID already exists' });
+      const error = new Error('Payment ID already exists');
+      error.statusCode = 409;
+      return next(error);
     }
 
     console.error('Create payment error:', {
@@ -390,11 +418,14 @@ router.put('/:paymentId', [
   body('referenceNumber').optional().isString().isLength({ max: 100 }),
   body('status').optional().isIn(['completed', 'pending', 'failed', 'refunded']),
   body('notes').optional().isString()
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { paymentId } = req.params;
@@ -407,12 +438,16 @@ router.put('/:paymentId', [
 
     const existingItem = await docClient.send(new GetCommand(getParams));
     if (!existingItem.Item) {
-      return res.status(404).json({ error: 'Payment not found' });
+      const error = new Error('Payment not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     // Authorization check
     if (req.user.role !== 'super_admin' && req.user.clinicId !== existingItem.Item.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     const updates = { ...req.body };
@@ -464,7 +499,7 @@ router.put('/:paymentId', [
     res.json({ message: 'Payment updated successfully', payment: result.Attributes });
   } catch (error) {
     console.error('Update payment error:', error);
-    res.status(500).json({ error: 'Failed to update payment' });
+    next(error);
   }
 });
 
@@ -472,7 +507,7 @@ router.put('/:paymentId', [
 router.delete('/:paymentId', [
   authenticate,
   authorize('super_admin', 'clinic_admin')
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const { paymentId } = req.params;
     
@@ -484,12 +519,16 @@ router.delete('/:paymentId', [
 
     const existingItem = await docClient.send(new GetCommand(getParams));
     if (!existingItem.Item) {
-      return res.status(404).json({ error: 'Payment not found' });
+      const error = new Error('Payment not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     // Authorization check
     if (req.user.role !== 'super_admin' && req.user.clinicId !== existingItem.Item.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Soft delete by updating status
@@ -513,7 +552,7 @@ router.delete('/:paymentId', [
     res.json({ message: 'Payment deleted successfully' });
   } catch (error) {
     console.error('Delete payment error:', error);
-    res.status(500).json({ error: 'Failed to delete payment' });
+    next(error);
   }
 });
 
@@ -521,12 +560,12 @@ router.delete('/:paymentId', [
 router.get('/types/list', [
   authenticate, 
   authorize('super_admin', 'clinic_admin')
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     res.json({ paymentTypes: PAYMENT_TYPES });
   } catch (error) {
     console.error('Get payment types error:', error);
-    res.status(500).json({ error: 'Failed to retrieve payment types' });
+    next(error);
   }
 });
 
@@ -534,7 +573,7 @@ router.get('/types/list', [
 router.get('/tax/rates', [
   authenticate, 
   authorize('super_admin', 'clinic_admin')
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const countries = Object.keys(TAX_RATES).map(code => ({
       code,
@@ -546,7 +585,7 @@ router.get('/tax/rates', [
     res.json({ countries });
   } catch (error) {
     console.error('Get tax rates error:', error);
-    res.status(500).json({ error: 'Failed to retrieve tax rates' });
+    next(error);
   }
 });
 

@@ -9,14 +9,16 @@ const router = express.Router();
 router.get('/', [
   authenticate, 
   authorize('super_admin', 'clinic_admin', 'staff')
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const { clinicId } = req.query;
     const targetClinicId = clinicId || req.user.clinicId;
     
     // Authorization check
     if (req.user.role !== 'super_admin' && req.user.clinicId !== targetClinicId) {
-      return res.status(403).json({ error: 'Access denied to this clinic' });
+      const error = new Error('Access denied to this clinic');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Get alerts - we'll generate them based on system data for now
@@ -127,7 +129,7 @@ router.get('/', [
     res.json({ alerts, count: alerts.length });
   } catch (error) {
     console.error('Get alerts error:', error);
-    res.status(500).json({ error: 'Failed to retrieve alerts' });
+    next(error);
   }
 });
 

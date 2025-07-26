@@ -10,7 +10,9 @@ const authenticate = async (req, res, next) => {
     const token = req.header('Authorization')?.replace('Bearer ', '');
     
     if (!token) {
-      return res.status(401).json({ error: 'Access denied. No token provided.' });
+      const error = new Error('Access denied. No token provided.');
+      error.statusCode = 401;
+      return next(error);
     }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
@@ -21,17 +23,29 @@ const authenticate = async (req, res, next) => {
       Key: { userId: decoded.userId }
     };
 
-    const result = await docClient.send(new GetCommand(params));
+    let result;
+    try {
+      result = await docClient.send(new GetCommand(params));
+    } catch (dbError) {
+      console.error('Database connection error:', dbError.message);
+      const error = new Error('Database connection unavailable. Please try again later.');
+      error.statusCode = 503;
+      return next(error);
+    }
     
     if (!result.Item) {
-      return res.status(401).json({ error: 'Invalid token.' });
+      const error = new Error('Invalid token.');
+      error.statusCode = 401;
+      return next(error);
     }
 
     const user = result.Item;
     
     // Check if user is active
     if (user.status !== 'active') {
-      return res.status(401).json({ error: 'Account is inactive.' });
+      const error = new Error('Account is inactive.');
+      error.statusCode = 401;
+      return next(error);
     }
 
     // Decrypt sensitive information (safely handle missing data)
@@ -48,7 +62,9 @@ const authenticate = async (req, res, next) => {
     next();
   } catch (error) {
     console.error('Authentication error:', error);
-    res.status(401).json({ error: 'Invalid token.' });
+    const authError = new Error('Invalid token.');
+    authError.statusCode = 401;
+    next(authError);
   }
 };
 
@@ -56,15 +72,17 @@ const authenticate = async (req, res, next) => {
 const authorize = (...roles) => {
   return (req, res, next) => {
     if (!req.user) {
-      return res.status(401).json({ error: 'Access denied. User not authenticated.' });
+      const error = new Error('Access denied. User not authenticated.');
+      error.statusCode = 401;
+      return next(error);
     }
 
     if (!roles.includes(req.user.role)) {
-      return res.status(403).json({ 
-        error: 'Access denied. Insufficient permissions.',
-        userRole: req.user.role,
-        requiredRoles: roles
-      });
+      const error = new Error('Access denied. Insufficient permissions.');
+      error.statusCode = 403;
+      error.userRole = req.user.role;
+      error.requiredRoles = roles;
+      return next(error);
     }
 
     next();
@@ -84,15 +102,17 @@ const authorizeClinicAccess = async (req, res, next) => {
 
     // Check if user belongs to the clinic
     if (user.clinicId !== clinicId) {
-      return res.status(403).json({ 
-        error: 'Access denied. User does not belong to this clinic.' 
-      });
+      const error = new Error('Access denied. User does not belong to this clinic.');
+      error.statusCode = 403;
+      return next(error);
     }
 
     next();
   } catch (error) {
     console.error('Clinic authorization error:', error);
-    res.status(500).json({ error: 'Authorization check failed.' });
+    const authError = new Error('Authorization check failed.');
+    authError.statusCode = 500;
+    next(authError);
   }
 };
 
@@ -124,23 +144,25 @@ const authorizePatientAccess = async (req, res, next) => {
       const result = await docClient.send(new QueryCommand(params));
       
       if (result.Items.length === 0) {
-        return res.status(403).json({ 
-          error: 'Access denied. Staff not assigned to this patient.' 
-        });
+        const error = new Error('Access denied. Staff not assigned to this patient.');
+        error.statusCode = 403;
+        return next(error);
       }
     }
 
     // Patients can only access their own data
     if (user.role === 'patient' && user.userId !== patientId) {
-      return res.status(403).json({ 
-        error: 'Access denied. Patients can only access their own data.' 
-      });
+      const error = new Error('Access denied. Patients can only access their own data.');
+      error.statusCode = 403;
+      return next(error);
     }
 
     next();
   } catch (error) {
     console.error('Patient authorization error:', error);
-    res.status(500).json({ error: 'Authorization check failed.' });
+    const authError = new Error('Authorization check failed.');
+    authError.statusCode = 500;
+    next(authError);
   }
 };
 
@@ -151,9 +173,9 @@ const checkSessionTimeout = (req, res, next) => {
   const sessionTimeout = 30 * 60 * 1000; // 30 minutes
 
   if (user.lastActivity && (now - user.lastActivity) > sessionTimeout) {
-    return res.status(401).json({ 
-      error: 'Session expired. Please log in again.' 
-    });
+    const error = new Error('Session expired. Please log in again.');
+    error.statusCode = 401;
+    return next(error);
   }
 
   // Update last activity

@@ -14,11 +14,14 @@ router.get('/', [
   query('category').optional().isString(),
   query('limit').optional().isInt({ min: 1, max: 100 }),
   query('offset').optional().isInt({ min: 0 })
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { clinicId, search, category, limit = 20, offset = 0 } = req.query;
@@ -26,7 +29,9 @@ router.get('/', [
     
     // Authorization check
     if (req.user.role !== 'super_admin' && req.user.clinicId !== targetClinicId) {
-      return res.status(403).json({ error: 'Access denied to this clinic' });
+      const error = new Error('Access denied to this clinic');
+      error.statusCode = 403;
+      return next(error);
     }
 
     const params = {
@@ -66,7 +71,7 @@ router.get('/', [
     });
   } catch (error) {
     console.error('Get inventory error:', error);
-    res.status(500).json({ error: 'Failed to retrieve inventory' });
+    next(error);
   }
 });
 
@@ -74,7 +79,7 @@ router.get('/', [
 router.get('/:productId', [
   authenticate, 
   authorize('super_admin', 'clinic_admin')
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const { productId } = req.params;
     
@@ -85,18 +90,22 @@ router.get('/:productId', [
 
     const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
-      return res.status(404).json({ error: 'Product not found' });
+      const error = new Error('Product not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     // Authorization check
     if (req.user.role !== 'super_admin' && req.user.clinicId !== result.Item.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     res.json({ product: result.Item });
   } catch (error) {
     console.error('Get inventory item error:', error);
-    res.status(500).json({ error: 'Failed to retrieve product' });
+    next(error);
   }
 });
 
@@ -113,11 +122,14 @@ router.post('/', [
   body('expiryDate').optional().isISO8601(),
   body('minimumStock').optional().isInt({ min: 0 }),
   body('imageUrl').optional().isURL()
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const {
@@ -163,7 +175,7 @@ router.post('/', [
     res.status(201).json({ message: 'Product created successfully', product });
   } catch (error) {
     console.error('Create inventory error:', error);
-    res.status(500).json({ error: 'Failed to create product' });
+    next(error);
   }
 });
 
@@ -181,11 +193,14 @@ router.put('/:productId', [
   body('minimumStock').optional().isInt({ min: 0 }),
   body('imageUrl').optional().isURL(),
   body('status').optional().isIn(['active', 'inactive', 'discontinued'])
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { productId } = req.params;
@@ -198,12 +213,16 @@ router.put('/:productId', [
 
     const existingItem = await docClient.send(new GetCommand(getParams));
     if (!existingItem.Item) {
-      return res.status(404).json({ error: 'Product not found' });
+      const error = new Error('Product not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     // Authorization check
     if (req.user.role !== 'super_admin' && req.user.clinicId !== existingItem.Item.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Update only provided fields
@@ -239,7 +258,7 @@ router.put('/:productId', [
     res.json({ message: 'Product updated successfully', product: result.Attributes });
   } catch (error) {
     console.error('Update inventory error:', error);
-    res.status(500).json({ error: 'Failed to update product' });
+    next(error);
   }
 });
 
@@ -247,7 +266,7 @@ router.put('/:productId', [
 router.delete('/:productId', [
   authenticate,
   authorize('super_admin', 'clinic_admin')
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const { productId } = req.params;
     
@@ -259,12 +278,16 @@ router.delete('/:productId', [
 
     const existingItem = await docClient.send(new GetCommand(getParams));
     if (!existingItem.Item) {
-      return res.status(404).json({ error: 'Product not found' });
+      const error = new Error('Product not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     // Authorization check
     if (req.user.role !== 'super_admin' && req.user.clinicId !== existingItem.Item.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Soft delete by updating status
@@ -288,7 +311,7 @@ router.delete('/:productId', [
     res.json({ message: 'Product deleted successfully' });
   } catch (error) {
     console.error('Delete inventory error:', error);
-    res.status(500).json({ error: 'Failed to delete product' });
+    next(error);
   }
 });
 
@@ -296,7 +319,7 @@ router.delete('/:productId', [
 router.get('/categories/list', [
   authenticate, 
   authorize('super_admin', 'clinic_admin')
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const categories = [
       { value: 'medical_devices', label: 'Medical Devices' },
@@ -310,7 +333,7 @@ router.get('/categories/list', [
     res.json({ categories });
   } catch (error) {
     console.error('Get categories error:', error);
-    res.status(500).json({ error: 'Failed to retrieve categories' });
+    next(error);
   }
 });
 

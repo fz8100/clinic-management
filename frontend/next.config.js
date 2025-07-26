@@ -43,7 +43,7 @@ const nextConfig = {
 
   // Environment variables
   env: {
-    API_BASE_URL: process.env.API_BASE_URL || "http://localhost:4379/api",
+    NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4379/api",
     NEXT_PUBLIC_APP_NAME: "Clinic Management System",
     NEXT_PUBLIC_APP_VERSION: "1.0.0",
   },
@@ -59,6 +59,11 @@ const nextConfig = {
 
   // Experimental features (appDir is now stable in Next.js 14)
   experimental: {},
+
+  // ESLint configuration
+  eslint: {
+    ignoreDuringBuilds: false,
+  },
 };
 
 module.exports = nextConfig;

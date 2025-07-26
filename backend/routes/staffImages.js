@@ -35,19 +35,27 @@ const upload = multer({
 });
 
 // Upload staff profile image
-router.post('/upload/:userId', authenticate, authorize('super_admin', 'clinic_admin'), (req, res) => {
+router.post('/upload/:userId', authenticate, authorize('super_admin', 'clinic_admin'), (req, res, next) => {
   upload.single('profileImage')(req, res, async (err) => {
     if (err instanceof multer.MulterError) {
       if (err.code === 'LIMIT_FILE_SIZE') {
-        return res.status(400).json({ error: 'Image size exceeds 5MB limit' });
+        const error = new Error('Image size exceeds 5MB limit');
+        error.statusCode = 400;
+        return next(error);
       }
-      return res.status(400).json({ error: 'Image upload error: ' + err.message });
+      const error = new Error('Image upload error: ' + err.message);
+      error.statusCode = 400;
+      return next(error);
     } else if (err) {
-      return res.status(400).json({ error: err.message });
+      const error = new Error(err.message);
+      error.statusCode = 400;
+      return next(error);
     }
 
     if (!req.file) {
-      return res.status(400).json({ error: 'No image file provided' });
+      const error = new Error('No image file provided');
+      error.statusCode = 400;
+      return next(error);
     }
 
     try {
@@ -62,7 +70,9 @@ router.post('/upload/:userId', authenticate, authorize('super_admin', 'clinic_ad
 
       const userResult = await docClient.send(new GetCommand(userParams));
       if (!userResult.Item) {
-        return res.status(404).json({ error: 'User not found' });
+        const error = new Error('User not found');
+        error.statusCode = 404;
+        return next(error);
       }
 
       const targetUser = userResult.Item;
@@ -70,7 +80,9 @@ router.post('/upload/:userId', authenticate, authorize('super_admin', 'clinic_ad
       // Authorization check - super_admin can update anyone, clinic_admin can update clinic staff
       if (user.role !== 'super_admin') {
         if (user.clinicId !== targetUser.clinicId) {
-          return res.status(403).json({ error: 'Access denied' });
+          const error = new Error('Access denied');
+          error.statusCode = 403;
+          return next(error);
         }
       }
 
@@ -96,7 +108,9 @@ router.post('/upload/:userId', authenticate, authorize('super_admin', 'clinic_ad
       );
 
       if (!uploadResult.success) {
-        return res.status(500).json({ error: 'Failed to upload image to S3: ' + uploadResult.error });
+        const error = new Error('Failed to upload image to S3: ' + uploadResult.error);
+        error.statusCode = 500;
+        return next(error);
       }
 
       // Update user record with new image info
@@ -123,13 +137,13 @@ router.post('/upload/:userId', authenticate, authorize('super_admin', 'clinic_ad
 
     } catch (error) {
       console.error('Upload staff profile image error:', error);
-      res.status(500).json({ error: 'Failed to upload profile image' });
+      next(error);
     }
   });
 });
 
 // Get staff profile image (signed URL)
-router.get('/:userId/image', authenticate, async (req, res) => {
+router.get('/:userId/image', authenticate, async (req, res, next) => {
   try {
     const { userId } = req.params;
     const user = req.user;
@@ -142,26 +156,34 @@ router.get('/:userId/image', authenticate, async (req, res) => {
 
     const userResult = await docClient.send(new GetCommand(userParams));
     if (!userResult.Item) {
-      return res.status(404).json({ error: 'User not found' });
+      const error = new Error('User not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const targetUser = userResult.Item;
 
     // Authorization check
     if (user.role !== 'super_admin' && user.clinicId !== targetUser.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Check if user has profile image
     if (!targetUser.profileImageS3Key) {
-      return res.status(404).json({ error: 'No profile image found' });
+      const error = new Error('No profile image found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     // Get signed URL for image download
     const downloadResult = await getFileDownloadUrl(targetUser.profileImageS3Key, 3600); // 1 hour expiration
     
     if (!downloadResult.success) {
-      return res.status(500).json({ error: 'Failed to generate image URL: ' + downloadResult.error });
+      const error = new Error('Failed to generate image URL: ' + downloadResult.error);
+        error.statusCode = 500;
+        return next(error);
     }
 
     res.json({
@@ -171,12 +193,12 @@ router.get('/:userId/image', authenticate, async (req, res) => {
 
   } catch (error) {
     console.error('Get staff profile image error:', error);
-    res.status(500).json({ error: 'Failed to get profile image' });
+    next(error);
   }
 });
 
 // Delete staff profile image
-router.delete('/:userId/image', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res) => {
+router.delete('/:userId/image', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res, next) => {
   try {
     const { userId } = req.params;
     const user = req.user;
@@ -189,19 +211,25 @@ router.delete('/:userId/image', authenticate, authorize('super_admin', 'clinic_a
 
     const userResult = await docClient.send(new GetCommand(userParams));
     if (!userResult.Item) {
-      return res.status(404).json({ error: 'User not found' });
+      const error = new Error('User not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const targetUser = userResult.Item;
 
     // Authorization check
     if (user.role !== 'super_admin' && user.clinicId !== targetUser.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Check if user has profile image
     if (!targetUser.profileImageS3Key) {
-      return res.status(404).json({ error: 'No profile image found' });
+      const error = new Error('No profile image found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     // Delete image from S3
@@ -229,7 +257,7 @@ router.delete('/:userId/image', authenticate, authorize('super_admin', 'clinic_a
 
   } catch (error) {
     console.error('Delete staff profile image error:', error);
-    res.status(500).json({ error: 'Failed to delete profile image' });
+    next(error);
   }
 });
 

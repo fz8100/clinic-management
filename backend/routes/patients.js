@@ -11,7 +11,7 @@ const { v4: uuidv4 } = require('uuid');
 const router = express.Router();
 
 // Get patients with search (with proper authorization)
-router.get('/', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res) => {
+router.get('/', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res, next) => {
   try {
     const { clinicId, search, limit = 50 } = req.query;
     const user = req.user;
@@ -89,12 +89,12 @@ router.get('/', authenticate, authorize('super_admin', 'clinic_admin', 'staff'),
     });
   } catch (error) {
     console.error('Get patients error:', error);
-    res.status(500).json({ error: 'Failed to retrieve patients' });
+    next(error);
   }
 });
 
 // Get single patient
-router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res) => {
+router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res, next) => {
   try {
     const { patientId } = req.params;
     const user = req.user;
@@ -107,14 +107,18 @@ router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin',
     const result = await docClient.send(new GetCommand(params));
     
     if (!result.Item) {
-      return res.status(404).json({ error: 'Patient not found' });
+      const error = new Error('Patient not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     let patient = result.Item;
 
     // Check clinic access for non-super admins
     if (user.role !== 'super_admin' && user.clinicId !== patient.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Decrypt sensitive data for display
@@ -160,7 +164,7 @@ router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin',
 
   } catch (error) {
     console.error('Get patient error:', error);
-    res.status(500).json({ error: 'Failed to retrieve patient' });
+    next(error);
   }
 });
 
@@ -181,11 +185,14 @@ router.post('/', [
   body('medicalHistory').optional().trim(),
   body('allergies').optional().trim(),
   body('generateCredentials').optional().isBoolean()
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { 
@@ -216,7 +223,9 @@ router.post('/', [
 
       const existingPatientResult = await docClient.send(new QueryCommand(existingPatientParams));
       if (existingPatientResult.Items.length > 0) {
-        return res.status(400).json({ error: 'Email already exists' });
+        const error = new Error('Email already exists');
+      error.statusCode = 400;
+      return next(error);
       }
     }
 
@@ -312,7 +321,7 @@ router.post('/', [
 
   } catch (error) {
     console.error('Create patient error:', error);
-    res.status(500).json({ error: 'Failed to create patient' });
+    next(error);
   }
 });
 
@@ -333,11 +342,14 @@ router.put('/:patientId', [
   body('medicalHistory').optional().trim(),
   body('allergies').optional().trim(),
   body('status').optional().isIn(['active', 'inactive'])
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { patientId } = req.params;
@@ -352,14 +364,18 @@ router.put('/:patientId', [
 
     const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
-      return res.status(404).json({ error: 'Patient not found' });
+      const error = new Error('Patient not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const existingPatient = result.Item;
 
     // Check clinic access for non-super admins
     if (user.role !== 'super_admin' && user.clinicId !== existingPatient.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Check email uniqueness if email is being updated
@@ -373,7 +389,9 @@ router.put('/:patientId', [
 
       const existingEmailResult = await docClient.send(new QueryCommand(existingEmailParams));
       if (existingEmailResult.Items.length > 0) {
-        return res.status(400).json({ error: 'Email already exists' });
+        const error = new Error('Email already exists');
+      error.statusCode = 400;
+      return next(error);
       }
     }
 
@@ -439,12 +457,12 @@ router.put('/:patientId', [
 
   } catch (error) {
     console.error('Update patient error:', error);
-    res.status(500).json({ error: 'Failed to update patient' });
+    next(error);
   }
 });
 
 // Delete patient (soft delete)
-router.delete('/:patientId', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res) => {
+router.delete('/:patientId', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res, next) => {
   try {
     const { patientId } = req.params;
     const user = req.user;
@@ -457,14 +475,18 @@ router.delete('/:patientId', authenticate, authorize('super_admin', 'clinic_admi
 
     const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
-      return res.status(404).json({ error: 'Patient not found' });
+      const error = new Error('Patient not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const patient = result.Item;
 
     // Check clinic access for non-super admins
     if (user.role !== 'super_admin' && user.clinicId !== patient.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Soft delete - deactivate patient
@@ -510,7 +532,7 @@ router.delete('/:patientId', authenticate, authorize('super_admin', 'clinic_admi
 
   } catch (error) {
     console.error('Delete patient error:', error);
-    res.status(500).json({ error: 'Failed to remove patient' });
+    next(error);
   }
 });
 

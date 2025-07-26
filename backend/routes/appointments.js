@@ -18,11 +18,14 @@ router.post('/', [
   body('duration').isInt({ min: 15, max: 480 }),
   body('type').isIn(['consultation', 'checkup', 'procedure', 'follow-up']),
   body('notes').optional().isLength({ max: 1000 })
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { patientId, staffId, clinicId, appointmentDate, duration, type, notes } = req.body;
@@ -31,12 +34,16 @@ router.post('/', [
 
     // Patients can only book appointments for themselves
     if (req.user.role === 'patient' && req.user.userId !== patientId) {
-      return res.status(403).json({ error: 'Patients can only book appointments for themselves' });
+      const error = new Error('Patients can only book appointments for themselves');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Check clinic authorization
     if (req.user.role !== 'super_admin' && req.user.clinicId !== clinicId) {
-      return res.status(403).json({ error: 'Access denied to this clinic' });
+      const error = new Error('Access denied to this clinic');
+      error.statusCode = 403;
+      return next(error);
     }
 
     const appointment = {
@@ -68,12 +75,12 @@ router.post('/', [
 
   } catch (error) {
     console.error('Create appointment error:', error);
-    res.status(500).json({ error: 'Failed to create appointment' });
+    next(error);
   }
 });
 
 // Get appointments
-router.get('/', authenticate, async (req, res) => {
+router.get('/', authenticate, async (req, res, next) => {
   try {
     const { clinicId, patientId, staffId, date, startDate, endDate, limit = 50 } = req.query;
     const user = req.user;
@@ -86,7 +93,9 @@ router.get('/', authenticate, async (req, res) => {
     if (clinicId) {
       // Clinic-based query
       if (user.role !== 'super_admin' && user.clinicId !== clinicId) {
-        return res.status(403).json({ error: 'Access denied to this clinic' });
+        const error = new Error('Access denied to this clinic');
+      error.statusCode = 403;
+      return next(error);
       }
 
       params.IndexName = 'clinic-appointments-index';
@@ -104,7 +113,9 @@ router.get('/', authenticate, async (req, res) => {
     } else if (patientId) {
       // Patient can only see their own appointments
       if (user.role === 'patient' && user.userId !== patientId) {
-        return res.status(403).json({ error: 'Access denied' });
+        const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
       }
 
       params.IndexName = 'patient-appointments-index';
@@ -119,7 +130,9 @@ router.get('/', authenticate, async (req, res) => {
     } else if (staffId) {
       // Staff can see their own appointments
       if (user.role === 'staff' && user.userId !== staffId) {
-        return res.status(403).json({ error: 'Access denied' });
+        const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
       }
 
       params.IndexName = 'staff-appointments-index';
@@ -164,7 +177,7 @@ router.get('/', authenticate, async (req, res) => {
 
   } catch (error) {
     console.error('Get appointments error:', error);
-    res.status(500).json({ error: 'Failed to retrieve appointments' });
+    next(error);
   }
 });
 
@@ -178,7 +191,7 @@ router.put('/:appointmentId', [
   body('medications').optional().isLength({ max: 1000 }),
   body('followUpRequired').optional().isBoolean(),
   body('completedAt').optional().isISO8601()
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const { appointmentId } = req.params;
     const updateData = req.body;
@@ -191,14 +204,18 @@ router.put('/:appointmentId', [
 
     const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
-      return res.status(404).json({ error: 'Appointment not found' });
+      const error = new Error('Appointment not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const appointment = result.Item;
 
     // Check authorization
     if (req.user.role !== 'super_admin' && req.user.clinicId !== appointment.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Build update expression
@@ -256,7 +273,7 @@ router.put('/:appointmentId', [
 
   } catch (error) {
     console.error('Update appointment error:', error);
-    res.status(500).json({ error: 'Failed to update appointment' });
+    next(error);
   }
 });
 

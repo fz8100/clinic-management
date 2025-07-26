@@ -27,11 +27,14 @@ router.post(
     body("timeSlots.*.endTime").matches(/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/),
     body("timeSlots.*.isAvailable").isBoolean(),
   ],
-  async (req, res) => {
+  async (req, res, next) => {
     try {
       const errors = validationResult(req);
       if (!errors.isEmpty()) {
-        return res.status(400).json({ errors: errors.array() });
+        const error = new Error("Validation failed");
+        error.statusCode = 400;
+        error.details = errors.array();
+        return next(error);
       }
 
       const { staffId, clinicId, date, timeSlots, notes } = req.body;
@@ -144,7 +147,7 @@ router.post(
       }
     } catch (error) {
       console.error("Create/Update staff availability error:", error);
-      res.status(500).json({ error: "Failed to manage staff availability" });
+      next(error);
     }
   }
 );
@@ -160,11 +163,14 @@ router.get(
     query("startDate").optional().isISO8601(),
     query("endDate").optional().isISO8601(),
   ],
-  async (req, res) => {
+  async (req, res, next) => {
     try {
       const errors = validationResult(req);
       if (!errors.isEmpty()) {
-        return res.status(400).json({ errors: errors.array() });
+        const error = new Error("Validation failed");
+        error.statusCode = 400;
+        error.details = errors.array();
+        return next(error);
       }
 
       const { clinicId, staffId, date, startDate, endDate } = req.query;
@@ -251,7 +257,7 @@ router.get(
       });
     } catch (error) {
       console.error("Get staff availability error:", error);
-      res.status(500).json({ error: "Failed to retrieve staff availability" });
+      next(error);
     }
   }
 );
@@ -265,11 +271,14 @@ router.get(
     query("date").isISO8601(),
     query("duration").optional().isInt({ min: 15 }),
   ],
-  async (req, res) => {
+  async (req, res, next) => {
     try {
       const errors = validationResult(req);
       if (!errors.isEmpty()) {
-        return res.status(400).json({ errors: errors.array() });
+        const error = new Error("Validation failed");
+        error.statusCode = 400;
+        error.details = errors.array();
+        return next(error);
       }
 
       const { staffId, date, duration = 30 } = req.query;
@@ -366,7 +375,7 @@ router.get(
       res.json({ availableSlots });
     } catch (error) {
       console.error("Get available slots error:", error);
-      res.status(500).json({ error: "Failed to retrieve available slots" });
+      next(error);
     }
   }
 );
@@ -380,7 +389,7 @@ router.get(
     query("clinicId").isUUID(),
     query("date").isISO8601(),
   ],
-  async (req, res) => {
+  async (req, res, next) => {
     try {
       const errors = validationResult(req);
       if (!errors.isEmpty()) {
@@ -434,12 +443,10 @@ router.get(
         );
       } catch (staffError) {
         console.error("Error fetching staff:", staffError);
-        return res
-          .status(500)
-          .json({
-            error: "Failed to fetch staff members",
-            details: staffError.message,
-          });
+        return res.status(500).json({
+          error: "Failed to fetch staff members",
+          details: staffError.message,
+        });
       }
       const staffMembers = staffResult.Items;
 
@@ -467,12 +474,10 @@ router.get(
         );
       } catch (availabilityError) {
         console.error("Error fetching availability:", availabilityError);
-        return res
-          .status(500)
-          .json({
-            error: "Failed to fetch availability data",
-            details: availabilityError.message,
-          });
+        return res.status(500).json({
+          error: "Failed to fetch availability data",
+          details: availabilityError.message,
+        });
       }
       const availabilityData = availabilityResult.Items;
 
@@ -500,12 +505,10 @@ router.get(
         );
       } catch (appointmentsError) {
         console.error("Error fetching appointments:", appointmentsError);
-        return res
-          .status(500)
-          .json({
-            error: "Failed to fetch appointments",
-            details: appointmentsError.message,
-          });
+        return res.status(500).json({
+          error: "Failed to fetch appointments",
+          details: appointmentsError.message,
+        });
       }
       const appointments = appointmentsResult.Items.filter(
         (apt) => apt.status !== "cancelled" && apt.status !== "no-show"
@@ -610,7 +613,7 @@ router.get(
     } catch (error) {
       console.error("Get daily overview error:", error);
       console.error("Full error stack:", error.stack);
-      res.status(500).json({
+      next({
         error: "Failed to retrieve daily overview",
         details: error.message,
         stack: process.env.NODE_ENV === "development" ? error.stack : undefined,
@@ -623,7 +626,7 @@ router.get(
 router.delete(
   "/:availabilityId",
   [authenticate, authorize("clinic_admin", "staff")],
-  async (req, res) => {
+  async (req, res, next) => {
     try {
       const { availabilityId } = req.params;
       const user = req.user;
@@ -664,7 +667,7 @@ router.delete(
       res.json({ message: "Staff availability deleted successfully" });
     } catch (error) {
       console.error("Delete staff availability error:", error);
-      res.status(500).json({ error: "Failed to delete staff availability" });
+      next(error);
     }
   }
 );

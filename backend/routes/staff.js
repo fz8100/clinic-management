@@ -11,7 +11,7 @@ const { v4: uuidv4 } = require('uuid');
 const router = express.Router();
 
 // Get staff members with search
-router.get('/', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res) => {
+router.get('/', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res, next) => {
   try {
     const { search, clinicId, limit = 50 } = req.query;
     const user = req.user;
@@ -56,12 +56,12 @@ router.get('/', authenticate, authorize('super_admin', 'clinic_admin'), async (r
     });
   } catch (error) {
     console.error('Get staff error:', error);
-    res.status(500).json({ error: 'Failed to retrieve staff' });
+    next(error);
   }
 });
 
 // Get single staff member
-router.get('/:staffId', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res) => {
+router.get('/:staffId', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res, next) => {
   try {
     const { staffId } = req.params;
     const user = req.user;
@@ -74,19 +74,25 @@ router.get('/:staffId', authenticate, authorize('super_admin', 'clinic_admin'), 
     const result = await docClient.send(new GetCommand(params));
     
     if (!result.Item) {
-      return res.status(404).json({ error: 'Staff member not found' });
+      const error = new Error('Staff member not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const staff = result.Item;
     
     // Check if user is staff role
     if (staff.role !== 'staff') {
-      return res.status(404).json({ error: 'Staff member not found' });
+      const error = new Error('Staff member not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     // Check clinic access for non-super admins
     if (user.role !== 'super_admin' && user.clinicId !== staff.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Remove sensitive data
@@ -96,7 +102,7 @@ router.get('/:staffId', authenticate, authorize('super_admin', 'clinic_admin'), 
 
   } catch (error) {
     console.error('Get staff member error:', error);
-    res.status(500).json({ error: 'Failed to retrieve staff member' });
+    next(error);
   }
 });
 
@@ -116,11 +122,14 @@ router.post('/', [
   body('username').optional().trim().isLength({ min: 3, max: 50 }),
   body('password').optional().trim().isLength({ min: 8 }),
   body('generateCredentials').optional().isBoolean()
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { 
@@ -149,7 +158,9 @@ router.post('/', [
 
     const existingUserResult = await docClient.send(new QueryCommand(existingUserParams));
     if (existingUserResult.Items.length > 0) {
-      return res.status(400).json({ error: 'Email already exists' });
+      const error = new Error('Email already exists');
+      error.statusCode = 400;
+      return next(error);
     }
 
     const staffId = uuidv4();
@@ -217,7 +228,7 @@ router.post('/', [
 
   } catch (error) {
     console.error('Create staff error:', error);
-    res.status(500).json({ error: 'Failed to create staff member' });
+    next(error);
   }
 });
 
@@ -232,11 +243,14 @@ router.put('/:staffId', [
   body('specialization').optional().trim().isLength({ max: 100 }),
   body('department').optional().trim().isLength({ max: 50 }),
   body('status').optional().isIn(['active', 'inactive', 'suspended'])
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { staffId } = req.params;
@@ -251,19 +265,25 @@ router.put('/:staffId', [
 
     const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
-      return res.status(404).json({ error: 'Staff member not found' });
+      const error = new Error('Staff member not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const existingStaff = result.Item;
     
     // Check if user is staff role
     if (existingStaff.role !== 'staff') {
-      return res.status(404).json({ error: 'Staff member not found' });
+      const error = new Error('Staff member not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     // Check clinic access for non-super admins
     if (user.role !== 'super_admin' && user.clinicId !== existingStaff.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Check email uniqueness if email is being updated
@@ -277,7 +297,9 @@ router.put('/:staffId', [
 
       const existingEmailResult = await docClient.send(new QueryCommand(existingEmailParams));
       if (existingEmailResult.Items.length > 0) {
-        return res.status(400).json({ error: 'Email already exists' });
+        const error = new Error('Email already exists');
+      error.statusCode = 400;
+      return next(error);
       }
     }
 
@@ -340,12 +362,12 @@ router.put('/:staffId', [
 
   } catch (error) {
     console.error('Update staff error:', error);
-    res.status(500).json({ error: 'Failed to update staff member' });
+    next(error);
   }
 });
 
 // Delete staff member (soft delete)
-router.delete('/:staffId', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res) => {
+router.delete('/:staffId', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res, next) => {
   try {
     const { staffId } = req.params;
     const user = req.user;
@@ -358,19 +380,25 @@ router.delete('/:staffId', authenticate, authorize('super_admin', 'clinic_admin'
 
     const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
-      return res.status(404).json({ error: 'Staff member not found' });
+      const error = new Error('Staff member not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const staff = result.Item;
     
     // Check if user is staff role
     if (staff.role !== 'staff') {
-      return res.status(404).json({ error: 'Staff member not found' });
+      const error = new Error('Staff member not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     // Check clinic access for non-super admins
     if (user.role !== 'super_admin' && user.clinicId !== staff.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Soft delete - deactivate account
@@ -395,7 +423,7 @@ router.delete('/:staffId', authenticate, authorize('super_admin', 'clinic_admin'
 
   } catch (error) {
     console.error('Delete staff error:', error);
-    res.status(500).json({ error: 'Failed to remove staff member' });
+    next(error);
   }
 });
 

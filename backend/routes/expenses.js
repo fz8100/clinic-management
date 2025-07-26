@@ -5,7 +5,7 @@ const { authenticate, authorize } = require('../middleware/auth');
 const router = express.Router();
 
 // Get expenses
-router.get('/', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res) => {
+router.get('/', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res, next) => {
   try {
     const { clinicId } = req.query;
     const params = {
@@ -20,7 +20,7 @@ router.get('/', authenticate, authorize('super_admin', 'clinic_admin'), async (r
     const result = await docClient.send(new QueryCommand(params));
     res.json({ expenses: result.Items });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to retrieve expenses' });
+    next(error);
   }
 });
 

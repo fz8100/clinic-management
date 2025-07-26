@@ -245,7 +245,7 @@ export default function EditPatientPage() {
   }
 
   return (
-    <div className="flex-1 space-y-6 p-6 max-w-4xl mx-auto">
+    <div className="h-full space-y-6 p-6 max-w-4xl mx-auto">
       {/* Header */}
       <div className="flex items-center space-x-4">
         <Button
@@ -387,7 +387,7 @@ export default function EditPatientPage() {
                       <SelectValue placeholder="Select gender" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">Not specified</SelectItem>
+                      <SelectItem value="not_specified">Not specified</SelectItem>
                       <SelectItem value="male">Male</SelectItem>
                       <SelectItem value="female">Female</SelectItem>
                       <SelectItem value="other">Other</SelectItem>
@@ -405,7 +405,7 @@ export default function EditPatientPage() {
                       <SelectValue placeholder="Select blood type" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">Unknown</SelectItem>
+                      <SelectItem value="unknown">Unknown</SelectItem>
                       <SelectItem value="A+">A+</SelectItem>
                       <SelectItem value="A-">A-</SelectItem>
                       <SelectItem value="B+">B+</SelectItem>

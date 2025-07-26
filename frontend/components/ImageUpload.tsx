@@ -66,7 +66,11 @@ export default function ImageUpload({
       const formData = new FormData();
       formData.append('profileImage', file);
 
-      const response = await fetch(uploadEndpoint, {
+      const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4379/api";
+      const cleanEndpoint = uploadEndpoint.startsWith('/api') ? uploadEndpoint.substring(4) : uploadEndpoint;
+      const fullUploadUrl = uploadEndpoint.startsWith('http') ? uploadEndpoint : `${apiBaseUrl}${cleanEndpoint}`;
+      
+      const response = await fetch(fullUploadUrl, {
         method: 'POST',
         body: formData,
         headers: {
@@ -92,7 +96,11 @@ export default function ImageUpload({
       const result = await response.json();
       
       // Get the actual image URL for display
-      const imageUrlResponse = await fetch(uploadEndpoint.replace('/upload/', '/').replace('/upload', '') + '/image', {
+      const imageEndpoint = uploadEndpoint.replace('/upload/', '/').replace('/upload', '') + '/image';
+      const cleanImageEndpoint = imageEndpoint.startsWith('/api') ? imageEndpoint.substring(4) : imageEndpoint;
+      const fullImageUrl = imageEndpoint.startsWith('http') ? imageEndpoint : `${apiBaseUrl}${cleanImageEndpoint}`;
+      
+      const imageUrlResponse = await fetch(fullImageUrl, {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
         }
@@ -127,8 +135,13 @@ export default function ImageUpload({
 
     try {
       setIsUploading(true);
+      
+      const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4379/api";
+      const deleteEndpoint = uploadEndpoint.replace('/upload/', '/').replace('/upload', '') + '/image';
+      const cleanDeleteEndpoint = deleteEndpoint.startsWith('/api') ? deleteEndpoint.substring(4) : deleteEndpoint;
+      const fullDeleteUrl = deleteEndpoint.startsWith('http') ? deleteEndpoint : `${apiBaseUrl}${cleanDeleteEndpoint}`;
 
-      const response = await fetch(uploadEndpoint.replace('/upload/', '/').replace('/upload', '') + '/image', {
+      const response = await fetch(fullDeleteUrl, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`

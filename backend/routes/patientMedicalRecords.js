@@ -8,7 +8,7 @@ const { v4: uuidv4 } = require('uuid');
 const router = express.Router();
 
 // Get medical records for a patient
-router.get('/patient/:patientId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res) => {
+router.get('/patient/:patientId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res, next) => {
   try {
     const { patientId } = req.params;
     const user = req.user;
@@ -22,14 +22,18 @@ router.get('/patient/:patientId', authenticate, authorize('super_admin', 'clinic
     const patientResult = await docClient.send(new GetCommand(patientParams));
     
     if (!patientResult.Item) {
-      return res.status(404).json({ error: 'Patient not found' });
+      const error = new Error('Patient not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const patient = patientResult.Item;
 
     // Check clinic access for non-super admins
     if (user.role !== 'super_admin' && user.clinicId !== patient.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Get medical records
@@ -51,12 +55,12 @@ router.get('/patient/:patientId', authenticate, authorize('super_admin', 'clinic
     });
   } catch (error) {
     console.error('Get medical records error:', error);
-    res.status(500).json({ error: 'Failed to retrieve medical records' });
+    next(error);
   }
 });
 
 // Get single medical record
-router.get('/:recordId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res) => {
+router.get('/:recordId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res, next) => {
   try {
     const { recordId } = req.params;
     const user = req.user;
@@ -69,21 +73,25 @@ router.get('/:recordId', authenticate, authorize('super_admin', 'clinic_admin', 
     const result = await docClient.send(new GetCommand(params));
     
     if (!result.Item) {
-      return res.status(404).json({ error: 'Medical record not found' });
+      const error = new Error('Medical record not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const record = result.Item;
 
     // Check clinic access for non-super admins
     if (user.role !== 'super_admin' && user.clinicId !== record.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     res.json({ medicalRecord: record });
 
   } catch (error) {
     console.error('Get medical record error:', error);
-    res.status(500).json({ error: 'Failed to retrieve medical record' });
+    next(error);
   }
 });
 
@@ -98,11 +106,14 @@ router.post('/', [
   body('date').notEmpty().isISO8601(),
   body('attachments').optional().isArray(),
   body('tags').optional().isArray()
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { 
@@ -125,14 +136,18 @@ router.post('/', [
     const patientResult = await docClient.send(new GetCommand(patientParams));
     
     if (!patientResult.Item) {
-      return res.status(404).json({ error: 'Patient not found' });
+      const error = new Error('Patient not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const patient = patientResult.Item;
 
     // Check clinic access for non-super admins
     if (user.role !== 'super_admin' && user.clinicId !== patient.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     const recordId = uuidv4();
@@ -168,7 +183,7 @@ router.post('/', [
 
   } catch (error) {
     console.error('Create medical record error:', error);
-    res.status(500).json({ error: 'Failed to create medical record' });
+    next(error);
   }
 });
 
@@ -181,11 +196,14 @@ router.put('/:recordId', [
   body('date').optional().isISO8601(),
   body('attachments').optional().isArray(),
   body('tags').optional().isArray()
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { recordId } = req.params;
@@ -200,14 +218,18 @@ router.put('/:recordId', [
 
     const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
-      return res.status(404).json({ error: 'Medical record not found' });
+      const error = new Error('Medical record not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const existingRecord = result.Item;
 
     // Check clinic access for non-super admins
     if (user.role !== 'super_admin' && user.clinicId !== existingRecord.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Prepare update expression
@@ -247,12 +269,12 @@ router.put('/:recordId', [
 
   } catch (error) {
     console.error('Update medical record error:', error);
-    res.status(500).json({ error: 'Failed to update medical record' });
+    next(error);
   }
 });
 
 // Delete medical record
-router.delete('/:recordId', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res) => {
+router.delete('/:recordId', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res, next) => {
   try {
     const { recordId } = req.params;
     const user = req.user;
@@ -265,14 +287,18 @@ router.delete('/:recordId', authenticate, authorize('super_admin', 'clinic_admin
 
     const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
-      return res.status(404).json({ error: 'Medical record not found' });
+      const error = new Error('Medical record not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const record = result.Item;
 
     // Check clinic access for non-super admins
     if (user.role !== 'super_admin' && user.clinicId !== record.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Delete the record
@@ -287,7 +313,7 @@ router.delete('/:recordId', authenticate, authorize('super_admin', 'clinic_admin
 
   } catch (error) {
     console.error('Delete medical record error:', error);
-    res.status(500).json({ error: 'Failed to delete medical record' });
+    next(error);
   }
 });
 

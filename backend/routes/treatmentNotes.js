@@ -8,7 +8,7 @@ const { v4: uuidv4 } = require('uuid');
 const router = express.Router();
 
 // Get treatment notes for a patient
-router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res) => {
+router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res, next) => {
   try {
     const { patientId } = req.params;
     const user = req.user;
@@ -21,12 +21,16 @@ router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin',
 
     const patientResult = await docClient.send(new GetCommand(patientParams));
     if (!patientResult.Item) {
-      return res.status(404).json({ error: 'Patient not found' });
+      const error = new Error('Patient not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     // Check clinic access
     if (user.role !== 'super_admin' && user.clinicId !== patientResult.Item.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Get treatment notes
@@ -49,7 +53,7 @@ router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin',
 
   } catch (error) {
     console.error('Get treatment notes error:', error);
-    res.status(500).json({ error: 'Failed to retrieve treatment notes' });
+    next(error);
   }
 });
 
@@ -60,11 +64,14 @@ router.post('/:patientId', [
   body('category').notEmpty().trim().isIn(['consultation', 'diagnosis', 'treatment', 'medication', 'procedure', 'follow-up']),
   body('content').notEmpty().trim().isLength({ min: 1, max: 5000 }),
   body('date').optional().isISO8601()
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { patientId } = req.params;
@@ -79,11 +86,15 @@ router.post('/:patientId', [
 
     const patientResult = await docClient.send(new GetCommand(patientParams));
     if (!patientResult.Item) {
-      return res.status(404).json({ error: 'Patient not found' });
+      const error = new Error('Patient not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     if (user.role !== 'super_admin' && user.clinicId !== patientResult.Item.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     const noteId = uuidv4();
@@ -116,7 +127,7 @@ router.post('/:patientId', [
 
   } catch (error) {
     console.error('Create treatment note error:', error);
-    res.status(500).json({ error: 'Failed to create treatment note' });
+    next(error);
   }
 });
 
@@ -127,11 +138,14 @@ router.put('/:patientId/:noteId', [
   body('category').optional().isIn(['consultation', 'diagnosis', 'treatment', 'medication', 'procedure', 'follow-up']),
   body('content').optional().trim().isLength({ min: 1, max: 5000 }),
   body('date').optional().isISO8601()
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { patientId, noteId } = req.params;
@@ -146,19 +160,25 @@ router.put('/:patientId/:noteId', [
 
     const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
-      return res.status(404).json({ error: 'Treatment note not found' });
+      const error = new Error('Treatment note not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const existingNote = result.Item;
 
     // Verify clinic access
     if (user.role !== 'super_admin' && user.clinicId !== existingNote.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Only allow creator or clinic admin to edit
     if (user.role === 'staff' && user.userId !== existingNote.createdBy) {
-      return res.status(403).json({ error: 'You can only edit your own notes' });
+      const error = new Error('You can only edit your own notes');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Prepare update expression
@@ -192,12 +212,12 @@ router.put('/:patientId/:noteId', [
 
   } catch (error) {
     console.error('Update treatment note error:', error);
-    res.status(500).json({ error: 'Failed to update treatment note' });
+    next(error);
   }
 });
 
 // Delete treatment note
-router.delete('/:patientId/:noteId', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res) => {
+router.delete('/:patientId/:noteId', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res, next) => {
   try {
     const { patientId, noteId } = req.params;
     const user = req.user;
@@ -210,14 +230,18 @@ router.delete('/:patientId/:noteId', authenticate, authorize('super_admin', 'cli
 
     const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
-      return res.status(404).json({ error: 'Treatment note not found' });
+      const error = new Error('Treatment note not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const existingNote = result.Item;
 
     // Verify clinic access
     if (user.role !== 'super_admin' && user.clinicId !== existingNote.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     const deleteParams = {
@@ -231,7 +255,7 @@ router.delete('/:patientId/:noteId', authenticate, authorize('super_admin', 'cli
 
   } catch (error) {
     console.error('Delete treatment note error:', error);
-    res.status(500).json({ error: 'Failed to delete treatment note' });
+    next(error);
   }
 });
 

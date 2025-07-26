@@ -76,24 +76,51 @@
     font-feature-settings: "rlig" 1, "calt" 1;
     background-color: #f7fafc;
   }
+
+  /* Hide default scrollbar for all browsers except main content */
+  * {
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* Internet Explorer 10+ */
+  }
+
+  /* Hide default scrollbar for webkit browsers (Chrome, Safari, Edge) */
+  *::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Show custom scrollbar for main content area */
+  .custom-scrollbar {
+    scrollbar-width: thin; /* Firefox */
+    scrollbar-color: rgba(156, 163, 175, 0.5) transparent; /* Firefox */
+    -ms-overflow-style: auto; /* Internet Explorer 10+ */
+  }
+
+  .custom-scrollbar::-webkit-scrollbar {
+    display: block !important; /* Override global hide with higher specificity */
+  }
 }
 
 @layer components {
   /* Custom scrollbar for webkit browsers */
   .custom-scrollbar::-webkit-scrollbar {
-    @apply w-2;
+    display: block !important; /* Override global hide with higher specificity */
+    @apply w-3;
   }
 
   .custom-scrollbar::-webkit-scrollbar-track {
-    @apply bg-secondary rounded-md;
+    @apply bg-secondary/50 rounded-md;
   }
 
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    @apply bg-muted-foreground/30 rounded-md;
+    @apply bg-muted-foreground/40 rounded-md;
   }
 
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    @apply bg-muted-foreground/50;
+    @apply bg-muted-foreground/60;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-corner {
+    @apply bg-transparent;
   }
 
   /* HIPAA compliant form styles */
@@ -280,7 +307,7 @@
   }
 
   .rbc-date-cell {
-    @apply p-1 text-sm !important;
+    @apply p-3 text-sm !important;
   }
 
   .rbc-date-cell.rbc-now {
@@ -404,4 +431,156 @@
   .dark .rbc-timeslot-group {
     @apply border-border/50;
   }
+
+  /* Calendar scrollbar styles for week and day views */
+  .rbc-time-view {
+    overflow-y: auto !important;
+    scrollbar-width: thin; /* Firefox */
+    scrollbar-color: rgba(156, 163, 175, 0.5) transparent; /* Firefox */
+  }
+
+  .rbc-time-view::-webkit-scrollbar {
+    display: block !important; /* Override global hide */
+    width: 8px;
+  }
+
+  .rbc-time-view::-webkit-scrollbar-track {
+    @apply bg-secondary/50 rounded-md;
+  }
+
+  .rbc-time-view::-webkit-scrollbar-thumb {
+    @apply bg-muted-foreground/40 rounded-md;
+  }
+
+  .rbc-time-view::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted-foreground/60;
+  }
+
+  .rbc-time-view::-webkit-scrollbar-corner {
+    @apply bg-transparent;
+  }
+
+  /* Ensure time content area is scrollable */
+  .rbc-time-content {
+    overflow-y: auto !important;
+    max-height: 100%;
+    scrollbar-width: thin; /* Firefox */
+    scrollbar-color: rgba(156, 163, 175, 0.5) transparent; /* Firefox */
+  }
+
+  .rbc-time-content::-webkit-scrollbar {
+    display: block !important;
+    width: 8px;
+  }
+
+  .rbc-time-content::-webkit-scrollbar-track {
+    @apply bg-secondary/50 rounded-md;
+  }
+
+  .rbc-time-content::-webkit-scrollbar-thumb {
+    @apply bg-muted-foreground/40 rounded-md;
+  }
+
+  .rbc-time-content::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted-foreground/60;
+  }
+
+  /* Dark mode scrollbar adjustments for calendar */
+  .dark .rbc-time-view::-webkit-scrollbar-track,
+  .dark .rbc-time-content::-webkit-scrollbar-track {
+    @apply bg-muted/30;
+  }
+
+  .dark .rbc-time-view::-webkit-scrollbar-thumb,
+  .dark .rbc-time-content::-webkit-scrollbar-thumb {
+    @apply bg-muted-foreground/50;
+  }
+
+  .dark .rbc-time-view::-webkit-scrollbar-thumb:hover,
+  .dark .rbc-time-content::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted-foreground/70;
+  }
+
+  /* Additional calendar scrolling optimizations */
+  .rbc-time-view .rbc-time-content {
+    position: relative;
+    overflow-y: auto !important;
+    overflow-x: hidden;
+  }
+
+  .rbc-time-view .rbc-time-gutter,
+  .rbc-time-view .rbc-events-container {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  /* Smooth scrolling for calendar */
+  .rbc-time-view,
+  .rbc-time-content {
+    scroll-behavior: smooth;
+  }
+
+  /* Calendar container responsive height */
+  @media (max-height: 800px) {
+    .rbc-time-view,
+    .rbc-time-content {
+      max-height: 400px;
+    }
+  }
+
+  @media (min-height: 1200px) {
+    .rbc-time-view,
+    .rbc-time-content {
+      max-height: 800px;
+    }
+  }
+}
+
+.rbc-month-header .rbc-header,
+.rbc-time-view .rbc-header {
+  @apply bg-muted text-muted-foreground font-medium text-sm py-2 px-3 border-b border-border !important;
+}
+.rbc-month-row .rbc-off-range-bg {
+  @apply bg-muted/30 !important;
+}
+.rbc-date-cell {
+  @apply p-3  text-left;
+}
+
+.rbc-day-slot .rbc-event {
+  @apply border-none rounded-none !w-full;
+}
+.rbc-day-slot .rbc-events-container {
+  @apply !m-0;
+}
+.rbc-timeslot-group {
+  @apply !min-h-[75px];
+}
+
+.rbc-time-view .rbc-row {
+  @apply min-h-[50px];
+}
+
+.rbc-time-view .rbc-time-header-content {
+  @apply min-h-[50px];
+}
+.rbc-month-row .rbc-date-cell {
+  @apply p-1.5 text-sm !important;
+}
+.rbc-month-row .rbc-row-segment {
+  @apply p-1;
+}
+.rbc-event-content,
+.rbc-event-label {
+  @apply !whitespace-normal;
+}
+.rbc-month-view .rbc-month-row {
+  @apply min-h-[130px];
+}
+.rbc-month-view .rbc-row-segment {
+  @apply flex items-end justify-end;
+}
+.rbc-time-view .rbc-time-header {
+  @apply h-[50px];
 }

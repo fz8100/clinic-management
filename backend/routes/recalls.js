@@ -8,7 +8,7 @@ const { v4: uuidv4 } = require('uuid');
 const router = express.Router();
 
 // Get recalls for a patient
-router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res) => {
+router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res, next) => {
   try {
     const { patientId } = req.params;
     const { status, type } = req.query;
@@ -22,11 +22,15 @@ router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin',
 
     const patientResult = await docClient.send(new GetCommand(patientParams));
     if (!patientResult.Item) {
-      return res.status(404).json({ error: 'Patient not found' });
+      const error = new Error('Patient not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     if (user.role !== 'super_admin' && user.clinicId !== patientResult.Item.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     let params = {
@@ -57,7 +61,7 @@ router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin',
 
   } catch (error) {
     console.error('Get patient recalls error:', error);
-    res.status(500).json({ error: 'Failed to retrieve patient recalls' });
+    next(error);
   }
 });
 
@@ -70,11 +74,14 @@ router.post('/:patientId', [
   body('dueDate').isISO8601(),
   body('priority').isIn(['low', 'medium', 'high']),
   body('description').optional().trim().isLength({ max: 1000 })
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { patientId } = req.params;
@@ -89,11 +96,15 @@ router.post('/:patientId', [
 
     const patientResult = await docClient.send(new GetCommand(patientParams));
     if (!patientResult.Item) {
-      return res.status(404).json({ error: 'Patient not found' });
+      const error = new Error('Patient not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     if (user.role !== 'super_admin' && user.clinicId !== patientResult.Item.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     const recallId = uuidv4();
@@ -130,7 +141,7 @@ router.post('/:patientId', [
 
   } catch (error) {
     console.error('Create recall error:', error);
-    res.status(500).json({ error: 'Failed to create recall' });
+    next(error);
   }
 });
 
@@ -144,11 +155,14 @@ router.put('/:patientId/:recallId', [
   body('priority').optional().isIn(['low', 'medium', 'high']),
   body('status').optional().isIn(['pending', 'overdue', 'scheduled', 'completed', 'cancelled']),
   body('description').optional().trim().isLength({ max: 1000 })
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { patientId, recallId } = req.params;
@@ -163,18 +177,24 @@ router.put('/:patientId/:recallId', [
 
     const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
-      return res.status(404).json({ error: 'Recall not found' });
+      const error = new Error('Recall not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const existingRecall = result.Item;
 
     if (user.role !== 'super_admin' && user.clinicId !== existingRecall.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Only allow creator or clinic admin to edit
     if (user.role === 'staff' && user.userId !== existingRecall.createdBy) {
-      return res.status(403).json({ error: 'You can only edit recalls you created' });
+      const error = new Error('You can only edit recalls you created');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Prepare update expression
@@ -208,12 +228,12 @@ router.put('/:patientId/:recallId', [
 
   } catch (error) {
     console.error('Update recall error:', error);
-    res.status(500).json({ error: 'Failed to update recall' });
+    next(error);
   }
 });
 
 // Delete recall
-router.delete('/:patientId/:recallId', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res) => {
+router.delete('/:patientId/:recallId', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res, next) => {
   try {
     const { patientId, recallId } = req.params;
     const user = req.user;
@@ -226,13 +246,17 @@ router.delete('/:patientId/:recallId', authenticate, authorize('super_admin', 'c
 
     const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
-      return res.status(404).json({ error: 'Recall not found' });
+      const error = new Error('Recall not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const existingRecall = result.Item;
 
     if (user.role !== 'super_admin' && user.clinicId !== existingRecall.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     const deleteParams = {
@@ -246,12 +270,12 @@ router.delete('/:patientId/:recallId', authenticate, authorize('super_admin', 'c
 
   } catch (error) {
     console.error('Delete recall error:', error);
-    res.status(500).json({ error: 'Failed to delete recall' });
+    next(error);
   }
 });
 
 // Send notification for recall
-router.post('/:patientId/:recallId/notify', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res) => {
+router.post('/:patientId/:recallId/notify', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res, next) => {
   try {
     const { patientId, recallId } = req.params;
     const user = req.user;
@@ -264,13 +288,17 @@ router.post('/:patientId/:recallId/notify', authenticate, authorize('super_admin
 
     const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
-      return res.status(404).json({ error: 'Recall not found' });
+      const error = new Error('Recall not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const existingRecall = result.Item;
 
     if (user.role !== 'super_admin' && user.clinicId !== existingRecall.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Update recall with notification info
@@ -297,7 +325,7 @@ router.post('/:patientId/:recallId/notify', authenticate, authorize('super_admin
 
   } catch (error) {
     console.error('Send recall notification error:', error);
-    res.status(500).json({ error: 'Failed to send recall notification' });
+    next(error);
   }
 });
 

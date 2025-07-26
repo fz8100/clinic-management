@@ -19,11 +19,14 @@ router.post('/register', [
   body('lastName').isLength({ min: 1 }).trim(),
   body('role').isIn(['super_admin', 'clinic_admin', 'staff', 'patient']),
   body('clinicId').optional().isUUID()
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { email, password, firstName, lastName, role, clinicId, phoneNumber, dateOfBirth } = req.body;
@@ -40,7 +43,9 @@ router.post('/register', [
 
     const existingUser = await docClient.send(new QueryCommand(existingUserParams));
     if (existingUser.Items.length > 0) {
-      return res.status(400).json({ error: 'User with this email already exists' });
+      const error = new Error('User with this email already exists');
+      error.statusCode = 400;
+      return next(error);
     }
 
     // Hash password
@@ -102,7 +107,7 @@ router.post('/register', [
 
   } catch (error) {
     console.error('Registration error:', error);
-    res.status(500).json({ error: 'Registration failed' });
+    next(error);
   }
 });
 
@@ -110,11 +115,14 @@ router.post('/register', [
 router.post('/login', [
   body('email').isEmail().normalizeEmail(),
   body('password').isLength({ min: 1 })
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { email, password } = req.body;
@@ -132,7 +140,9 @@ router.post('/login', [
     const result = await docClient.send(new QueryCommand(params));
     
     if (result.Items.length === 0) {
-      return res.status(401).json({ error: 'Invalid credentials' });
+      const error = new Error('Invalid credentials');
+      error.statusCode = 401;
+      return next(error);
     }
 
     const user = result.Items[0];
@@ -177,7 +187,9 @@ router.post('/login', [
 
       await docClient.send(new UpdateCommand(updateParams));
       
-      return res.status(401).json({ error: 'Invalid credentials' });
+      const error = new Error('Invalid credentials');
+      error.statusCode = 401;
+      return next(error);
     }
 
     // Generate tokens
@@ -223,14 +235,14 @@ router.post('/login', [
 
   } catch (error) {
     console.error('Login error:', error);
-    res.status(500).json({ error: 'Login failed' });
+    next(error);
   }
 });
 
 // Refresh token
 router.post('/refresh', [
   body('refreshToken').isLength({ min: 1 })
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const { refreshToken } = req.body;
 
@@ -291,7 +303,7 @@ router.post('/refresh', [
 
   } catch (error) {
     console.error('Token refresh error:', error);
-    res.status(500).json({ error: 'Token refresh failed' });
+    next(error);
   }
 });
 
@@ -316,7 +328,7 @@ router.post('/logout', authenticate, async (req, res) => {
 
   } catch (error) {
     console.error('Logout error:', error);
-    res.status(500).json({ error: 'Logout failed' });
+    next(error);
   }
 });
 
@@ -325,11 +337,14 @@ router.post('/change-password', [
   authenticate,
   body('currentPassword').isLength({ min: 1 }),
   body('newPassword').isLength({ min: 8 }).matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/)
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { currentPassword, newPassword } = req.body;
@@ -371,7 +386,7 @@ router.post('/change-password', [
 
   } catch (error) {
     console.error('Password change error:', error);
-    res.status(500).json({ error: 'Password change failed' });
+    next(error);
   }
 });
 
@@ -382,18 +397,21 @@ router.get('/profile', authenticate, async (req, res) => {
     res.json({ user: safeUser });
   } catch (error) {
     console.error('Profile fetch error:', error);
-    res.status(500).json({ error: 'Failed to fetch profile' });
+    next(error);
   }
 });
 
 // Forgot password - send reset email
 router.post('/forgot-password', [
   body('email').isEmail().normalizeEmail()
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { email } = req.body;
@@ -466,7 +484,7 @@ router.post('/forgot-password', [
 
   } catch (error) {
     console.error('Forgot password error:', error);
-    res.status(500).json({ error: 'Failed to process password reset request' });
+    next(error);
   }
 });
 
@@ -474,7 +492,7 @@ router.post('/forgot-password', [
 router.post('/reset-password', [
   body('token').isLength({ min: 32, max: 64 }).isAlphanumeric(),
   body('newPassword').isLength({ min: 8 }).matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/)
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -529,7 +547,7 @@ router.post('/reset-password', [
 
   } catch (error) {
     console.error('Reset password error:', error);
-    res.status(500).json({ error: 'Failed to reset password' });
+    next(error);
   }
 });
 
@@ -573,7 +591,7 @@ router.get('/verify-reset-token/:token', async (req, res) => {
 
   } catch (error) {
     console.error('Verify reset token error:', error);
-    res.status(500).json({ valid: false, error: 'Failed to verify token' });
+    next(error);
   }
 });
 

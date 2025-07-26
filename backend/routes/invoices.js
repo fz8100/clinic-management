@@ -29,7 +29,7 @@ const calculateTax = (subtotal, country) => {
 };
 
 // Get invoices for a patient
-router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res) => {
+router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res, next) => {
   try {
     const { patientId } = req.params;
     const user = req.user;
@@ -42,11 +42,15 @@ router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin',
 
     const patientResult = await docClient.send(new GetCommand(patientParams));
     if (!patientResult.Item) {
-      return res.status(404).json({ error: 'Patient not found' });
+      const error = new Error('Patient not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     if (user.role !== 'super_admin' && user.clinicId !== patientResult.Item.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     const params = {
@@ -69,7 +73,7 @@ router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin',
 
   } catch (error) {
     console.error('Get patient invoices error:', error);
-    res.status(500).json({ error: 'Failed to retrieve patient invoices' });
+    next(error);
   }
 });
 
@@ -82,11 +86,14 @@ router.get('/', [
   query('sortOrder').optional().isIn(['asc', 'desc']),
   query('limit').optional().isInt({ min: 1, max: 100 }),
   query('offset').optional().isInt({ min: 0 })
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { clinicId, search, sortBy = 'createdAt', sortOrder = 'desc', limit = 20, offset = 0 } = req.query;
@@ -94,7 +101,9 @@ router.get('/', [
     
     // Authorization check
     if (req.user.role !== 'super_admin' && req.user.clinicId !== targetClinicId) {
-      return res.status(403).json({ error: 'Access denied to this clinic' });
+      const error = new Error('Access denied to this clinic');
+      error.statusCode = 403;
+      return next(error);
     }
 
     const params = {
@@ -143,7 +152,7 @@ router.get('/', [
     });
   } catch (error) {
     console.error('Get invoices error:', error);
-    res.status(500).json({ error: 'Failed to retrieve invoices' });
+    next(error);
   }
 });
 
@@ -151,7 +160,7 @@ router.get('/', [
 router.get('/:invoiceId', [
   authenticate, 
   authorize('super_admin', 'clinic_admin')
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const { invoiceId } = req.params;
     
@@ -162,22 +171,26 @@ router.get('/:invoiceId', [
 
     const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
-      return res.status(404).json({ error: 'Invoice not found' });
+      const error = new Error('Invoice not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     // Authorization check
     if (req.user.role !== 'super_admin' && req.user.clinicId !== result.Item.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     res.json({ invoice: result.Item });
   } catch (error) {
     console.error('Get invoice error:', error);
-    res.status(500).json({ error: 'Failed to retrieve invoice' });
+    next(error);
   }
 });
 
-// Create invoice (ORIGINAL with TAXATION)
+// Create invoice (UPDATED with INVENTORY MANAGEMENT)
 router.post('/', [
   authenticate,
   authorize('super_admin', 'clinic_admin'),
@@ -189,15 +202,21 @@ router.post('/', [
   body('items.*.unitPrice').isFloat({ min: 0 }),
   body('country').isString().isIn(['US', 'CA', 'MX', 'UK', 'AU']),
   body('dueDate').isISO8601(),
-  body('notes').optional().isString()
-], async (req, res) => {
+  body('notes').optional().isString(),
+  body('inventoryUpdates').optional().isArray(),
+  body('inventoryUpdates.*.productId').optional().isUUID(),
+  body('inventoryUpdates.*.quantityUsed').optional().isInt({ min: 1 })
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
-    const { patientId, patientName, items, country, dueDate, notes } = req.body;
+    const { patientId, patientName, items, country, dueDate, notes, inventoryUpdates = [] } = req.body;
 
     const invoiceId = uuidv4();
     const now = new Date().toISOString();
@@ -213,6 +232,68 @@ router.post('/', [
 
     // Calculate tax and total
     const taxCalculation = calculateTax(subtotal, country);
+
+    // Process inventory updates if any
+    const inventoryErrors = [];
+    if (inventoryUpdates && inventoryUpdates.length > 0) {
+      for (const update of inventoryUpdates) {
+        try {
+          // Get current inventory item
+          const getInventoryParams = {
+            TableName: 'clinic_inventory',
+            Key: { productId: update.productId }
+          };
+
+          const inventoryResult = await docClient.send(new GetCommand(getInventoryParams));
+          if (!inventoryResult.Item) {
+            inventoryErrors.push(`Product ${update.productId} not found in inventory`);
+            continue;
+          }
+
+          const product = inventoryResult.Item;
+          
+          // Check if user has access to this inventory item
+          if (req.user.role !== 'super_admin' && req.user.clinicId !== product.clinicId) {
+            inventoryErrors.push(`Access denied to product ${product.productName}`);
+            continue;
+          }
+
+          // Check if sufficient quantity is available
+          if (product.quantity < update.quantityUsed) {
+            inventoryErrors.push(`Insufficient quantity for ${product.productName}. Available: ${product.quantity}, Required: ${update.quantityUsed}`);
+            continue;
+          }
+
+          // Update inventory quantity
+          const newQuantity = product.quantity - update.quantityUsed;
+          const updateInventoryParams = {
+            TableName: 'clinic_inventory',
+            Key: { productId: update.productId },
+            UpdateExpression: 'SET quantity = :quantity, updatedAt = :updatedAt, updatedBy = :updatedBy',
+            ConditionExpression: 'quantity >= :requiredQuantity',
+            ExpressionAttributeValues: {
+              ':quantity': newQuantity,
+              ':updatedAt': now,
+              ':updatedBy': req.user.userId,
+              ':requiredQuantity': update.quantityUsed
+            }
+          };
+
+          await docClient.send(new UpdateCommand(updateInventoryParams));
+        } catch (error) {
+          console.error(`Error updating inventory for product ${update.productId}:`, error);
+          inventoryErrors.push(`Failed to update inventory for product ${update.productId}: ${error.message}`);
+        }
+      }
+
+      // If there were inventory errors, return them
+      if (inventoryErrors.length > 0) {
+        return res.status(400).json({ 
+          error: 'Inventory update failed', 
+          details: inventoryErrors 
+        });
+      }
+    }
 
     const invoice = {
       invoiceId,
@@ -231,6 +312,7 @@ router.post('/', [
       issueDate: now,
       dueDate,
       notes: notes || '',
+      inventoryUpdates: inventoryUpdates || [], // Track inventory changes
       createdAt: now,
       updatedAt: now,
       createdBy: req.user.userId,
@@ -246,7 +328,7 @@ router.post('/', [
     res.status(201).json({ message: 'Invoice created successfully', invoice });
   } catch (error) {
     console.error('Create invoice error:', error);
-    res.status(500).json({ error: 'Failed to create invoice' });
+    next(error);
   }
 });
 
@@ -258,11 +340,14 @@ router.post('/patient/:patientId', [
   body('amount').isFloat({ min: 0.01 }),
   body('dueDate').isISO8601(),
   body('items').isArray({ min: 1 })
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { patientId } = req.params;
@@ -276,11 +361,15 @@ router.post('/patient/:patientId', [
 
     const patientResult = await docClient.send(new GetCommand(patientParams));
     if (!patientResult.Item) {
-      return res.status(404).json({ error: 'Patient not found' });
+      const error = new Error('Patient not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     if (user.role !== 'super_admin' && user.clinicId !== patientResult.Item.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     const invoiceId = uuidv4();
@@ -315,7 +404,7 @@ router.post('/patient/:patientId', [
 
   } catch (error) {
     console.error('Create invoice error:', error);
-    res.status(500).json({ error: 'Failed to create invoice' });
+    next(error);
   }
 });
 
@@ -332,11 +421,14 @@ router.put('/:invoiceId', [
   body('dueDate').optional().isISO8601(),
   body('status').optional().isIn(['pending', 'sent', 'paid', 'overdue', 'cancelled']),
   body('notes').optional().isString()
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { invoiceId } = req.params;
@@ -349,12 +441,16 @@ router.put('/:invoiceId', [
 
     const existingItem = await docClient.send(new GetCommand(getParams));
     if (!existingItem.Item) {
-      return res.status(404).json({ error: 'Invoice not found' });
+      const error = new Error('Invoice not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     // Authorization check
     if (req.user.role !== 'super_admin' && req.user.clinicId !== existingItem.Item.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     const updates = { ...req.body };
@@ -410,7 +506,7 @@ router.put('/:invoiceId', [
     res.json({ message: 'Invoice updated successfully', invoice: result.Attributes });
   } catch (error) {
     console.error('Update invoice error:', error);
-    res.status(500).json({ error: 'Failed to update invoice' });
+    next(error);
   }
 });
 
@@ -418,7 +514,7 @@ router.put('/:invoiceId', [
 router.post('/:invoiceId/send', [
   authenticate,
   authorize('super_admin', 'clinic_admin')
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const { invoiceId } = req.params;
     
@@ -430,12 +526,16 @@ router.post('/:invoiceId/send', [
 
     const existingItem = await docClient.send(new GetCommand(getParams));
     if (!existingItem.Item) {
-      return res.status(404).json({ error: 'Invoice not found' });
+      const error = new Error('Invoice not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     // Authorization check
     if (req.user.role !== 'super_admin' && req.user.clinicId !== existingItem.Item.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     const updateParams = {
@@ -460,7 +560,7 @@ router.post('/:invoiceId/send', [
     res.json({ message: 'Invoice sent successfully' });
   } catch (error) {
     console.error('Send invoice error:', error);
-    res.status(500).json({ error: 'Failed to send invoice' });
+    next(error);
   }
 });
 
@@ -468,7 +568,7 @@ router.post('/:invoiceId/send', [
 router.delete('/:invoiceId', [
   authenticate,
   authorize('super_admin', 'clinic_admin')
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const { invoiceId } = req.params;
     
@@ -480,12 +580,16 @@ router.delete('/:invoiceId', [
 
     const existingItem = await docClient.send(new GetCommand(getParams));
     if (!existingItem.Item) {
-      return res.status(404).json({ error: 'Invoice not found' });
+      const error = new Error('Invoice not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     // Authorization check
     if (req.user.role !== 'super_admin' && req.user.clinicId !== existingItem.Item.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Soft delete by updating status
@@ -509,7 +613,7 @@ router.delete('/:invoiceId', [
     res.json({ message: 'Invoice deleted successfully' });
   } catch (error) {
     console.error('Delete invoice error:', error);
-    res.status(500).json({ error: 'Failed to delete invoice' });
+    next(error);
   }
 });
 
@@ -517,7 +621,7 @@ router.delete('/:invoiceId', [
 router.get('/tax/rates', [
   authenticate, 
   authorize('super_admin', 'clinic_admin')
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const countries = Object.keys(TAX_RATES).map(code => ({
       code,
@@ -529,7 +633,7 @@ router.get('/tax/rates', [
     res.json({ countries });
   } catch (error) {
     console.error('Get tax rates error:', error);
-    res.status(500).json({ error: 'Failed to retrieve tax rates' });
+    next(error);
   }
 });
 

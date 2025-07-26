@@ -27,13 +27,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { FileText, ArrowLeft, Plus, Trash2, Save, Calculator } from "lucide-react";
+import { FileText, ArrowLeft, Plus, Trash2, Save, Calculator, Package } from "lucide-react";
 import { useToast } from "@/hooks/useToast";
+import ProductSearchPopup from "@/components/ui/product-search-popup";
+import type { InventoryProduct } from "@/store/api/inventoryApi";
 
 interface InvoiceItem {
   description: string;
   quantity: number;
   unitPrice: number;
+  productId?: string; // Add product ID for inventory tracking
 }
 
 export default function AddInvoicePage() {
@@ -58,6 +61,8 @@ export default function AddInvoicePage() {
   const [items, setItems] = useState<InvoiceItem[]>([
     { description: "", quantity: 1, unitPrice: 0 }
   ]);
+
+  const [isProductPopupOpen, setIsProductPopupOpen] = useState(false);
 
   const [createInvoice, { isLoading: isCreating }] = useCreateInvoiceMutation();
   const { data: taxRatesData } = useGetTaxRatesQuery();
@@ -139,6 +144,20 @@ export default function AddInvoicePage() {
     }
   };
 
+  const handleAddProducts = (selectedProducts: (InventoryProduct & { selectedQuantity: number })[]) => {
+    const newItems = selectedProducts.map(product => ({
+      description: product.productName,
+      quantity: product.selectedQuantity,
+      unitPrice: product.unitPrice,
+      productId: product.productId,
+    }));
+
+    setItems(prevItems => [
+      ...prevItems.filter(item => item.description.trim() !== ""), // Remove empty items
+      ...newItems
+    ]);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -155,6 +174,12 @@ export default function AddInvoicePage() {
         country: formData.country,
         dueDate: formData.dueDate,
         notes: formData.notes,
+        inventoryUpdates: items
+          .filter(item => item.productId && item.description.trim() !== "")
+          .map(item => ({
+            productId: item.productId!,
+            quantityUsed: item.quantity,
+          })),
       }).unwrap();
 
       toast.success("Invoice has been created successfully.");
@@ -275,10 +300,21 @@ export default function AddInvoicePage() {
             <CardHeader>
               <CardTitle className="flex items-center justify-between">
                 <span>Invoice Items</span>
-                <Button type="button" variant="outline" size="sm" onClick={addItem}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Item
-                </Button>
+                <div className="flex space-x-2">
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => setIsProductPopupOpen(true)}
+                  >
+                    <Package className="h-4 w-4 mr-2" />
+                    Add Product
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" onClick={addItem}>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Item
+                  </Button>
+                </div>
               </CardTitle>
               <CardDescription>
                 Add items and services to the invoice
@@ -289,12 +325,18 @@ export default function AddInvoicePage() {
                 {items.map((item, index) => (
                   <div key={index} className="flex items-center space-x-2 p-4 border rounded-lg">
                     <div className="flex-1">
-                      <Input
-                        placeholder="Item description *"
-                        value={item.description}
-                        onChange={(e) => handleItemChange(index, 'description', e.target.value)}
-                        required
-                      />
+                      <div className="flex items-center space-x-2">
+                        <Input
+                          placeholder="Item description *"
+                          value={item.description}
+                          onChange={(e) => handleItemChange(index, 'description', e.target.value)}
+                          required
+                          className={item.productId ? "bg-green-50 border-green-200" : ""}
+                        />
+                        {item.productId && (
+                          <Package className="h-4 w-4 text-green-600" title="From Inventory" />
+                        )}
+                      </div>
                     </div>
                     <div className="w-20">
                       <Input
@@ -458,6 +500,13 @@ export default function AddInvoicePage() {
           </Card>
         </div>
       </div>
+
+      {/* Product Search Popup */}
+      <ProductSearchPopup
+        open={isProductPopupOpen}
+        onClose={() => setIsProductPopupOpen(false)}
+        onAddProducts={handleAddProducts}
+      />
     </div>
   );
 }

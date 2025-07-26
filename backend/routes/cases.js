@@ -8,7 +8,7 @@ const { v4: uuidv4 } = require('uuid');
 const router = express.Router();
 
 // Get cases for a patient
-router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res) => {
+router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res, next) => {
   try {
     const { patientId } = req.params;
     const user = req.user;
@@ -21,12 +21,16 @@ router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin',
 
     const patientResult = await docClient.send(new GetCommand(patientParams));
     if (!patientResult.Item) {
-      return res.status(404).json({ error: 'Patient not found' });
+      const error = new Error('Patient not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     // Check clinic access
     if (user.role !== 'super_admin' && user.clinicId !== patientResult.Item.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Get patient cases
@@ -49,12 +53,12 @@ router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin',
 
   } catch (error) {
     console.error('Get patient cases error:', error);
-    res.status(500).json({ error: 'Failed to retrieve patient cases' });
+    next(error);
   }
 });
 
 // Get single case
-router.get('/:patientId/:caseId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res) => {
+router.get('/:patientId/:caseId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res, next) => {
   try {
     const { patientId, caseId } = req.params;
     const user = req.user;
@@ -66,21 +70,25 @@ router.get('/:patientId/:caseId', authenticate, authorize('super_admin', 'clinic
 
     const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
-      return res.status(404).json({ error: 'Case not found' });
+      const error = new Error('Case not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const caseRecord = result.Item;
 
     // Check clinic access
     if (user.role !== 'super_admin' && user.clinicId !== caseRecord.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     res.json({ case: caseRecord });
 
   } catch (error) {
     console.error('Get case error:', error);
-    res.status(500).json({ error: 'Failed to retrieve case' });
+    next(error);
   }
 });
 
@@ -96,11 +104,14 @@ router.post('/:patientId', [
   body('notes').optional().trim().isLength({ max: 2000 }),
   body('appointments').optional().isArray(),
   body('files').optional().isArray()
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { patientId } = req.params;
@@ -124,11 +135,15 @@ router.post('/:patientId', [
 
     const patientResult = await docClient.send(new GetCommand(patientParams));
     if (!patientResult.Item) {
-      return res.status(404).json({ error: 'Patient not found' });
+      const error = new Error('Patient not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     if (user.role !== 'super_admin' && user.clinicId !== patientResult.Item.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     const caseId = uuidv4();
@@ -167,7 +182,7 @@ router.post('/:patientId', [
 
   } catch (error) {
     console.error('Create case error:', error);
-    res.status(500).json({ error: 'Failed to create case' });
+    next(error);
   }
 });
 
@@ -184,11 +199,14 @@ router.put('/:patientId/:caseId', [
   body('appointments').optional().isArray(),
   body('files').optional().isArray(),
   body('status').optional().isIn(['active', 'closed', 'on-hold'])
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { patientId, caseId } = req.params;
@@ -203,19 +221,25 @@ router.put('/:patientId/:caseId', [
 
     const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
-      return res.status(404).json({ error: 'Case not found' });
+      const error = new Error('Case not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const existingCase = result.Item;
 
     // Check clinic access
     if (user.role !== 'super_admin' && user.clinicId !== existingCase.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Only allow creator or clinic admin to edit
     if (user.role === 'staff' && user.userId !== existingCase.createdBy) {
-      return res.status(403).json({ error: 'You can only edit cases you created' });
+      const error = new Error('You can only edit cases you created');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Prepare update expression
@@ -253,12 +277,12 @@ router.put('/:patientId/:caseId', [
 
   } catch (error) {
     console.error('Update case error:', error);
-    res.status(500).json({ error: 'Failed to update case' });
+    next(error);
   }
 });
 
 // Delete case
-router.delete('/:patientId/:caseId', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res) => {
+router.delete('/:patientId/:caseId', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res, next) => {
   try {
     const { patientId, caseId } = req.params;
     const user = req.user;
@@ -271,14 +295,18 @@ router.delete('/:patientId/:caseId', authenticate, authorize('super_admin', 'cli
 
     const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
-      return res.status(404).json({ error: 'Case not found' });
+      const error = new Error('Case not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const existingCase = result.Item;
 
     // Check clinic access
     if (user.role !== 'super_admin' && user.clinicId !== existingCase.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     const deleteParams = {
@@ -292,7 +320,7 @@ router.delete('/:patientId/:caseId', authenticate, authorize('super_admin', 'cli
 
   } catch (error) {
     console.error('Delete case error:', error);
-    res.status(500).json({ error: 'Failed to delete case' });
+    next(error);
   }
 });
 
@@ -303,11 +331,14 @@ router.post('/:patientId/:caseId/appointments', [
   body('appointmentId').notEmpty().isUUID(),
   body('appointmentDate').notEmpty().isISO8601(),
   body('type').notEmpty().trim()
-], async (req, res) => {
+], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
     }
 
     const { patientId, caseId } = req.params;
@@ -322,20 +353,26 @@ router.post('/:patientId/:caseId/appointments', [
 
     const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
-      return res.status(404).json({ error: 'Case not found' });
+      const error = new Error('Case not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const existingCase = result.Item;
 
     // Check clinic access
     if (user.role !== 'super_admin' && user.clinicId !== existingCase.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Check if appointment is already added
     const existingAppointments = existingCase.appointments || [];
     if (existingAppointments.some(apt => apt.appointmentId === appointmentId)) {
-      return res.status(400).json({ error: 'Appointment already added to case' });
+      const error = new Error('Appointment already added to case');
+      error.statusCode = 400;
+      return next(error);
     }
 
     // Add appointment to case
@@ -364,12 +401,12 @@ router.post('/:patientId/:caseId/appointments', [
 
   } catch (error) {
     console.error('Add appointment to case error:', error);
-    res.status(500).json({ error: 'Failed to add appointment to case' });
+    next(error);
   }
 });
 
 // Remove appointment from case
-router.delete('/:patientId/:caseId/appointments/:appointmentId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res) => {
+router.delete('/:patientId/:caseId/appointments/:appointmentId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res, next) => {
   try {
     const { patientId, caseId, appointmentId } = req.params;
     const user = req.user;
@@ -382,14 +419,18 @@ router.delete('/:patientId/:caseId/appointments/:appointmentId', authenticate, a
 
     const result = await docClient.send(new GetCommand(params));
     if (!result.Item) {
-      return res.status(404).json({ error: 'Case not found' });
+      const error = new Error('Case not found');
+      error.statusCode = 404;
+      return next(error);
     }
 
     const existingCase = result.Item;
 
     // Check clinic access
     if (user.role !== 'super_admin' && user.clinicId !== existingCase.clinicId) {
-      return res.status(403).json({ error: 'Access denied' });
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
     }
 
     // Remove appointment from case
@@ -416,7 +457,7 @@ router.delete('/:patientId/:caseId/appointments/:appointmentId', authenticate, a
 
   } catch (error) {
     console.error('Remove appointment from case error:', error);
-    res.status(500).json({ error: 'Failed to remove appointment from case' });
+    next(error);
   }
 });
 
