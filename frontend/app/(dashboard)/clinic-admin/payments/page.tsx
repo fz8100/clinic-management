@@ -74,8 +74,8 @@ import { useToast } from "@/hooks/useToast";
 
 const ITEMS_PER_PAGE = 10;
 
-type SortField = 'createdAt' | 'amount' | 'patientName';
-type SortOrder = 'asc' | 'desc';
+type SortField = "createdAt" | "amount" | "patientName";
+type SortOrder = "asc" | "desc";
 
 export default function PaymentsPage() {
   const router = useRouter();
@@ -86,8 +86,8 @@ export default function PaymentsPage() {
   // State for filters, sorting, and pagination
   const [search, setSearch] = useState("");
   const [paymentTypeFilter, setPaymentTypeFilter] = useState<string>("");
-  const [sortBy, setSortBy] = useState<SortField>('createdAt');
-  const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
+  const [sortBy, setSortBy] = useState<SortField>("createdAt");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
   const [currentPage, setCurrentPage] = useState(1);
 
   // State for modals and dialogs
@@ -104,18 +104,20 @@ export default function PaymentsPage() {
 
   // Fetch data - moved before conditional return
   const { data: paymentTypesData } = useGetPaymentTypesQuery();
-  const { data: paymentsData, isLoading, error } = useGetPaymentsQuery(
-    clinicId
-      ? {
-          clinicId,
-          search: search || undefined,
-          paymentType: paymentTypeFilter || undefined,
-          sortBy,
-          sortOrder,
-          limit: ITEMS_PER_PAGE,
-          offset,
-        }
-      : undefined,
+  const {
+    data: paymentsData,
+    isLoading,
+    error,
+  } = useGetPaymentsQuery(
+    {
+      clinicId: clinicId || "",
+      search: search || undefined,
+      paymentType: paymentTypeFilter || undefined,
+      sortBy,
+      sortOrder,
+      limit: ITEMS_PER_PAGE,
+      offset,
+    },
     { skip: !clinicId }
   );
 
@@ -159,7 +161,9 @@ export default function PaymentsPage() {
   };
 
   const getPaymentTypeLabel = (paymentTypeValue: string) => {
-    const paymentType = paymentTypes.find((pt) => pt.value === paymentTypeValue);
+    const paymentType = paymentTypes.find(
+      (pt) => pt.value === paymentTypeValue
+    );
     return paymentType?.label || paymentTypeValue;
   };
 
@@ -191,10 +195,10 @@ export default function PaymentsPage() {
 
   const handleSort = (field: SortField) => {
     if (sortBy === field) {
-      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+      setSortOrder(sortOrder === "asc" ? "desc" : "asc");
     } else {
       setSortBy(field);
-      setSortOrder('desc');
+      setSortOrder("desc");
     }
     setCurrentPage(1);
   };
@@ -203,7 +207,11 @@ export default function PaymentsPage() {
     if (sortBy !== field) {
       return <ArrowUpDown className="h-4 w-4" />;
     }
-    return sortOrder === 'asc' ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />;
+    return sortOrder === "asc" ? (
+      <ArrowUp className="h-4 w-4" />
+    ) : (
+      <ArrowDown className="h-4 w-4" />
+    );
   };
 
   const handleViewPayment = (payment: Payment) => {
@@ -242,7 +250,9 @@ export default function PaymentsPage() {
       <div className="flex items-center justify-center h-96">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-          <p className="mt-2 text-sm text-muted-foreground">Loading payments...</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Loading payments...
+          </p>
         </div>
       </div>
     );
@@ -269,7 +279,9 @@ export default function PaymentsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Payment Management</h1>
+          <h1 className="text-3xl font-bold text-foreground">
+            Payment Management
+          </h1>
           <p className="text-muted-foreground">
             Track and manage patient payments
           </p>
@@ -305,14 +317,20 @@ export default function PaymentsPage() {
 
             {/* Payment Type Filter */}
             <div className="w-full md:w-48">
-              <Select value={paymentTypeFilter || "all"} onValueChange={handlePaymentTypeFilter}>
+              <Select
+                value={paymentTypeFilter || "all"}
+                onValueChange={handlePaymentTypeFilter}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="All Payment Types" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Payment Types</SelectItem>
                   {paymentTypes.map((paymentType) => (
-                    <SelectItem key={paymentType.value} value={paymentType.value}>
+                    <SelectItem
+                      key={paymentType.value}
+                      value={paymentType.value}
+                    >
                       {paymentType.label}
                     </SelectItem>
                   ))}
@@ -322,10 +340,13 @@ export default function PaymentsPage() {
 
             {/* Sort Options */}
             <div className="w-full md:w-48">
-              <Select 
-                value={`${sortBy}-${sortOrder}`} 
+              <Select
+                value={`${sortBy}-${sortOrder}`}
                 onValueChange={(value) => {
-                  const [field, order] = value.split('-') as [SortField, SortOrder];
+                  const [field, order] = value.split("-") as [
+                    SortField,
+                    SortOrder
+                  ];
                   setSortBy(field);
                   setSortOrder(order);
                   setCurrentPage(1);
@@ -362,34 +383,34 @@ export default function PaymentsPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>
-                    <Button 
-                      variant="ghost" 
-                      onClick={() => handleSort('patientName')}
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("patientName")}
                       className="h-auto p-0 font-semibold"
                     >
                       Patient
-                      {getSortIcon('patientName')}
+                      {getSortIcon("patientName")}
                     </Button>
                   </TableHead>
                   <TableHead>
-                    <Button 
-                      variant="ghost" 
-                      onClick={() => handleSort('amount')}
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("amount")}
                       className="h-auto p-0 font-semibold"
                     >
                       Amount
-                      {getSortIcon('amount')}
+                      {getSortIcon("amount")}
                     </Button>
                   </TableHead>
                   <TableHead>Payment Type</TableHead>
                   <TableHead>
-                    <Button 
-                      variant="ghost" 
-                      onClick={() => handleSort('createdAt')}
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("createdAt")}
                       className="h-auto p-0 font-semibold"
                     >
                       Date
-                      {getSortIcon('createdAt')}
+                      {getSortIcon("createdAt")}
                     </Button>
                   </TableHead>
                   <TableHead>Status</TableHead>
@@ -411,7 +432,9 @@ export default function PaymentsPage() {
                     <TableRow key={payment.paymentId}>
                       <TableCell>
                         <div className="flex flex-col">
-                          <span className="font-medium">{payment.patientName}</span>
+                          <span className="font-medium">
+                            {payment.patientName}
+                          </span>
                           {payment.description && (
                             <span className="text-sm text-muted-foreground">
                               {payment.description.slice(0, 30)}
@@ -422,12 +445,15 @@ export default function PaymentsPage() {
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col">
-                          <span className="font-semibold">{formatCurrency(payment.totalAmount)}</span>
+                          <span className="font-semibold">
+                            {formatCurrency(payment.totalAmount)}
+                          </span>
                           <span className="text-sm text-muted-foreground">
                             Base: {formatCurrency(payment.amount)}
                           </span>
                           <span className="text-xs text-muted-foreground">
-                            Tax: {formatCurrency(payment.taxAmount)} ({payment.taxName})
+                            Tax: {formatCurrency(payment.taxAmount)} (
+                            {payment.taxName})
                           </span>
                         </div>
                       </TableCell>
@@ -489,7 +515,9 @@ export default function PaymentsPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                  onClick={() =>
+                    setCurrentPage((prev) => Math.max(prev - 1, 1))
+                  }
                   disabled={currentPage === 1}
                 >
                   <ChevronLeft className="h-4 w-4" />
@@ -497,7 +525,9 @@ export default function PaymentsPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+                  onClick={() =>
+                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                  }
                   disabled={currentPage === totalPages || !hasMore}
                 >
                   <ChevronRight className="h-4 w-4" />
@@ -522,7 +552,10 @@ export default function PaymentsPage() {
             <div className="mt-6 space-y-6">
               {/* Payment Status */}
               <div className="text-center">
-                <Badge className={getStatusColor(selectedPayment.status)} variant="outline">
+                <Badge
+                  className={getStatusColor(selectedPayment.status)}
+                  variant="outline"
+                >
                   {selectedPayment.status.toUpperCase()}
                 </Badge>
               </div>
@@ -538,12 +571,20 @@ export default function PaymentsPage() {
                 <CardContent>
                   <div className="space-y-2">
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Base Amount:</span>
-                      <span className="font-medium">{formatCurrency(selectedPayment.amount)}</span>
+                      <span className="text-muted-foreground">
+                        Base Amount:
+                      </span>
+                      <span className="font-medium">
+                        {formatCurrency(selectedPayment.amount)}
+                      </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Tax ({selectedPayment.taxName}):</span>
-                      <span className="font-medium">{formatCurrency(selectedPayment.taxAmount)}</span>
+                      <span className="text-muted-foreground">
+                        Tax ({selectedPayment.taxName}):
+                      </span>
+                      <span className="font-medium">
+                        {formatCurrency(selectedPayment.taxAmount)}
+                      </span>
                     </div>
                     <div className="flex justify-between text-lg font-semibold border-t pt-2">
                       <span>Total Amount:</span>
@@ -556,56 +597,84 @@ export default function PaymentsPage() {
               {/* Payment Details */}
               <div className="space-y-4">
                 <div>
-                  <h3 className="font-semibold text-lg">{selectedPayment.patientName}</h3>
+                  <h3 className="font-semibold text-lg">
+                    {selectedPayment.patientName}
+                  </h3>
                   <p className="text-muted-foreground">Patient</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <h4 className="font-medium text-sm text-muted-foreground mb-1">Payment Type</h4>
-                    <p className="text-sm">{getPaymentTypeLabel(selectedPayment.paymentType)}</p>
+                    <h4 className="font-medium text-sm text-muted-foreground mb-1">
+                      Payment Type
+                    </h4>
+                    <p className="text-sm">
+                      {getPaymentTypeLabel(selectedPayment.paymentType)}
+                    </p>
                   </div>
                   <div>
-                    <h4 className="font-medium text-sm text-muted-foreground mb-1">Country</h4>
+                    <h4 className="font-medium text-sm text-muted-foreground mb-1">
+                      Country
+                    </h4>
                     <p className="text-sm">{selectedPayment.country}</p>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <h4 className="font-medium text-sm text-muted-foreground mb-1">Payment Date</h4>
-                    <p className="text-sm">{formatDate(selectedPayment.paymentDate)}</p>
+                    <h4 className="font-medium text-sm text-muted-foreground mb-1">
+                      Payment Date
+                    </h4>
+                    <p className="text-sm">
+                      {formatDate(selectedPayment.paymentDate)}
+                    </p>
                   </div>
                   <div>
-                    <h4 className="font-medium text-sm text-muted-foreground mb-1">Tax Rate</h4>
-                    <p className="text-sm">{(selectedPayment.taxRate * 100).toFixed(1)}%</p>
+                    <h4 className="font-medium text-sm text-muted-foreground mb-1">
+                      Tax Rate
+                    </h4>
+                    <p className="text-sm">
+                      {(selectedPayment.taxRate * 100).toFixed(1)}%
+                    </p>
                   </div>
                 </div>
 
                 {selectedPayment.referenceNumber && (
                   <div>
-                    <h4 className="font-medium text-sm text-muted-foreground mb-1">Reference Number</h4>
-                    <p className="text-sm font-mono">{selectedPayment.referenceNumber}</p>
+                    <h4 className="font-medium text-sm text-muted-foreground mb-1">
+                      Reference Number
+                    </h4>
+                    <p className="text-sm font-mono">
+                      {selectedPayment.referenceNumber}
+                    </p>
                   </div>
                 )}
 
                 {selectedPayment.description && (
                   <div>
-                    <h4 className="font-medium text-sm text-muted-foreground mb-1">Description</h4>
+                    <h4 className="font-medium text-sm text-muted-foreground mb-1">
+                      Description
+                    </h4>
                     <p className="text-sm">{selectedPayment.description}</p>
                   </div>
                 )}
 
                 {selectedPayment.invoiceId && (
                   <div>
-                    <h4 className="font-medium text-sm text-muted-foreground mb-1">Related Invoice</h4>
-                    <p className="text-sm font-mono">{selectedPayment.invoiceId}</p>
+                    <h4 className="font-medium text-sm text-muted-foreground mb-1">
+                      Related Invoice
+                    </h4>
+                    <p className="text-sm font-mono">
+                      {selectedPayment.invoiceId}
+                    </p>
                   </div>
                 )}
 
                 {selectedPayment.notes && (
                   <div>
-                    <h4 className="font-medium text-sm text-muted-foreground mb-1">Notes</h4>
+                    <h4 className="font-medium text-sm text-muted-foreground mb-1">
+                      Notes
+                    </h4>
                     <p className="text-sm">{selectedPayment.notes}</p>
                   </div>
                 )}
@@ -626,12 +695,16 @@ export default function PaymentsPage() {
                       <span>{formatDateTime(selectedPayment.createdAt)}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Last Updated:</span>
+                      <span className="text-muted-foreground">
+                        Last Updated:
+                      </span>
                       <span>{formatDateTime(selectedPayment.updatedAt)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Payment ID:</span>
-                      <span className="text-xs font-mono">{selectedPayment.paymentId}</span>
+                      <span className="text-xs font-mono">
+                        {selectedPayment.paymentId}
+                      </span>
                     </div>
                   </div>
                 </CardContent>
@@ -647,8 +720,9 @@ export default function PaymentsPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Payment</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete this payment for &quot;{paymentToDelete?.patientName}&quot;? 
-              This action cannot be undone.
+              Are you sure you want to delete this payment for &quot;
+              {paymentToDelete?.patientName}&quot;? This action cannot be
+              undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

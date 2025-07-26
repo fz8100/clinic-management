@@ -13,13 +13,7 @@ import {
 import { useGetAppointmentsQuery } from "@/store/api/appointmentsApi";
 import { useGetStaffAvailabilityQuery } from "@/store/api/staffAvailabilityApi";
 import { useGetClinicUsersQuery } from "@/store/api/usersApi";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -37,6 +31,8 @@ import {
   UserPlusIcon,
   PlusIcon,
 } from "@heroicons/react/24/outline";
+import AppointmentDetail from "./appoinment-detail/page";
+import { Appointment } from "./types";
 
 // Setup the localizer for react-big-calendar with 24-hour format
 const localizer = momentLocalizer(moment);
@@ -91,6 +87,10 @@ export default function AppointmentsPage() {
   const [selectedStaff, setSelectedStaff] = useState<string>("all");
   const [currentView, setCurrentView] = useState<View>("month");
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [selectedAppointment, setSelectedAppointment] = useState<
+    undefined | Appointment
+  >(undefined);
+  const [viewSidebarOpen, setViewSidebarOpen] = useState(false);
 
   // Calculate date range for queries
   const dateRange = useMemo(() => {
@@ -288,10 +288,12 @@ export default function AppointmentsPage() {
 
   const handleSelectEvent = (event: AppointmentEvent | AvailabilityEvent) => {
     if ("appointmentId" in event) {
-      // Handle appointment click
+      const selectedAppointment = appointmentsData?.appointments?.find(
+        (apt) => apt.appointmentId === event.appointmentId
+      );
       console.log("Selected appointment:", event);
-      // You could open a modal or navigate to appointment details
-      // router.push(`/clinic-admin/appointments/${event.appointmentId}`);
+      setSelectedAppointment(selectedAppointment);
+      setViewSidebarOpen(true);
     }
   };
 
@@ -342,7 +344,6 @@ export default function AppointmentsPage() {
           New Appointment
         </button>
       </div>
-
       {/* Controls */}
       <div className="flex justify-between items-center mb-6">
         <div className="flex items-center bg-white border border-gray-200 rounded-lg px-4 py-2">
@@ -378,7 +379,6 @@ export default function AppointmentsPage() {
           </div>
         </div>
       </div>
-
       {/* Statistics Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
         <BlockCard
@@ -419,7 +419,6 @@ export default function AppointmentsPage() {
           icon={UserPlusIcon}
         />
       </div>
-
       {/* Calendar */}
       <div className="bg-white p-6 rounded-xl border border-gray-200">
         <div className="flex justify-between items-center mb-4">
@@ -520,6 +519,12 @@ export default function AppointmentsPage() {
           />
         </div>
       </div>
+      <AppointmentDetail
+        viewSidebarOpen={viewSidebarOpen}
+        setViewSidebarOpen={setViewSidebarOpen}
+        appointment={selectedAppointment || undefined}
+      />
+      ;
     </div>
   );
 }
