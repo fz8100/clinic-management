@@ -41,7 +41,7 @@ export default function CreateStaffPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [createdUserId, setCreatedUserId] = useState<string | null>(null);
 
-  const handleInputChange = (field: string, value: string) => {
+  const handleInputChange = (field: string, value: string | boolean) => {
     setFormData(prev => ({
       ...prev,
       [field]: value
@@ -86,11 +86,28 @@ export default function CreateStaffPage() {
       return;
     }
 
+    // Clean up phone number - remove non-digits
+    const cleanedPhoneNumber = formData.phoneNumber?.replace(/\D/g, '');
+    
+    // Prepare the data with proper types
+    const submitData = {
+      ...formData,
+      clinicId: clinicId || undefined,
+      phoneNumber: cleanedPhoneNumber || undefined,
+      // Ensure boolean type for generateCredentials
+      generateCredentials: Boolean(formData.generateCredentials),
+      // Remove empty strings to avoid validation issues
+      department: formData.department || undefined,
+      specialization: formData.specialization || undefined,
+      bio: formData.bio || undefined,
+      username: formData.username || undefined,
+      password: formData.password || undefined,
+    };
+
+    console.log('Submitting staff data:', submitData);
+
     try {
-      const result = await createStaff({
-        ...formData,
-        clinicId: clinicId || '',
-      }).unwrap();
+      const result = await createStaff(submitData).unwrap();
 
       if (result && result.staff && result.staff.userId) {
         setCreatedUserId(result.staff.userId);
@@ -100,8 +117,20 @@ export default function CreateStaffPage() {
         toast.error('Staff member created but unable to proceed with image upload. Please refresh the page.');
       }
     } catch (error: any) {
-      console.error('Staff creation error:', error);
-      toast.error(error.data?.message || 'Failed to create staff member');
+      console.error('Staff creation error details:', error);
+      
+      // Handle validation errors specifically
+      if (error.status === 400 && error.data?.details) {
+        const validationErrors = error.data.details;
+        console.error('Validation errors:', validationErrors);
+        
+        // Show first validation error
+        const firstError = Array.isArray(validationErrors) ? validationErrors[0] : validationErrors;
+        const errorMessage = firstError?.msg || firstError?.message || 'Validation failed';
+        toast.error(`Validation Error: ${errorMessage}`);
+      } else {
+        toast.error(error.data?.message || error.data?.error || 'Failed to create staff member');
+      }
     }
   };
 
@@ -277,7 +306,7 @@ export default function CreateStaffPage() {
               <div className="flex items-center space-x-3">
                 <Switch
                   checked={formData.generateCredentials}
-                  onCheckedChange={(checked) => handleInputChange('generateCredentials', checked.toString())}
+                  onCheckedChange={(checked) => handleInputChange('generateCredentials', checked)}
                 />
                 <div>
                   <Label className="text-sm font-medium">Generate Login Credentials</Label>

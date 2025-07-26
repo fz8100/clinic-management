@@ -30,7 +30,8 @@ const inventoryImagesRoutes = require("./routes/inventoryImages");
 
 const { auditLogger } = require("./middleware/auditLog");
 const { errorHandler } = require("./middleware/errorHandler");
-const { ensureCorsHeaders } = require("./middleware/corsHelper");
+const { ensureCorsHeaders, corsDebugger, handlePreflight } = require("./middleware/corsHelper");
+const { corsSecurityMiddleware } = require("./middleware/corsSecurityValidator");
 
 const app = express();
 
@@ -71,15 +72,53 @@ const limiter = rateLimit({
 });
 app.use(limiter);
 
-// CORS configuration
+// Enhanced CORS configuration
+const getCorsOrigins = () => {
+  if (process.env.NODE_ENV === "production") {
+    // Production: Use environment variable or fallback
+    const prodOrigins = process.env.ALLOWED_ORIGINS || process.env.FRONTEND_URL || 'https://your-clinic-domain.com';
+    return prodOrigins.split(',').map(origin => origin.trim());
+  } else {
+    // Development: Include all possible local variants
+    const devOrigins = [
+      'http://localhost:3000',
+      'https://localhost:3000',
+      'http://127.0.0.1:3000',
+      'https://127.0.0.1:3000',
+      'http://localhost:3001', // In case frontend runs on different port
+      'https://localhost:3001'
+    ];
+    
+    // Add custom dev URLs from environment
+    if (process.env.DEV_FRONTEND_URL) {
+      devOrigins.push(...process.env.DEV_FRONTEND_URL.split(',').map(url => url.trim()));
+    }
+    
+    return devOrigins;
+  }
+};
+
 app.use(
   cors({
-    origin:
-      process.env.NODE_ENV === "production"
-        ? ["https://your-clinic-domain.com"]
-        : ["http://localhost:3000", "https://localhost:3000"],
+    origin: (origin, callback) => {
+      const allowedOrigins = getCorsOrigins();
+      
+      // Allow requests with no origin (like mobile apps or curl requests) in development
+      if (!origin && process.env.NODE_ENV === 'development') {
+        return callback(null, true);
+      }
+      
+      // Check if origin is allowed
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        // Log rejected origins for debugging
+        console.warn(`CORS: Rejected origin ${origin}. Allowed origins:`, allowedOrigins);
+        callback(new Error('Not allowed by CORS policy'), false);
+      }
+    },
     credentials: true,
-    methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+    methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "HEAD"],
     allowedHeaders: [
       "Origin",
       "X-Requested-With",
@@ -87,24 +126,31 @@ app.use(
       "Accept",
       "Authorization",
       "Cache-Control",
+      "X-CSRF-Token",
+      "X-Requested-With",
+      "If-Modified-Since"
     ],
-    exposedHeaders: ["Authorization"],
+    exposedHeaders: ["Authorization", "X-Total-Count", "X-RateLimit-Remaining"],
     optionsSuccessStatus: 200,
     preflightContinue: false,
+    maxAge: 86400 // Cache preflight for 24 hours
   })
 );
 
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 
+// CORS security validation (always active)
+app.use(corsSecurityMiddleware);
+
+// CORS debugging middleware (development only)
+app.use(corsDebugger);
+
 // Audit logging middleware
 app.use(auditLogger);
 
-// Handle all preflight requests explicitly
-app.options('*', (req, res) => {
-  ensureCorsHeaders(req, res);
-  res.status(200).end();
-});
+// Handle all preflight requests explicitly with enhanced handler
+app.options('*', handlePreflight);
 
 // Health check endpoint
 app.get("/health", (req, res) => {
@@ -167,6 +213,42 @@ process.on("unhandledRejection", (reason, promise) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-  console.log(`Environment: ${process.env.NODE_ENV}`);
+  console.log(`🚀 Server running on port ${PORT}`);
+  console.log(`📊 Environment: ${process.env.NODE_ENV}`);
+  
+  // Log CORS configuration for debugging
+  const getCorsOrigins = () => {
+    if (process.env.NODE_ENV === "production") {
+      const prodOrigins = process.env.ALLOWED_ORIGINS || process.env.FRONTEND_URL || 'https://your-clinic-domain.com';
+      return prodOrigins.split(',').map(origin => origin.trim());
+    } else {
+      const devOrigins = [
+        'http://localhost:3000',
+        'https://localhost:3000',
+        'http://127.0.0.1:3000',
+        'https://127.0.0.1:3000',
+        'http://localhost:3001',
+        'https://localhost:3001'
+      ];
+      
+      if (process.env.DEV_FRONTEND_URL) {
+        devOrigins.push(...process.env.DEV_FRONTEND_URL.split(',').map(url => url.trim()));
+      }
+      
+      return devOrigins;
+    }
+  };
+  
+  console.log(`🌐 CORS Allowed Origins:`, getCorsOrigins());
+  console.log(`🔗 Frontend URL: ${process.env.FRONTEND_URL || 'http://localhost:3000'}`);
+  
+  if (process.env.NODE_ENV === 'development') {
+    console.log(`\n🛠️  Development Mode Active:`);
+    console.log(`   • CORS debugging enabled`);
+    console.log(`   • Additional localhost variants allowed`);
+    console.log(`   • Check console for CORS request logs`);
+  }
+  
+  console.log(`\n📋 Server ready at: http://localhost:${PORT}`);
+  console.log(`📋 Health check: http://localhost:${PORT}/health`);
 });

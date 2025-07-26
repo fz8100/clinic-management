@@ -185,20 +185,32 @@ router.get("/", authenticate, async (req, res, next) => {
           endDate + "T23:59:59.999Z";
       }
     } else {
-      // Default: get appointments based on user role
+      // Default: get appointments based on user role - SECURE: Only user's own data
       if (user.role === "patient") {
+        // Patients can only see their own appointments
         params.IndexName = "patient-appointments-index";
         params.KeyConditionExpression = "patientId = :patientId";
         params.ExpressionAttributeValues = { ":patientId": user.userId };
       } else if (user.role === "staff") {
+        // Staff can only see their own appointments by default
         params.IndexName = "staff-appointments-index";
         params.KeyConditionExpression = "staffId = :staffId";
         params.ExpressionAttributeValues = { ":staffId": user.userId };
+      } else if (user.role === "clinic_admin") {
+        // SECURITY FIX: Clinic admins must explicitly specify what they want
+        // No more default clinic-wide queries to prevent data leakage
+        return res.status(400).json({ 
+          error: "Missing required parameters. Please specify 'clinicId', 'staffId', or 'patientId' to retrieve appointment data.",
+          hint: "Use specific parameters to query appointments: ?clinicId=X or ?staffId=Y or ?patientId=Z"
+        });
+      } else if (user.role === "super_admin") {
+        // Super admins must also be explicit
+        return res.status(400).json({ 
+          error: "Missing required parameters. Please specify 'clinicId', 'staffId', or 'patientId' to retrieve appointment data.",
+          hint: "Super admins must explicitly specify which appointments to retrieve"
+        });
       } else {
-        // Admin users - get clinic appointments
-        params.IndexName = "clinic-appointments-index";
-        params.KeyConditionExpression = "clinicId = :clinicId";
-        params.ExpressionAttributeValues = { ":clinicId": user.clinicId };
+        return res.status(403).json({ error: "Insufficient permissions" });
       }
 
       if (startDate && endDate) {

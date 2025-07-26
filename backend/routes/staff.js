@@ -113,12 +113,31 @@ router.post('/', [
   body('firstName').notEmpty().trim().isLength({ min: 1, max: 50 }),
   body('lastName').notEmpty().trim().isLength({ min: 1, max: 50 }),
   body('email').isEmail().normalizeEmail(),
-  body('phoneNumber').optional().isMobilePhone(),
+  body('phoneNumber').optional().custom((value) => {
+    // Allow empty string or valid phone number formats
+    if (!value || value === '') return true;
+    // Remove non-digit characters for validation
+    const cleanPhone = value.replace(/\D/g, '');
+    // Check if it has at least 10 digits (US format)
+    if (cleanPhone.length < 10) {
+      throw new Error('Phone number must have at least 10 digits');
+    }
+    return true;
+  }),
   body('specialization').optional().trim().isLength({ max: 100 }),
   body('department').optional().trim().isLength({ max: 50 }),
   body('role').optional().isIn(['staff']),
   body('bio').optional().trim().isLength({ max: 500 }),
-  body('clinicId').optional().isUUID(),
+  body('clinicId').optional().custom((value) => {
+    // Allow empty string or valid UUID
+    if (!value || value === '') return true;
+    // Basic UUID format check
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(value)) {
+      throw new Error('Clinic ID must be a valid UUID format');
+    }
+    return true;
+  }),
   body('username').optional().trim().isLength({ min: 3, max: 50 }),
   body('password').optional().trim().isLength({ min: 8 }),
   body('generateCredentials').optional().isBoolean()
@@ -126,9 +145,13 @@ router.post('/', [
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
+      const errorDetails = errors.array();
+      console.log('Staff creation validation errors:', errorDetails);
+      console.log('Request body:', req.body);
+      
       const error = new Error('Validation failed');
       error.statusCode = 400;
-      error.details = errors.array();
+      error.details = errorDetails;
       return next(error);
     }
 

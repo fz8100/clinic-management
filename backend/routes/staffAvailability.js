@@ -225,15 +225,27 @@ router.get(
           params.ExpressionAttributeValues[":endDate"] = endDate;
         }
       } else {
-        // Default based on user role
+        // Default based on user role - SECURE: Only return user's own data by default
         if (user.role === "staff") {
+          // Staff can only see their own availability
           params.IndexName = "staff-availability-index";
           params.KeyConditionExpression = "staffId = :staffId";
           params.ExpressionAttributeValues = { ":staffId": user.userId };
+        } else if (user.role === "clinic_admin") {
+          // Clinic admins must explicitly specify what they want to see
+          // Don't return all clinic data by default for security
+          return res.status(400).json({ 
+            error: "Missing required parameters. Please specify 'staffId' or 'clinicId' to retrieve availability data.",
+            hint: "Use 'staffId' for specific staff or 'clinicId' for clinic-wide data"
+          });
+        } else if (user.role === "super_admin") {
+          // Super admins must also be explicit about what they want
+          return res.status(400).json({ 
+            error: "Missing required parameters. Please specify 'staffId' or 'clinicId' to retrieve availability data.",
+            hint: "Super admins must explicitly specify which data to retrieve"
+          });
         } else {
-          params.IndexName = "clinic-staff-availability-index";
-          params.KeyConditionExpression = "clinicId = :clinicId";
-          params.ExpressionAttributeValues = { ":clinicId": user.clinicId };
+          return res.status(403).json({ error: "Insufficient permissions" });
         }
 
         if (date) {

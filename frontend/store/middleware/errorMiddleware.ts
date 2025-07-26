@@ -39,8 +39,40 @@ export const baseQueryWithRateLimit = async (args: any, api: any, extraOptions: 
   if (result.error && typeof result.error.status === 'string') {
     // Convert string errors to a more manageable format
     if (result.error.status === 'FETCH_ERROR' || result.error.status === 'PARSING_ERROR') {
-      console.warn('Network error detected, preventing cascade failures');
-      // Don't propagate network errors that could cause CORS cascade
+      console.warn('Network error detected:', result.error);
+      
+      // Check if it's a CORS error
+      const errorMessage = result.error.error || '';
+      const isCorsError = errorMessage.includes('CORS') || 
+                         errorMessage.includes('Access-Control-Allow-Origin') ||
+                         errorMessage.includes('has been blocked by CORS policy');
+      
+      if (isCorsError) {
+        console.error('CORS ERROR DETECTED:', {
+          endpoint: args,
+          error: result.error,
+          timestamp: new Date().toISOString()
+        });
+        
+        return {
+          error: {
+            status: 'CORS_ERROR',
+            data: {
+              message: 'CORS policy error. Please check server configuration.',
+              originalError: result.error,
+              troubleshooting: {
+                check: [
+                  'Backend server is running on correct port (4379)',
+                  'Frontend URL is in ALLOWED_ORIGINS environment variable',
+                  'CORS middleware is properly configured'
+                ]
+              }
+            }
+          }
+        };
+      }
+      
+      // Don't propagate other network errors that could cause cascade failures
       return {
         error: {
           status: 'CUSTOM_ERROR',
@@ -108,6 +140,15 @@ export const rtkQueryErrorLogger: Middleware =
               break
             case 'CUSTOM_ERROR':
               // Custom error message is already set
+              break
+            case 'CORS_ERROR':
+              errorMessage = 'CORS configuration error. Please contact system administrator.'
+              // Log detailed CORS error for debugging
+              console.group('🚨 CORS ERROR DETAILS')
+              console.error('This is a CORS configuration issue that needs to be fixed:')
+              console.error('Error payload:', action.payload)
+              console.error('Troubleshooting steps:', action.payload?.data?.troubleshooting)
+              console.groupEnd()
               break
           }
         }

@@ -53,8 +53,22 @@ import {
   Edit,
 } from "lucide-react";
 
-// Setup the localizer for react-big-calendar with 24-hour format
+// Setup the localizer for react-big-calendar with 24-hour format and local timezone
 const localizer = momentLocalizer(moment);
+
+// Utility function to parse dates consistently for calendar display
+const parseCalendarDate = (dateString: string): Date => {
+  // Ensure we parse in local timezone and handle both ISO strings and date+time combinations
+  const parsed = moment(dateString);
+  
+  // If parsing failed or resulted in invalid date, log error
+  if (!parsed.isValid()) {
+    console.error('Invalid date string for calendar:', dateString);
+    return new Date(); // fallback to current time
+  }
+  
+  return parsed.toDate();
+};
 
 // Define 24-hour time formats
 const formats = {
@@ -169,15 +183,19 @@ export default function StaffAvailabilityPage() {
 
   const { data: appointmentsData, isLoading: isLoadingAppointments } =
     useGetAppointmentsQuery(
-      clinicId && selectedStaff
+      selectedStaff
         ? {
-            clinicId,
-            staffId: selectedStaff,
+            // SECURITY FIX: For staff users, only query by staffId (no clinicId)
+            // This prevents the backend from returning clinic-wide data
+            ...(userRole === "staff" 
+              ? { staffId: selectedStaff } // Staff users: only staffId parameter
+              : { clinicId, staffId: selectedStaff } // Admins: both parameters
+            ),
             startDate: dateRange.startDate,
             endDate: dateRange.endDate,
           }
         : undefined,
-      { skip: !clinicId || !selectedStaff }
+      { skip: !selectedStaff }
     );
 
   const {
@@ -187,13 +205,20 @@ export default function StaffAvailabilityPage() {
   } = useGetStaffAvailabilityQuery(
     clinicId && selectedStaff
       ? {
-          clinicId,
+          // Always specify staffId explicitly for security
           staffId: selectedStaff,
           startDate: dateRange.startDate,
           endDate: dateRange.endDate,
         }
+      : userRole === "staff" && user?.userId
+      ? {
+          // For staff users, only query their own data
+          staffId: user.userId,
+          startDate: dateRange.startDate,
+          endDate: dateRange.endDate,
+        }
       : undefined,
-    { skip: !clinicId || !selectedStaff }
+    { skip: !clinicId || (!selectedStaff && userRole !== "staff") }
   );
 
   // Redirect if not staff or admin
@@ -237,10 +262,25 @@ export default function StaffAvailabilityPage() {
     if (!appointmentsData?.appointments) return [];
 
     return appointmentsData.appointments.map((appointment) => {
-      const startDate = new Date(appointment.appointmentDate);
-      const endDate = new Date(
-        startDate.getTime() + appointment.duration * 60000
-      );
+      // FIX: Use moment.js for consistent date parsing to avoid timezone issues
+      // Parse in local timezone to prevent calendar positioning errors
+      const startDate = moment(appointment.appointmentDate).local().toDate();
+      const endDate = moment(appointment.appointmentDate)
+        .local()
+        .add(appointment.duration, 'minutes')
+        .toDate();
+      
+      // Debug logging for time positioning issues
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Appointment time debug:', {
+          appointmentId: appointment.appointmentId,
+          originalDate: appointment.appointmentDate,
+          parsedStart: startDate,
+          parsedEnd: endDate,
+          startHour: startDate.getHours(),
+          startMinute: startDate.getMinutes()
+        });
+      }
 
       const staff = staffMembers.find((s) => s.userId === appointment.staffId);
       const staffName = staff
@@ -277,8 +317,20 @@ export default function StaffAvailabilityPage() {
         : "Unknown Staff";
 
       availability.timeSlots.forEach((slot, index) => {
-        const startDate = new Date(`${availability.date}T${slot.startTime}:00`);
-        const endDate = new Date(`${availability.date}T${slot.endTime}:00`);
+        // FIX: Use moment.js for consistent date/time parsing in local timezone
+        const startDate = moment(`${availability.date}T${slot.startTime}:00`).local().toDate();
+        const endDate = moment(`${availability.date}T${slot.endTime}:00`).local().toDate();
+        
+        // Debug logging for availability positioning
+        if (process.env.NODE_ENV === 'development' && index === 0) {
+          console.log('Availability time debug:', {
+            date: availability.date,
+            slot: slot,
+            parsedStart: startDate,
+            parsedEnd: endDate,
+            startHour: startDate.getHours()
+          });
+        }
 
         events.push({
           id: `${availability.availabilityId}-${index}`,
