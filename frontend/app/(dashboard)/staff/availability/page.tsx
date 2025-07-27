@@ -27,6 +27,9 @@ import { Users, UserCheck } from "lucide-react";
 import AvailabilityManagement from "../modals/availability-management";
 import { AppointmentEvent, AvailabilityEvent, CalendarEvent } from "../types";
 import ViewAvailabilityModal from "../modals/view-availability";
+import { getCalendarStyles } from "./utils";
+import { getExactTime } from "../../utils/date-util";
+import CustomMonthView from "./components/CustomMonthView";
 
 // Setup the localizer for react-big-calendar with 24-hour format and local timezone
 const localizer = momentLocalizer(moment);
@@ -212,62 +215,7 @@ export default function StaffAvailabilityPage() {
   // Event style getter
   const eventStyleGetter = useCallback(
     (event: CalendarEvent) => {
-      let backgroundColor = "#3174ad";
-      let borderColor = "#3174ad";
-
-      if (event.resource?.type === "summary") {
-        backgroundColor = "#06b6d4";
-        borderColor = backgroundColor;
-      } else if (event.resource?.type === "availability") {
-        // Find the corresponding availability event to get the availability status
-        const availEvent = availabilityEvents.find(
-          (avail) => avail.id === event.id
-        );
-        backgroundColor = availEvent?.isAvailable ? "#22c55e" : "#ef4444";
-        borderColor = backgroundColor;
-        return {
-          style: {
-            backgroundColor,
-            borderColor,
-            opacity: 0.7,
-            color: "white",
-            border: "none",
-            fontSize: "12px",
-          },
-        };
-      } else if (event.resource?.type === "appointment") {
-        // Regular appointment in day view
-        const appointment = event.resource.appointment!;
-        switch (appointment.status) {
-          case "scheduled":
-            backgroundColor = "#f59e0b";
-            break;
-          case "confirmed":
-            backgroundColor = "#06b6d4";
-            break;
-          case "in-progress":
-            backgroundColor = "#8b5cf6";
-            break;
-          case "completed":
-            backgroundColor = "#22c55e";
-            break;
-          case "cancelled":
-            backgroundColor = "#ef4444";
-            break;
-          case "no-show":
-            backgroundColor = "#6b7280";
-            break;
-        }
-      }
-
-      return {
-        style: {
-          backgroundColor,
-          borderColor,
-          color: "white",
-          border: "none",
-        },
-      };
+      return getCalendarStyles(event, availabilityEvents);
     },
     [availabilityEvents]
   );
@@ -441,15 +389,39 @@ export default function StaffAvailabilityPage() {
     );
   }
 
-  const handleSelectEvent = (event: CalendarEvent) => {
-    if (event.resource?.type === "summary") {
-      // Open appointments sidebar with appointments for this day
-      setSelectedAppointments(event.resource.appointments || []);
+  const handleSelectEvent = (
+    event:
+      | CalendarEvent
+      | AppointmentEvent
+      | { appointments: AppointmentEvent[] }
+  ) => {
+    // Handle custom month view events
+    if ("appointments" in event) {
+      // Multiple appointments selected
+      setSelectedAppointments(event.appointments);
       setSelectedAppointment(null);
       setAppointmentsSidebarOpen(true);
-    } else if (event.resource?.type === "appointment") {
+      return;
+    }
+
+    // Handle single appointment from custom month view
+    if ("appointmentId" in event) {
+      setSelectedAppointment(event as AppointmentEvent);
+      setSelectedAppointments([]);
+      setAppointmentsSidebarOpen(true);
+      return;
+    }
+
+    // Handle react-big-calendar events
+    const calendarEvent = event as CalendarEvent;
+    if (calendarEvent.resource?.type === "summary") {
+      // Open appointments sidebar with appointments for this day
+      setSelectedAppointments(calendarEvent.resource.appointments || []);
+      setSelectedAppointment(null);
+      setAppointmentsSidebarOpen(true);
+    } else if (calendarEvent.resource?.type === "appointment") {
       // Open appointments sidebar with specific appointment details
-      setSelectedAppointment(event.resource.appointment!);
+      setSelectedAppointment(calendarEvent.resource.appointment!);
       setSelectedAppointments([]);
       setAppointmentsSidebarOpen(true);
     }
@@ -486,27 +458,6 @@ export default function StaffAvailabilityPage() {
 
       {/* Controls */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-4">
-          {/* Staff selection for admins */}
-          {userRole === "clinic_admin" && (
-            <div className="flex items-center space-x-2">
-              <Users className="h-4 w-4" />
-              <Select value={selectedStaff} onValueChange={setSelectedStaff}>
-                <SelectTrigger className="w-48">
-                  <SelectValue placeholder="Select staff member" />
-                </SelectTrigger>
-                <SelectContent>
-                  {staffMembers.map((staff) => (
-                    <SelectItem key={staff.userId} value={staff.userId}>
-                      {staff.firstName} {staff.lastName}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-        </div>
-
         {/* Legend */}
         <div className="flex items-center space-x-4 text-sm">
           <div className="flex items-center space-x-2">
@@ -522,33 +473,83 @@ export default function StaffAvailabilityPage() {
             <span>Busy</span>
           </div>
         </div>
+
+        {/* View Controls */}
+        <div className="flex items-center space-x-2">
+          <button
+            onClick={() => setCurrentView("month")}
+            className={`px-3 py-1 text-sm rounded ${
+              currentView === "month"
+                ? "bg-blue-500 text-white"
+                : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+            }`}
+          >
+            Month
+          </button>
+          <button
+            onClick={() => setCurrentView("week")}
+            className={`px-3 py-1 text-sm rounded ${
+              currentView === "week"
+                ? "bg-blue-500 text-white"
+                : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+            }`}
+          >
+            Week
+          </button>
+          <button
+            onClick={() => setCurrentView("day")}
+            className={`px-3 py-1 text-sm rounded ${
+              currentView === "day"
+                ? "bg-blue-500 text-white"
+                : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+            }`}
+          >
+            Day
+          </button>
+        </div>
       </div>
 
       {/* Calendar */}
       <Card>
         <CardContent className="p-6">
           <div style={{ overflow: "hidden" }}>
-            <Calendar
-              localizer={localizer}
-              events={calendarEvents}
-              startAccessor="start"
-              endAccessor="end"
-              style={{ height: "100%", minHeight: "600px" }}
-              onSelectEvent={handleSelectEvent}
-              onSelectSlot={handleSelectSlot}
-              selectable
-              view={currentView}
-              onView={setCurrentView}
-              date={currentDate}
-              onNavigate={setCurrentDate}
-              eventPropGetter={eventStyleGetter}
-              formats={formats}
-              step={15}
-              timeslots={4}
-              min={new Date(2024, 0, 1, 0, 0)} // 12:00 AM (midnight)
-              max={new Date(2024, 0, 1, 23, 59)} // 11:59 PM
-              views={["month", "week", "day"]}
-            />
+            {currentView === "month" ? (
+              <CustomMonthView
+                currentDate={currentDate}
+                onNavigate={setCurrentDate}
+                appointmentEvents={appointmentEvents}
+                availabilityEvents={availabilityEvents}
+                onSelectSlot={handleSelectSlot}
+                onSelectEvent={handleSelectEvent}
+              />
+            ) : (
+              <Calendar
+                localizer={localizer}
+                events={calendarEvents}
+                startAccessor="start"
+                endAccessor="end"
+                style={{ height: "100%", minHeight: "600px" }}
+                onSelectEvent={handleSelectEvent}
+                onSelectSlot={handleSelectSlot}
+                selectable
+                view={currentView}
+                onView={setCurrentView}
+                date={currentDate}
+                onNavigate={setCurrentDate}
+                formats={formats}
+                step={15}
+                timeslots={2}
+                min={new Date(2024, 0, 1, 0, 0)} // 12:00 AM (midnight)
+                max={new Date(2024, 0, 1, 23, 59)} // 11:59 PM
+                views={["month", "week", "day"]}
+                eventPropGetter={(event) => {
+                  const className = eventStyleGetter(
+                    event as AppointmentEvent | AvailabilityEvent
+                  );
+                  return { className };
+                }}
+              />
+            )}
           </div>
         </CardContent>
       </Card>

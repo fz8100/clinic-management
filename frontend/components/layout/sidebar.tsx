@@ -19,6 +19,7 @@ import {
   ChatBubbleLeftRightIcon,
   CogIcon,
   QuestionMarkCircleIcon,
+  ClipboardDocumentCheckIcon,
 } from "@heroicons/react/24/outline";
 
 interface NavigationItem {
@@ -85,9 +86,15 @@ const navigationItems: NavigationItem[] = [
     roles: ["super_admin", "clinic_admin"],
   },
   {
+    name: "My Availability",
+    href: "/staff/availability",
+    icon: CalendarIcon,
+    roles: ["staff"],
+  },
+  {
     name: "My Appointments",
     href: "/staff/appointments",
-    icon: CalendarIcon,
+    icon: ClipboardDocumentCheckIcon,
     roles: ["staff"],
   },
   {
@@ -96,6 +103,7 @@ const navigationItems: NavigationItem[] = [
     icon: UserIcon,
     roles: ["staff"],
   },
+
   {
     name: "My Appointments",
     href: "/patient/appointments",
@@ -116,10 +124,12 @@ export const Sidebar: React.FC = () => {
   if (!user) return null;
 
   return (
-    <aside className={cn(
-      "bg-white border-r border-gray-200 flex flex-col transition-all duration-300 h-screen",
-      isCollapsed ? "w-16" : "w-64"
-    )}>
+    <aside
+      className={cn(
+        "bg-white border-r border-gray-200 flex flex-col transition-all duration-300 h-screen",
+        isCollapsed ? "w-16" : "w-64"
+      )}
+    >
       {/* Logo/Brand */}
       <div className="flex items-center p-4 border-b border-gray-200">
         <div className="flex items-center justify-center h-12 w-12 bg-blue-500 rounded-full text-white font-bold text-xl">
