@@ -42,6 +42,9 @@ import {
   X,
 } from "lucide-react";
 import { useToast } from "@/hooks/useToast";
+import DeclineAppointmentModal from "./modals/decline-appointment";
+import AppointmentDetail from "../clinic-admin/appointments/appoinment-detail/page";
+import AppointmentDetailsModal from "./modals/appointment-details";
 
 export default function StaffDashboard() {
   const userRole = useAppSelector(selectUserRole);
@@ -50,7 +53,7 @@ export default function StaffDashboard() {
   const [selectedDate, setSelectedDate] = useState(
     new Date().toISOString().split("T")[0]
   );
-  const [declineReason, setDeclineReason] = useState("");
+
   const [isDeclineSheetOpen, setIsDeclineSheetOpen] = useState(false);
   const [selectedAppointmentId, setSelectedAppointmentId] = useState("");
   const [selectedAppointment, setSelectedAppointment] = useState<any>(null);
@@ -163,24 +166,6 @@ export default function StaffDashboard() {
     }
   };
 
-  const handleDeclineAppointment = async () => {
-    try {
-      await updateAppointment({
-        appointmentId: selectedAppointmentId,
-        data: {
-          status: "cancelled",
-          notes: `Cancelled by staff: ${declineReason}`,
-        },
-      }).unwrap();
-      toast.success("Appointment declined successfully");
-      setIsDeclineSheetOpen(false);
-      setDeclineReason("");
-      setSelectedAppointmentId("");
-    } catch (error) {
-      toast.error("Failed to decline appointment");
-    }
-  };
-
   const openDeclineSheet = (appointmentId: string) => {
     setSelectedAppointmentId(appointmentId);
     setIsDeclineSheetOpen(true);
@@ -202,7 +187,7 @@ export default function StaffDashboard() {
 
   const handleCompleteAppointment = async () => {
     if (!completingAppointment) return;
-    
+
     try {
       await updateAppointment({
         appointmentId: completingAppointment.appointmentId,
@@ -212,10 +197,10 @@ export default function StaffDashboard() {
           diagnosis: sessionDiagnosis,
           medications: medications,
           followUpRequired: followUpRequired,
-          completedAt: new Date().toISOString()
+          completedAt: new Date().toISOString(),
         },
       }).unwrap();
-      
+
       toast.success("Appointment completed successfully");
       setIsCompletionSheetOpen(false);
       setCompletingAppointment(null);
@@ -423,7 +408,7 @@ export default function StaffDashboard() {
                         </>
                       )}
                       {appointment.status === "confirmed" && (
-                        <Button 
+                        <Button
                           size="sm"
                           onClick={() => openCompletionSheet(appointment)}
                         >
@@ -568,160 +553,28 @@ export default function StaffDashboard() {
         </CardContent>
       </Card>
 
-      {/* Decline Appointment Sheet */}
-      <Sheet open={isDeclineSheetOpen} onOpenChange={setIsDeclineSheetOpen}>
-        <SheetContent>
-          <SheetHeader>
-            <SheetTitle>Decline Appointment</SheetTitle>
-            <SheetDescription>
-              Please provide a reason for declining this appointment.
-            </SheetDescription>
-          </SheetHeader>
-          <div className="space-y-4 py-4">
-            <div>
-              <Label htmlFor="reason">Reason for declining</Label>
-              <Textarea
-                id="reason"
-                placeholder="Please explain why you need to decline this appointment..."
-                value={declineReason}
-                onChange={(e) => setDeclineReason(e.target.value)}
-                className="mt-2"
-              />
-            </div>
-          </div>
-          <SheetFooter className="gap-2">
-            <Button
-              variant="outline"
-              onClick={() => {
-                setIsDeclineSheetOpen(false);
-                setDeclineReason("");
-                setSelectedAppointmentId("");
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleDeclineAppointment}
-              disabled={!declineReason.trim()}
-            >
-              Decline Appointment
-            </Button>
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
+      <DeclineAppointmentModal
+        isDeclineSheetOpen={isDeclineSheetOpen}
+        setIsDeclineSheetOpen={() => setIsDeclineSheetOpen(false)}
+        updateAppointment={updateAppointment}
+        selectedAppointmentId={selectedAppointmentId}
+        setSelectedAppointmentId={setSelectedAppointmentId}
+      />
 
-      {/* Appointment Details Sheet */}
-      <Sheet
-        open={isAppointmentSheetOpen}
-        onOpenChange={setIsAppointmentSheetOpen}
-      >
-        <SheetContent>
-          <SheetHeader>
-            <SheetTitle>Appointment Details</SheetTitle>
-            <SheetDescription>
-              View and manage appointment information
-            </SheetDescription>
-          </SheetHeader>
-          {selectedAppointment && (
-            <div className="space-y-4 py-4">
-              <div className="grid gap-4">
-                <div>
-                  <Label className="text-sm font-medium">Date & Time</Label>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    {new Date(
-                      selectedAppointment.appointmentDate
-                    ).toLocaleDateString("en-US", {
-                      weekday: "long",
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                    })}{" "}
-                    at{" "}
-                    {new Date(
-                      selectedAppointment.appointmentDate
-                    ).toLocaleTimeString("en-US", {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </p>
-                </div>
-                <div>
-                  <Label className="text-sm font-medium">Type</Label>
-                  <p className="text-sm text-muted-foreground mt-1 capitalize">
-                    {selectedAppointment.type}
-                  </p>
-                </div>
-                <div>
-                  <Label className="text-sm font-medium">Duration</Label>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    {selectedAppointment.duration} minutes
-                  </p>
-                </div>
-                <div>
-                  <Label className="text-sm font-medium">Patient ID</Label>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    {selectedAppointment.patientId}
-                  </p>
-                </div>
-                <div>
-                  <Label className="text-sm font-medium">Status</Label>
-                  <span
-                    className={`inline-block px-2 py-1 rounded-full text-xs mt-1 ${
-                      selectedAppointment.status === "confirmed"
-                        ? "bg-success-100 text-success-700"
-                        : selectedAppointment.status === "scheduled"
-                        ? "bg-warning-100 text-warning-700"
-                        : "bg-muted-100 text-muted-700"
-                    }`}
-                  >
-                    {selectedAppointment.status}
-                  </span>
-                </div>
-                {selectedAppointment.notes && (
-                  <div>
-                    <Label className="text-sm font-medium">Notes</Label>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      {selectedAppointment.notes}
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {selectedAppointment.status === "scheduled" && (
-                <div className="flex gap-2 pt-4">
-                  <Button
-                    className="flex-1"
-                    onClick={() => {
-                      handleAcceptAppointment(
-                        selectedAppointment.appointmentId
-                      );
-                      setIsAppointmentSheetOpen(false);
-                    }}
-                  >
-                    <Check className="h-4 w-4 mr-2" />
-                    Accept
-                  </Button>
-                  <Button
-                    className="flex-1"
-                    variant="destructive"
-                    onClick={() => {
-                      setIsAppointmentSheetOpen(false);
-                      openDeclineSheet(selectedAppointment.appointmentId);
-                    }}
-                  >
-                    <X className="h-4 w-4 mr-2" />
-                    Decline
-                  </Button>
-                </div>
-              )}
-            </div>
-          )}
-        </SheetContent>
-      </Sheet>
+      <AppointmentDetailsModal
+        isAppointmentSheetOpen={isAppointmentSheetOpen}
+        setIsAppointmentSheetOpen={setIsAppointmentSheetOpen}
+        selectedAppointment={selectedAppointment}
+        handleAcceptAppointment={handleAcceptAppointment}
+        setSelectedAppointment={setSelectedAppointment}
+        openDeclineSheet={openDeclineSheet}
+      />
 
       {/* Complete Appointment Sheet */}
-      <Sheet open={isCompletionSheetOpen} onOpenChange={setIsCompletionSheetOpen}>
+      <Sheet
+        open={isCompletionSheetOpen}
+        onOpenChange={setIsCompletionSheetOpen}
+      >
         <SheetContent className="w-96 overflow-y-auto">
           <SheetHeader>
             <SheetTitle>Complete Appointment</SheetTitle>
@@ -735,10 +588,24 @@ export default function StaffDashboard() {
               <div className="bg-muted/50 p-4 rounded-lg">
                 <h4 className="font-medium mb-2">Appointment Details</h4>
                 <div className="space-y-1 text-sm">
-                  <p><span className="font-medium">Patient ID:</span> {completingAppointment.patientId.slice(-8)}</p>
-                  <p><span className="font-medium">Type:</span> {completingAppointment.type}</p>
-                  <p><span className="font-medium">Duration:</span> {completingAppointment.duration} minutes</p>
-                  <p><span className="font-medium">Date:</span> {new Date(completingAppointment.appointmentDate).toLocaleDateString()}</p>
+                  <p>
+                    <span className="font-medium">Patient ID:</span>{" "}
+                    {completingAppointment.patientId.slice(-8)}
+                  </p>
+                  <p>
+                    <span className="font-medium">Type:</span>{" "}
+                    {completingAppointment.type}
+                  </p>
+                  <p>
+                    <span className="font-medium">Duration:</span>{" "}
+                    {completingAppointment.duration} minutes
+                  </p>
+                  <p>
+                    <span className="font-medium">Date:</span>{" "}
+                    {new Date(
+                      completingAppointment.appointmentDate
+                    ).toLocaleDateString()}
+                  </p>
                 </div>
               </div>
 
@@ -788,7 +655,9 @@ export default function StaffDashboard() {
                     onChange={(e) => setFollowUpRequired(e.target.checked)}
                     className="rounded"
                   />
-                  <Label htmlFor="follow-up">Follow-up appointment required</Label>
+                  <Label htmlFor="follow-up">
+                    Follow-up appointment required
+                  </Label>
                 </div>
               </div>
             </div>

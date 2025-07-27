@@ -20,15 +20,6 @@ import { useGetAppointmentsQuery } from "@/store/api/appointmentsApi";
 import { useGetStaffAvailabilityQuery } from "@/store/api/staffAvailabilityApi";
 import { useGetClinicUsersQuery } from "@/store/api/usersApi";
 
-import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-
 import BlockCard from "@/components/ui/block-card";
 import {
   CalendarDaysIcon,
@@ -86,8 +77,6 @@ interface AvailabilityEvent extends Event {
 
 export default function AppointmentsPage() {
   const router = useRouter();
-  const userRole = useAppSelector(selectUserRole);
-  const user = useAppSelector(selectCurrentUser);
   const clinicId = useAppSelector(selectUserClinic);
 
   const [selectedStaff, setSelectedStaff] = useState<string>("all");
