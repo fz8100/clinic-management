@@ -22,6 +22,7 @@ export interface Appointment {
   createdAt: string;
   updatedAt: string;
   createdBy: string;
+  patientName: string;
 }
 
 // not being used, might be deleted later

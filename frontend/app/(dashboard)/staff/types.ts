@@ -1,13 +1,15 @@
 export interface AppointmentEvent extends Event {
   id: string;
   appointmentId: string;
-  patientName: string;
+  patientName?: string;
   staffName: string;
   type: string;
   status: string;
   duration: number;
   notes?: string;
   staffId: string;
+  firstName?: string;
+  lastName?: string;
 }
 
 export interface AvailabilityEvent extends Event {

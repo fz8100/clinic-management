@@ -1,4 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit'
+import { persistStore, persistReducer } from 'redux-persist'
+import createWebStorage from 'redux-persist/lib/storage/createWebStorage'
 import { authApi } from './api/authApi'
 import { usersApi } from './api/usersApi'
 import { appointmentsApi } from './api/appointmentsApi'
@@ -18,6 +20,35 @@ import { alertsApi } from './api/alertsApi'
 import authReducer from './slices/authSlice'
 import uiReducer from './slices/uiSlice'
 import { rtkQueryErrorLogger } from './middleware/errorMiddleware'
+
+// Create a noop storage for SSR
+const createNoopStorage = () => {
+  return {
+    getItem(_key: string) {
+      return Promise.resolve(null)
+    },
+    setItem(_key: string, value: any) {
+      return Promise.resolve(value)
+    },
+    removeItem(_key: string) {
+      return Promise.resolve()
+    },
+  }
+}
+
+// Use localStorage on client, noop on server
+const storage = typeof window !== 'undefined' 
+  ? createWebStorage('local') 
+  : createNoopStorage()
+
+// Configure persistence for auth slice only
+const authPersistConfig = {
+  key: 'auth',
+  storage,
+  whitelist: ['user', 'accessToken', 'refreshToken', 'isAuthenticated', 'sessionExpiry'] // Only persist essential auth data
+}
+
+const persistedAuthReducer = persistReducer(authPersistConfig, authReducer)
 
 export const store = configureStore({
   reducer: {
@@ -40,7 +71,7 @@ export const store = configureStore({
     [alertsApi.reducerPath]: alertsApi.reducer,
     
     // Regular slices
-    auth: authReducer,
+    auth: persistedAuthReducer,
     ui: uiReducer,
   },
   middleware: (getDefaultMiddleware) =>
@@ -51,6 +82,12 @@ export const store = configureStore({
           'api/executeQuery/fulfilled',
           'api/executeQuery/pending',
           'api/executeQuery/rejected',
+          // Ignore redux-persist actions
+          'persist/PERSIST',
+          'persist/REHYDRATE',
+          'persist/PAUSE',
+          'persist/PURGE',
+          'persist/REGISTER',
         ],
       },
     }).concat(
@@ -77,6 +114,8 @@ export const store = configureStore({
     ),
   devTools: process.env.NODE_ENV !== 'production',
 })
+
+export const persistor = persistStore(store)
 
 export type RootState = ReturnType<typeof store.getState>
 export type AppDispatch = typeof store.dispatch

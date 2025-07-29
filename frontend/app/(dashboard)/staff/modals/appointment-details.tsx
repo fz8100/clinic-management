@@ -15,7 +15,6 @@ export interface AppointmentDetailsModalProps {
   setIsAppointmentSheetOpen: (open: boolean) => void;
   selectedAppointment: any;
   handleAcceptAppointment: (appointmentId: string) => void;
-  setSelectedAppointment: (appointment: any) => void;
   openDeclineSheet: (appointmentId: string) => void;
 }
 
@@ -24,7 +23,6 @@ const AppointmentDetailsModal = ({
   setIsAppointmentSheetOpen,
   selectedAppointment,
   handleAcceptAppointment,
-  setSelectedAppointment,
   openDeclineSheet,
 }: AppointmentDetailsModalProps) => {
   return (
@@ -75,9 +73,15 @@ const AppointmentDetailsModal = ({
                 </p>
               </div>
               <div>
-                <Label className="text-sm font-medium">Patient ID</Label>
+                <Label className="text-sm font-medium">
+                  {selectedAppointment?.firstName
+                    ? "Patient Name"
+                    : "Patient ID"}
+                </Label>
                 <p className="text-sm text-muted-foreground mt-1">
-                  {selectedAppointment.patientId}
+                  {selectedAppointment.firstName
+                    ? `${selectedAppointment?.firstName} ${selectedAppointment?.lastName}`
+                    : selectedAppointment.patientId}
                 </p>
               </div>
               <div>

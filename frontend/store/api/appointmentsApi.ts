@@ -25,6 +25,8 @@ interface Appointment {
   createdAt: string;
   updatedAt: string;
   createdBy: string;
+  firstName?: string;
+  lastNameName?: string;
 }
 
 interface CreateAppointmentRequest {
@@ -35,6 +37,8 @@ interface CreateAppointmentRequest {
   duration: number;
   type: "consultation" | "checkup" | "procedure" | "follow-up";
   notes?: string;
+  firstName?: string;
+  lastName?: string;
 }
 
 interface GetAppointmentsParams {
@@ -45,15 +49,17 @@ interface GetAppointmentsParams {
   startDate?: string;
   endDate?: string;
   limit?: number;
+  firstName?: string;
+  lastName?: string;
 }
 
 export const appointmentsApi = createApi({
   reducerPath: "appointmentsApi",
   baseQuery: (args, api, extraOptions) => {
     // Modify the URL to include the appointments path
-    if (typeof args === 'string') {
+    if (typeof args === "string") {
       args = { url: `/appointments${args}` };
-    } else if (args && typeof args === 'object' && 'url' in args) {
+    } else if (args && typeof args === "object" && "url" in args) {
       args = { ...args, url: `/appointments${args.url}` };
     }
     return baseQueryWithRateLimit(args, api, extraOptions);
@@ -91,16 +97,18 @@ export const appointmentsApi = createApi({
           appointmentDate: data.appointmentDate,
           duration: data.duration,
           type: data.type,
-          status: 'scheduled',
-          notes: data.notes || '',
+          status: "scheduled",
+          notes: data.notes || "",
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
-          createdBy: 'current-user'
+          createdBy: "current-user",
+          firstName: data?.firstName ?? "",
+          lastNameName: data?.lastName ?? "",
         };
 
         const patchResult = dispatch(
           appointmentsApi.util.updateQueryData(
-            'getAppointments',
+            "getAppointments",
             { clinicId: data.clinicId },
             (draft) => {
               draft.appointments.unshift(optimisticAppointment);
@@ -114,11 +122,12 @@ export const appointmentsApi = createApi({
           // Update with real data from server
           dispatch(
             appointmentsApi.util.updateQueryData(
-              'getAppointments', 
+              "getAppointments",
               { clinicId: data.clinicId },
               (draft) => {
                 const index = draft.appointments.findIndex(
-                  app => app.appointmentId === optimisticAppointment.appointmentId
+                  (app) =>
+                    app.appointmentId === optimisticAppointment.appointmentId
                 );
                 if (index !== -1) {
                   draft.appointments[index] = result.appointment;
@@ -146,50 +155,71 @@ export const appointmentsApi = createApi({
         { type: "Appointment", id: appointmentId },
         "AppointmentList",
       ],
-      async onQueryStarted({ appointmentId, data }, { dispatch, queryFulfilled }) {
+      async onQueryStarted(
+        { appointmentId, data },
+        { dispatch, queryFulfilled, getState }
+      ) {
         // Optimistic update: Update appointment in all relevant queries
         const patches: any[] = [];
+
+        // Get all cached queries for getAppointments
+        const state = getState() as any;
+        const appointmentsApiState = state.appointmentsApi;
         
-        // Update in getAppointments queries
-        patches.push(
-          dispatch(
-            appointmentsApi.util.updateQueryData(
-              'getAppointments',
-              {},
-              (draft) => {
-                const appointment = draft.appointments.find(
-                  app => app.appointmentId === appointmentId
-                );
-                if (appointment) {
-                  Object.assign(appointment, data, {
-                    updatedAt: new Date().toISOString()
-                  });
-                }
-              }
-            )
-          )
-        );
+        // Update all cached getAppointments queries
+        Object.keys(appointmentsApiState.queries).forEach((queryKey) => {
+          const query = appointmentsApiState.queries[queryKey];
+          if (query?.endpointName === 'getAppointments' && query?.data) {
+            const queryArgs = query.originalArgs || {};
+            
+            patches.push(
+              dispatch(
+                appointmentsApi.util.updateQueryData(
+                  "getAppointments",
+                  queryArgs,
+                  (draft) => {
+                    const appointment = draft.appointments.find(
+                      (app) => app.appointmentId === appointmentId
+                    );
+                    if (appointment) {
+                      Object.assign(appointment, data, {
+                        updatedAt: new Date().toISOString(),
+                      });
+                    }
+                  }
+                )
+              )
+            );
+          }
+        });
 
         try {
           const { data: result } = await queryFulfilled;
-          // Update with real data from server
-          dispatch(
-            appointmentsApi.util.updateQueryData(
-              'getAppointments',
-              {},
-              (draft) => {
-                const appointment = draft.appointments.find(
-                  app => app.appointmentId === appointmentId
-                );
-                if (appointment) {
-                  Object.assign(appointment, result.appointment);
-                }
-              }
-            )
-          );
+          // Update with real data from server in all cached queries
+          Object.keys(appointmentsApiState.queries).forEach((queryKey) => {
+            const query = appointmentsApiState.queries[queryKey];
+            if (query?.endpointName === 'getAppointments' && query?.data) {
+              const queryArgs = query.originalArgs || {};
+              
+              dispatch(
+                appointmentsApi.util.updateQueryData(
+                  "getAppointments",
+                  queryArgs,
+                  (draft) => {
+                    const appointment = draft.appointments.find(
+                      (app) => app.appointmentId === appointmentId
+                    );
+                    if (appointment) {
+                      Object.assign(appointment, result.appointment);
+                    }
+                  }
+                )
+              );
+            }
+          });
         } catch (error) {
           // Rollback all optimistic updates on error
-          patches.forEach(patch => patch.undo());
+          patches.forEach((patch) => patch.undo());
         }
       },
     }),
@@ -206,15 +236,18 @@ export const appointmentsApi = createApi({
         { type: "Appointment", id: appointmentId },
         "AppointmentList",
       ],
-      async onQueryStarted({ appointmentId, clinicId }, { dispatch, queryFulfilled }) {
+      async onQueryStarted(
+        { appointmentId, clinicId },
+        { dispatch, queryFulfilled }
+      ) {
         // Optimistic update: Remove appointment from cache
         const patchResult = dispatch(
           appointmentsApi.util.updateQueryData(
-            'getAppointments',
+            "getAppointments",
             { clinicId },
             (draft) => {
               draft.appointments = draft.appointments.filter(
-                app => app.appointmentId !== appointmentId
+                (app) => app.appointmentId !== appointmentId
               );
               draft.count = Math.max(0, draft.count - 1);
             }

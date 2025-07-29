@@ -33,10 +33,12 @@ import {
   FileText,
   ChevronRight,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 export default function StaffPatientsPage() {
   const user = useAppSelector(selectCurrentUser);
   const [searchTerm, setSearchTerm] = useState("");
+  const router = useRouter();
 
   // Get all appointments for this staff member
   const { data: appointmentsData, isLoading: isLoadingAppointments } =
@@ -305,7 +307,9 @@ export default function StaffPatientsPage() {
                             size="sm"
                             onClick={() => {
                               // Navigate to patient details page
-                              window.location.href = `/staff/patients/${patient.patientId}`;
+                              router.push(
+                                `/staff/patients/${patient.patientId}`
+                              );
                             }}
                           >
                             <ChevronRight className="h-4 w-4" />

@@ -169,7 +169,7 @@ export const Header: React.FC = () => {
             className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold hover:bg-blue-200 focus:outline-none"
             onClick={() => setShowProfileMenu(!showProfileMenu)}
           >
-            {user.firstName.charAt(0)}{user.lastName.charAt(0)}
+{user.firstName.charAt(0)}{user.lastName.charAt(0)}
           </button>
           
           {/* Profile Dropdown */}
@@ -178,16 +178,16 @@ export const Header: React.FC = () => {
               <div className="p-4 border-b border-gray-200">
                 <div className="flex items-center space-x-3">
                   <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold">
-                    {user.firstName.charAt(0)}{user.lastName.charAt(0)}
+        {user.firstName.charAt(0)}{user.lastName.charAt(0)}
                   </div>
                   <div>
                     <p className="font-semibold text-gray-900">
-                      {user.firstName} {user.lastName}
+{user.firstName} {user.lastName}
                     </p>
                     <p className="text-sm text-gray-500">
-                      {user.role === "clinic_admin"
+{user.role === "clinic_admin"
                         ? "Clinic Admin"
-                        : user.role.replace("_", " ").charAt(0).toUpperCase() +
+: user.role.replace("_", " ").charAt(0).toUpperCase() +
                           user.role.replace("_", " ").slice(1)}
                     </p>
                   </div>

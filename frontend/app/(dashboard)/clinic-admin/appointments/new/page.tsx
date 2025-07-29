@@ -208,8 +208,16 @@ export default function NewAppointmentPage() {
 
   const onSubmit = async (data: AppointmentFormData) => {
     try {
-      const result = await createAppointment({
+      const patient = patientsData?.patients?.find(
+        (patient) => patient.patientId === data?.patientId
+      );
+      const updatedData = {
         ...data,
+        firstName: patient?.firstName,
+        lastName: patient?.lastName,
+      };
+      const result = await createAppointment({
+        ...updatedData,
         clinicId: clinicId!,
       }).unwrap();
 
@@ -228,7 +236,7 @@ export default function NewAppointmentPage() {
   };
 
   return (
-    <div className="flex-1 space-y-6 p-6">
+    <div className="flex-1 space-y-4 p-4">
       {/* Breadcrumb */}
       <div className="flex items-center space-x-2 text-sm">
         <Button
@@ -253,7 +261,7 @@ export default function NewAppointmentPage() {
         </p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         {/* Appointment Form */}
         <Card>
           <CardHeader>
@@ -515,7 +523,7 @@ export default function NewAppointmentPage() {
                   </div>
                 ) : dailyOverviewData?.staffOverview?.length ? (
                   <>
-                    <div className="max-h-96 overflow-y-auto space-y-3">
+                    <div className="max-h-64 overflow-y-auto space-y-3">
                       {dailyOverviewData.staffOverview.map((staff) => (
                         <div
                           key={staff.staffId}

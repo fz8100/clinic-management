@@ -31,6 +31,7 @@ import {
   selectUserClinic,
   selectUserRole,
 } from "@/store/slices/authSlice";
+import { XMarkIcon } from "@heroicons/react/24/outline";
 
 export interface AvailabilityManagementProps {
   availabilitySidebarOpen: boolean;
@@ -166,7 +167,7 @@ const AvailabilityManagement = ({
       open={availabilitySidebarOpen}
       onOpenChange={setAvailabilitySidebarOpen}
     >
-      <SheetContent side="right" className="w-96 overflow-y-auto">
+      <SheetContent side="right" className="w-96 px-4 overflow-y-auto">
         <SheetHeader>
           <SheetTitle>
             {editingAvailabilityId ? "Edit Availability" : "Set Availability"}
@@ -196,7 +197,7 @@ const AvailabilityManagement = ({
             {availabilityTimeSlots.map((slot, index) => (
               <div
                 key={index}
-                className="flex items-center space-x-2 p-3 border rounded-md"
+                className="flex items-center bg-gray-100 space-x-2 p-2 border rounded-md"
               >
                 <Input
                   type="time"
@@ -204,7 +205,7 @@ const AvailabilityManagement = ({
                   onChange={(e) =>
                     updateTimeSlot(index, "startTime", e.target.value)
                   }
-                  className="w-24"
+                  className="px-2 bg-gray-50 text-gray-700"
                 />
                 <span className="text-sm text-muted-foreground">to</span>
                 <Input
@@ -213,7 +214,7 @@ const AvailabilityManagement = ({
                   onChange={(e) =>
                     updateTimeSlot(index, "endTime", e.target.value)
                   }
-                  className="w-24"
+                  className="px-2 bg-gray-50 text-gray-700"
                 />
                 <Select
                   value={slot.isAvailable.toString()}
@@ -221,7 +222,7 @@ const AvailabilityManagement = ({
                     updateTimeSlot(index, "isAvailable", value === "true")
                   }
                 >
-                  <SelectTrigger className="w-28">
+                  <SelectTrigger className="bg-gray-50 text-gray-700">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -257,33 +258,13 @@ const AvailabilityManagement = ({
 
           {/* Actions */}
           <div className="flex justify-between">
-            {editingAvailabilityId && (
-              <Button
-                type="button"
-                variant="destructive"
-                onClick={handleDeleteAvailability}
-                disabled={isDeleting}
-              >
-                {isDeleting ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                    Deleting...
-                  </>
-                ) : (
-                  <>
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    Delete
-                  </>
-                )}
-              </Button>
-            )}
-
             <div className="flex space-x-2 ml-auto">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setAvailabilitySidebarOpen(false)}
               >
+                <XMarkIcon className="h-4 w-4 mr-2" />
                 Cancel
               </Button>
               <Button
@@ -299,7 +280,7 @@ const AvailabilityManagement = ({
                 ) : (
                   <>
                     <Save className="h-4 w-4 mr-2" />
-                    {editingAvailabilityId ? "Update" : "Save"} Availability
+                    {editingAvailabilityId ? "Update" : "Save"}
                   </>
                 )}
               </Button>

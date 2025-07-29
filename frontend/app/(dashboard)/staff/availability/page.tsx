@@ -16,20 +16,12 @@ import {
 } from "@/store/api/staffAvailabilityApi";
 import { useGetClinicUsersQuery } from "@/store/api/usersApi";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Users, UserCheck } from "lucide-react";
+import { UserCheck } from "lucide-react";
 import AvailabilityManagement from "../modals/availability-management";
 import { AppointmentEvent, AvailabilityEvent, CalendarEvent } from "../types";
-import ViewAvailabilityModal from "../modals/view-availability";
 import { getCalendarStyles } from "./utils";
-import { getExactTime } from "../../utils/date-util";
 import CustomMonthView from "./components/CustomMonthView";
+import AppointmentManagement from "../modals/appointment-management";
 
 // Setup the localizer for react-big-calendar with 24-hour format and local timezone
 const localizer = momentLocalizer(moment);
@@ -106,21 +98,24 @@ export default function StaffAvailabilityPage() {
     { skip: !clinicId || userRole === "staff" } // Skip for staff users
   );
 
-  const { data: appointmentsData, isLoading: isLoadingAppointments } =
-    useGetAppointmentsQuery(
-      selectedStaff
-        ? {
-            // SECURITY FIX: For staff users, only query by staffId (no clinicId)
-            // This prevents the backend from returning clinic-wide data
-            ...(userRole === "staff"
-              ? { staffId: selectedStaff } // Staff users: only staffId parameter
-              : { clinicId, staffId: selectedStaff }), // Admins: both parameters
-            startDate: dateRange.startDate,
-            endDate: dateRange.endDate,
-          }
-        : undefined,
-      { skip: !selectedStaff }
-    );
+  const {
+    data: appointmentsData,
+    isLoading: isLoadingAppointments,
+    refetch: refetchAppointments,
+  } = useGetAppointmentsQuery(
+    selectedStaff
+      ? {
+          // SECURITY FIX: For staff users, only query by staffId (no clinicId)
+          // This prevents the backend from returning clinic-wide data
+          ...(userRole === "staff"
+            ? { staffId: selectedStaff } // Staff users: only staffId parameter
+            : { clinicId, staffId: selectedStaff }), // Admins: both parameters
+          startDate: dateRange.startDate,
+          endDate: dateRange.endDate,
+        }
+      : undefined,
+    { skip: !selectedStaff }
+  );
 
   const {
     data: availabilityData,
@@ -296,8 +291,7 @@ export default function StaffAvailabilityPage() {
         appointmentId: appointment.appointmentId,
         title: appointment.type,
         start: startDate,
-        end: endDate,
-        patientName: appointment.patientId, // In real app, you'd fetch patient data
+        end: endDate, // In real app, you'd fetch patient data
         staffName,
         type: appointment.type,
         status: appointment.status,
@@ -555,11 +549,12 @@ export default function StaffAvailabilityPage() {
       </Card>
 
       {/* Appointments Sidebar */}
-      <ViewAvailabilityModal
+      <AppointmentManagement
         appointmentsSidebarOpen={appointmentsSidebarOpen}
         selectedAppointments={selectedAppointments}
         selectedAppointment={selectedAppointment}
         setAppointmentsSidebarOpen={setAppointmentsSidebarOpen}
+        refetchAppointments={refetchAppointments}
       />
 
       {/* Availability Management Sidebar */}

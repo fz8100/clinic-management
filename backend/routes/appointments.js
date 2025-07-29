@@ -32,6 +32,8 @@ router.post(
     body("duration").isInt({ min: 15, max: 480 }),
     body("type").isIn(["consultation", "checkup", "procedure", "follow-up"]),
     body("notes").optional().isLength({ max: 1000 }),
+    body("firstName").optional().isString().isLength({ min: 1, max: 100 }),
+    body("lastName").optional().isString().isLength({ min: 1, max: 100 }),
   ],
   async (req, res, next) => {
     try {
@@ -51,6 +53,8 @@ router.post(
         duration,
         type,
         notes,
+        firstName,
+        lastName,
       } = req.body;
       const appointmentId = uuidv4();
       const now = new Date().toISOString();
@@ -80,6 +84,8 @@ router.post(
         duration,
         type,
         notes: notes || "",
+        firstName: firstName || "",
+        lastName: lastName || "",
         status: "scheduled",
         createdAt: now,
         updatedAt: now,
@@ -199,15 +205,17 @@ router.get("/", authenticate, async (req, res, next) => {
       } else if (user.role === "clinic_admin") {
         // SECURITY FIX: Clinic admins must explicitly specify what they want
         // No more default clinic-wide queries to prevent data leakage
-        return res.status(400).json({ 
-          error: "Missing required parameters. Please specify 'clinicId', 'staffId', or 'patientId' to retrieve appointment data.",
-          hint: "Use specific parameters to query appointments: ?clinicId=X or ?staffId=Y or ?patientId=Z"
+        return res.status(400).json({
+          error:
+            "Missing required parameters. Please specify 'clinicId', 'staffId', or 'patientId' to retrieve appointment data.",
+          hint: "Use specific parameters to query appointments: ?clinicId=X or ?staffId=Y or ?patientId=Z",
         });
       } else if (user.role === "super_admin") {
         // Super admins must also be explicit
-        return res.status(400).json({ 
-          error: "Missing required parameters. Please specify 'clinicId', 'staffId', or 'patientId' to retrieve appointment data.",
-          hint: "Super admins must explicitly specify which appointments to retrieve"
+        return res.status(400).json({
+          error:
+            "Missing required parameters. Please specify 'clinicId', 'staffId', or 'patientId' to retrieve appointment data.",
+          hint: "Super admins must explicitly specify which appointments to retrieve",
         });
       } else {
         return res.status(403).json({ error: "Insufficient permissions" });
@@ -257,9 +265,19 @@ router.put(
     body("completedAt").optional().isISO8601(),
     body("appointmentDate").optional().isISO8601(),
     body("duration").optional().isInt({ min: 10, max: 480 }),
+    body("firstName").optional().isString().isLength({ min: 1, max: 100 }),
+    body("lastName").optional().isString().isLength({ min: 1, max: 100 }),
   ],
   async (req, res, next) => {
     try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        const error = new Error("Validation failed");
+        error.statusCode = 400;
+        error.details = errors.array();
+        return next(error);
+      }
+
       const { appointmentId } = req.params;
       const updateData = req.body;
 
@@ -330,6 +348,14 @@ router.put(
       if (updateData.completedAt) {
         updateExpression += ", completedAt = :completedAt";
         expressionAttributeValues[":completedAt"] = updateData.completedAt;
+      }
+      if (updateData.firstName) {
+        updateExpression += ", firstName = :firstName";
+        expressionAttributeValues[":firstName"] = updateData.firstName;
+      }
+      if (updateData.lastName) {
+        updateExpression += ", lastName = :lastName";
+        expressionAttributeValues[":lastName"] = updateData.lastName;
       }
 
       const updateParams = {

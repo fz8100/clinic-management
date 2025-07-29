@@ -192,9 +192,9 @@ export default function PatientDetailsPage() {
   }
 
   return (
-    <div className="flex-1 flex h-screen overflow-hidden">
-      {/* Left Sidebar Navigation */}
-      <div className="w-64 bg-background border-r overflow-y-auto">
+    <div className="flex -m-4">
+      {/* Left Sidebar Navigation - Fixed */}
+      <div className="w-64 bg-background border-r sticky top-0 h-[calc(100vh-4rem)]">
         {/* Patient Header */}
         <div className="p-6 border-b">
           <div className="flex items-center space-x-3">
@@ -236,7 +236,7 @@ export default function PatientDetailsPage() {
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1">
         <div className="p-6">
           {/* Header with breadcrumb */}
           <div className="mb-6">
@@ -260,7 +260,9 @@ export default function PatientDetailsPage() {
           </div>
 
           {/* Dynamic Content */}
-          {renderContent()}
+          <div className="pb-20">
+            {renderContent()}
+          </div>
         </div>
       </div>
     </div>

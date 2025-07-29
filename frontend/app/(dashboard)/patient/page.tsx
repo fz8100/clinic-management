@@ -65,7 +65,9 @@ export default function PatientDashboard() {
   }
 
   return (
-    <div className="flex-1 space-y-6 p-6">
+    <div className="flex-1 h-screen overflow-hidden">
+      <div className="h-full overflow-y-auto custom-scrollbar">
+        <div className="space-y-6 p-6 pb-20">
       {/* Header */}
       <div>
         <h1 className="text-3xl font-bold text-foreground">My Health Dashboard</h1>
@@ -379,6 +381,8 @@ export default function PatientDashboard() {
           </div>
         </CardContent>
       </Card>
+        </div>
+      </div>
     </div>
   )
 }

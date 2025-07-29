@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useAppSelector } from "@/hooks/redux";
 import { selectUserRole, selectCurrentUser } from "@/store/slices/authSlice";
 import {
@@ -47,6 +48,7 @@ import AppointmentDetail from "../clinic-admin/appointments/appoinment-detail/pa
 import AppointmentDetailsModal from "./modals/appointment-details";
 
 export default function StaffDashboard() {
+  const router = useRouter();
   const userRole = useAppSelector(selectUserRole);
   const user = useAppSelector(selectCurrentUser);
   const { toast } = useToast();
@@ -504,7 +506,7 @@ export default function StaffDashboard() {
               <Button
                 className="justify-start h-12"
                 variant="outline"
-                onClick={() => (window.location.href = "/staff/availability")}
+                onClick={() => router.push("/staff/availability")}
               >
                 <Activity className="mr-3 h-4 w-4" />
                 Update Availability
@@ -566,7 +568,6 @@ export default function StaffDashboard() {
         setIsAppointmentSheetOpen={setIsAppointmentSheetOpen}
         selectedAppointment={selectedAppointment}
         handleAcceptAppointment={handleAcceptAppointment}
-        setSelectedAppointment={setSelectedAppointment}
         openDeclineSheet={openDeclineSheet}
       />
 

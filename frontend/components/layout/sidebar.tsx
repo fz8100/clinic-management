@@ -146,18 +146,18 @@ export const Sidebar: React.FC = () => {
       {/* User info */}
       <div className="flex items-center p-4 mt-4">
         <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold">
-          {user.firstName.charAt(0)}
+{user.firstName.charAt(0)}
           {user.lastName.charAt(0)}
         </div>
         {!isCollapsed && (
           <div className="ml-3">
             <p className="font-semibold text-gray-800">
-              {user.firstName} {user.lastName}
+{user.firstName} {user.lastName}
             </p>
             <p className="text-sm text-gray-500">
-              {user.role === "clinic_admin"
+{user.role === "clinic_admin"
                 ? "Clinic Admin"
-                : user.role.replace("_", " ").charAt(0).toUpperCase() +
+: user.role.replace("_", " ").charAt(0).toUpperCase() +
                   user.role.replace("_", " ").slice(1)}
             </p>
           </div>

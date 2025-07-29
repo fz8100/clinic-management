@@ -13,23 +13,25 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
-import { ChevronDown, ChevronUp } from "lucide-react";
 import moment from "moment";
 import { useState } from "react";
+import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/24/outline";
 
-export interface ViewAvailabilityModalProps {
+export interface AppointmentManagementProps {
   appointmentsSidebarOpen: boolean;
   selectedAppointments: AppointmentEvent[];
   selectedAppointment: AppointmentEvent | null;
   setAppointmentsSidebarOpen: (status: boolean) => void;
+  refetchAppointments: () => void;
 }
 
-const ViewAvailabilityModal = ({
+const AppointmentManagement = ({
   appointmentsSidebarOpen,
   selectedAppointments,
   setAppointmentsSidebarOpen,
   selectedAppointment,
-}: ViewAvailabilityModalProps) => {
+  refetchAppointments,
+}: AppointmentManagementProps) => {
   const [expandedAccordions, setExpandedAccordions] = useState<Set<string>>(
     new Set()
   );
@@ -67,6 +69,7 @@ const ViewAvailabilityModal = ({
             <AppointmentCard
               appointment={selectedAppointment}
               expanded={true}
+              refetchAppointments={refetchAppointments}
             />
           ) : (
             // Multiple appointments with accordion
@@ -85,9 +88,9 @@ const ViewAvailabilityModal = ({
                       {appointment.type}
                     </span>
                     {expandedAccordions.has(appointment.appointmentId) ? (
-                      <ChevronUp className="h-4 w-4" />
+                      <ChevronUpIcon className="h-4 w-4" />
                     ) : (
-                      <ChevronDown className="h-4 w-4" />
+                      <ChevronDownIcon className="h-4 w-4" />
                     )}
                   </Button>
                 </CollapsibleTrigger>
@@ -95,6 +98,7 @@ const ViewAvailabilityModal = ({
                   <AppointmentCard
                     appointment={appointment}
                     expanded={expandedAccordions.has(appointment.appointmentId)}
+                    refetchAppointments={refetchAppointments}
                   />
                 </CollapsibleContent>
               </Collapsible>
@@ -106,4 +110,4 @@ const ViewAvailabilityModal = ({
   );
 };
 
-export default ViewAvailabilityModal;
+export default AppointmentManagement;

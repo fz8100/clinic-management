@@ -64,13 +64,7 @@ const authSlice = createSlice({
       state.sessionExpiry = expiryTime
       state.lastActivity = Date.now()
 
-      // Store in localStorage for persistence
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('accessToken', accessToken)
-        localStorage.setItem('refreshToken', refreshToken)
-        localStorage.setItem('user', JSON.stringify(user))
-        localStorage.setItem('sessionExpiry', expiryTime.toString())
-      }
+      // Redux Persist will handle persistence automatically
     },
     
     updateTokens: (state, action: PayloadAction<{
@@ -90,20 +84,14 @@ const authSlice = createSlice({
       state.sessionExpiry = expiryTime
       state.lastActivity = Date.now()
 
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('accessToken', accessToken)
-        localStorage.setItem('refreshToken', refreshToken)
-        localStorage.setItem('sessionExpiry', expiryTime.toString())
-      }
+      // Redux Persist will handle persistence automatically
     },
 
     updateUser: (state, action: PayloadAction<Partial<User>>) => {
       if (state.user) {
         state.user = { ...state.user, ...action.payload }
         
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('user', JSON.stringify(state.user))
-        }
+        // Redux Persist will handle persistence automatically
       }
     },
 
@@ -130,38 +118,15 @@ const authSlice = createSlice({
       state.lastActivity = Date.now()
       state.initializing = false
 
-      // Clear localStorage
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('accessToken')
-        localStorage.removeItem('refreshToken')
-        localStorage.removeItem('user')
-        localStorage.removeItem('sessionExpiry')
-      }
+      // Redux Persist will handle clearing persisted state automatically
     },
 
     checkSession: (state) => {
-      if (typeof window !== 'undefined') {
-        const accessToken = localStorage.getItem('accessToken')
-        const refreshToken = localStorage.getItem('refreshToken')
-        const userStr = localStorage.getItem('user')
-        const sessionExpiry = localStorage.getItem('sessionExpiry')
-
-        if (accessToken && refreshToken && userStr && sessionExpiry) {
-          const expiryTime = parseInt(sessionExpiry)
-          const now = Date.now()
-
-          // Check if session is still valid (with 5 minute buffer for refresh)
-          if (expiryTime > now + (5 * 60 * 1000)) {
-            state.accessToken = accessToken
-            state.refreshToken = refreshToken
-            state.user = JSON.parse(userStr)
-            state.isAuthenticated = true
-            state.sessionExpiry = expiryTime
-          } else {
-            // Session expired, clear state
-            authSlice.caseReducers.logout(state)
-          }
-        }
+      // With Redux Persist, auth state is automatically restored
+      // Just check if current session is still valid
+      if (state.sessionExpiry && state.sessionExpiry < Date.now() + (5 * 60 * 1000)) {
+        // Session expired, clear state
+        authSlice.caseReducers.logout(state)
       }
       // Mark initialization as complete
       state.initializing = false
@@ -222,9 +187,7 @@ const authSlice = createSlice({
       (state, action) => {
         if (action.payload.user) {
           state.user = action.payload.user
-          if (typeof window !== 'undefined') {
-            localStorage.setItem('user', JSON.stringify(action.payload.user))
-          }
+          // Redux Persist will handle persistence automatically
         }
       }
     )
