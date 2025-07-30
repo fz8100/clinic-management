@@ -288,6 +288,12 @@ export default function AppointmentsPage() {
   };
 
   const handleSelectSlot = (slotInfo: { start: Date; end: Date }) => {
+    // Reset scroll position of the main container before navigation
+    const mainElement = document.querySelector("main");
+    if (mainElement) {
+      mainElement.scrollTop = 0;
+    }
+
     // Navigate to create appointment page with the selected time
     const searchParams = new URLSearchParams({
       date: moment(slotInfo.start).format("YYYY-MM-DD"),
