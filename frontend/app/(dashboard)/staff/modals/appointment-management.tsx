@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import AppointmentCard from "../availability/ui-components/appointment-card";
-import { AppointmentEvent } from "../types";
+import { AppointmentEvent } from "../availability/types";
 import {
   Collapsible,
   CollapsibleContent,

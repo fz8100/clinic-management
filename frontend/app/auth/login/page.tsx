@@ -60,15 +60,43 @@ export default function LoginPage() {
 
   useEffect(() => {
     const reason = searchParams.get("reason");
-    if (reason === "timeout") {
-      dispatch(
-        addToast({
-          title: "Session Expired",
-          description:
-            "Your session has expired for security reasons. Please log in again.",
-          type: "warning",
-        })
-      );
+    
+    if (reason) {
+      let title = "Please Log In";
+      let description = "Please log in to continue.";
+      let type: 'info' | 'warning' | 'error' = 'info';
+
+      switch (reason) {
+        case 'timeout':
+          title = "Session Timeout";
+          description = "Your session has expired due to inactivity. Please log in again to continue.";
+          type = 'warning';
+          break;
+        case 'expired':
+          title = "Session Expired";
+          description = "Your session has expired for security reasons. Please log in again.";
+          type = 'error';
+          break;
+        case 'refresh-failed':
+          title = "Authentication Error";
+          description = "Unable to refresh your session. Please log in again.";
+          type = 'error';
+          break;
+        case 'unauthorized':
+          title = "Access Required";
+          description = "Please log in to access this area of the application.";
+          type = 'info';
+          break;
+        case 'manual':
+          title = "Logged Out";
+          description = "You have been successfully logged out.";
+          type = 'info';
+          break;
+        default:
+          break;
+      }
+
+      dispatch(addToast({ title, description, type }));
     }
   }, [searchParams, dispatch]);
 

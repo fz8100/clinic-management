@@ -1,6 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import moment from "moment";
-import { AppointmentEvent } from "../../types";
+import { AppointmentEvent } from "../types";
 import { useState, useEffect } from "react";
 import {
   ChatBubbleLeftRightIcon,

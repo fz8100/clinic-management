@@ -77,6 +77,117 @@ interface AvailabilityEvent extends Event {
 }
 
 export default function AppointmentsPage() {
+  // Add custom CSS for enhanced calendar styling
+  React.useEffect(() => {
+    const style = document.createElement('style');
+    style.textContent = `
+      /* Enhanced calendar styling */
+      .rbc-calendar {
+        background: transparent;
+      }
+      
+      /* Week view enhancements */
+      .rbc-time-view .rbc-time-gutter-col {
+        background: linear-gradient(to bottom, #f8fafc, #f1f5f9);
+        border-right: 2px solid #e2e8f0;
+      }
+      
+      .rbc-time-view .rbc-time-content {
+        background: white;
+      }
+      
+      .rbc-time-view .rbc-day-slot .rbc-time-slot {
+        border-bottom: 1px solid #f1f5f9;
+        transition: background-color 0.2s ease;
+      }
+      
+      .rbc-time-view .rbc-day-slot .rbc-time-slot:hover {
+        background-color: #f8fafc;
+      }
+      
+      /* Day view enhancements */
+      .rbc-day-view .rbc-time-gutter-col {
+        background: linear-gradient(to bottom, #f0fdfa, #ecfdf5);
+        border-right: 2px solid #d1fae5;
+      }
+      
+      /* Time slots hover effects */
+      .rbc-day-slot .rbc-time-slot {
+        transition: all 0.2s ease;
+        cursor: pointer;
+      }
+      
+      .rbc-day-slot .rbc-time-slot:hover {
+        background-color: rgba(16, 185, 129, 0.05);
+        transform: scale(1.01);
+      }
+      
+      /* Event hover effects */
+      .rbc-event {
+        cursor: pointer;
+        transition: all 0.2s ease-in-out !important;
+      }
+      
+      .rbc-event:hover {
+        transform: translateY(-1px) !important;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15) !important;
+        z-index: 10 !important;
+      }
+      
+      /* Header styling */
+      .rbc-header {
+        padding: 8px;
+        font-weight: 600;
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        border-bottom: 2px solid #e2e8f0;
+      }
+      
+      /* Today highlight */
+      .rbc-today {
+        background-color: rgba(59, 130, 246, 0.05) !important;
+      }
+      
+      /* Month view improvements */
+      .rbc-month-view .rbc-day-bg.rbc-off-range-bg {
+        background-color: #f9fafb;
+      }
+      
+      .rbc-month-view .rbc-day-bg:hover {
+        background-color: #f3f4f6;
+        transition: background-color 0.2s ease;
+      }
+      
+      /* Current time indicator for day/week views */
+      .rbc-current-time-indicator {
+        background-color: #ef4444;
+        height: 2px;
+        box-shadow: 0 1px 3px rgba(239, 68, 68, 0.3);
+      }
+      
+      /* Selection highlighting */
+      .rbc-selected {
+        background-color: rgba(59, 130, 246, 0.1) !important;
+        border: 2px solid #3b82f6 !important;
+      }
+      
+      /* Time gutter styling */
+      .rbc-time-gutter .rbc-timeslot-group {
+        border-bottom: 1px solid #e5e7eb;
+      }
+      
+      .rbc-time-view .rbc-time-gutter .rbc-time-slot {
+        color: #6b7280;
+        font-size: 12px;
+        font-weight: 500;
+      }
+    `;
+    
+    document.head.appendChild(style);
+    
+    return () => {
+      document.head.removeChild(style);
+    };
+  }, []);
   const router = useRouter();
   const clinicId = useAppSelector(selectUserClinic);
 
@@ -229,47 +340,104 @@ export default function AppointmentsPage() {
     return [...appointmentEvents, ...availabilityEvents];
   }, [appointmentEvents, availabilityEvents]);
 
-  // Event style getter
+  // Check if we have any data to show
+  const hasNoData = appointmentEvents.length === 0 && availabilityEvents.length === 0;
+
+  // Event style getter with modern colors and improved visual hierarchy
   const eventStyleGetter = useCallback(
     (event: AppointmentEvent | AvailabilityEvent) => {
-      let calendarClassName = "";
+      let styles: any = {
+        border: 'none',
+        borderRadius: currentView === 'day' ? '8px' : '6px',
+        fontSize: currentView === 'day' ? '13px' : '11px',
+        padding: currentView === 'day' ? '8px' : '4px',
+        fontWeight: '500',
+        boxShadow: currentView === 'day' ? '0 2px 4px rgba(0,0,0,0.1)' : '0 1px 2px rgba(0,0,0,0.1)',
+        transition: 'all 0.2s ease-in-out',
+      };
 
       if ("type" in event && event.type === "availability") {
         const availEvent = event as AvailabilityEvent;
-        calendarClassName = availEvent.isAvailable
-          ? "bg-green-100 border-solid border-green-300 text-green-800 text-xs rounded-md px-2 py-1 w-full left-0"
-          : "bg-red-100 border border-red-300 text-red-800 text-xs rounded-md px-2 py-1";
-        return calendarClassName;
+        if (availEvent.isAvailable) {
+          styles = {
+            ...styles,
+            backgroundColor: '#dcfce7',
+            borderLeft: '4px solid #16a34a',
+            color: '#166534',
+          };
+        } else {
+          styles = {
+            ...styles,
+            backgroundColor: '#fee2e2',
+            borderLeft: '4px solid #dc2626',
+            color: '#991b1b',
+          };
+        }
       } else {
         const appointmentEvent = event as AppointmentEvent;
-        calendarClassName = "border text-xs rounded-md px-2 py-1 !left-0";
+        
         switch (appointmentEvent.status) {
           case "scheduled":
-            calendarClassName +=
-              " bg-yellow-100 border-yellow-300 text-yellow-800";
+            styles = {
+              ...styles,
+              backgroundColor: '#fef3c7',
+              borderLeft: '4px solid #f59e0b',
+              color: '#92400e',
+            };
             break;
           case "confirmed":
-            calendarClassName += " bg-blue-100 border-blue-300 text-blue-800";
+            styles = {
+              ...styles,
+              backgroundColor: '#dbeafe',
+              borderLeft: '4px solid #3b82f6',
+              color: '#1e40af',
+            };
             break;
           case "in-progress":
-            calendarClassName +=
-              " bg-purple-100 border-purple-300 text-purple-800";
+            styles = {
+              ...styles,
+              backgroundColor: '#e9d5ff',
+              borderLeft: '4px solid #8b5cf6',
+              color: '#6b21a8',
+            };
             break;
           case "completed":
-            calendarClassName += " bg-gray-100 border-gray-300 text-gray-500";
+            styles = {
+              ...styles,
+              backgroundColor: '#dcfce7',
+              borderLeft: '4px solid #22c55e',
+              color: '#15803d',
+            };
             break;
           case "cancelled":
-            calendarClassName += " bg-red-100 border-red-300 text-red-800";
+            styles = {
+              ...styles,
+              backgroundColor: '#fee2e2',
+              borderLeft: '4px solid #ef4444',
+              color: '#dc2626',
+            };
             break;
           case "no-show":
-            calendarClassName += " bg-gray-100 border-gray-300 text-gray-800";
+            styles = {
+              ...styles,
+              backgroundColor: '#f3f4f6',
+              borderLeft: '4px solid #6b7280',
+              color: '#374151',
+            };
             break;
+          default:
+            styles = {
+              ...styles,
+              backgroundColor: '#f3f4f6',
+              borderLeft: '4px solid #6b7280',
+              color: '#374151',
+            };
         }
       }
 
-      return calendarClassName;
+      return { style: styles };
     },
-    []
+    [currentView]
   );
 
   const handleSelectEvent = (
@@ -279,10 +447,10 @@ export default function AppointmentsPage() {
     // Cast to AppointmentEvent or AvailabilityEvent as needed
     if ("appointmentId" in event) {
       const selectedAppointment = appointmentsData?.appointments?.find(
-        (apt) => apt.appointmentId === (event as AppointmentEvent).appointmentId
+        (apt) => apt.appointmentId === (event as any).appointmentId
       );
       console.log("Selected appointment:", event);
-      setSelectedAppointment(selectedAppointment);
+      setSelectedAppointment(selectedAppointment as Appointment);
       setViewSidebarOpen(true);
     }
   };
@@ -347,18 +515,150 @@ export default function AppointmentsPage() {
           <div className="text-xs">{(event as any).title}</div>
         ),
       },
+      week: {
+        header: ({ date, label }: { date: Date; label: string }) => (
+          <div className="p-2 bg-gradient-to-b from-blue-50 to-indigo-50 rounded-t-lg border-b border-blue-200">
+            <div className="text-center">
+              <div className="text-xs font-medium text-blue-600 uppercase tracking-wide">
+                {new Date(date).toLocaleDateString('en-US', { weekday: 'short' })}
+              </div>
+              <div className={`text-lg font-bold mt-1 ${
+                new Date(date).toDateString() === new Date().toDateString() 
+                  ? 'text-blue-600 bg-blue-100 rounded-full w-8 h-8 flex items-center justify-center mx-auto' 
+                  : 'text-gray-800'
+              }`}>
+                {new Date(date).getDate()}
+              </div>
+            </div>
+          </div>
+        ),
+        event: ({ event }: { event: Event }) => {
+          const appointmentEvent = event as AppointmentEvent;
+          return (
+            <div className="h-full w-full rounded-md p-1 shadow-sm hover:shadow-md transition-shadow duration-200">
+              <div className="text-xs font-medium truncate">
+                {appointmentEvent.patientName}
+              </div>
+              <div className="text-xs opacity-75 truncate">
+                {appointmentEvent.type}
+              </div>
+              <div className="text-xs opacity-60">
+                {appointmentEvent.staffName.split(' ')[0]}
+              </div>
+            </div>
+          );
+        },
+      },
+      day: {
+        header: ({ date, label }: { date: Date; label: string }) => (
+          <div className="p-4 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-lg border border-emerald-200 mb-4">
+            <div className="flex items-center justify-center">
+              <div className="text-center">
+                <div className="text-sm text-emerald-600 font-medium uppercase tracking-wide">
+                  {new Date(date).toLocaleDateString('en-US', { weekday: 'long' })}
+                </div>
+                <div className="text-2xl font-bold text-emerald-700 mt-1">
+                  {new Date(date).toLocaleDateString('en-US', { 
+                    month: 'long', 
+                    day: 'numeric',
+                    year: 'numeric'
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        ),
+        event: ({ event }: { event: Event }) => {
+          const appointmentEvent = event as AppointmentEvent;
+          return (
+            <div className="h-full w-full rounded-lg p-2 shadow-sm hover:shadow-lg transition-all duration-200 border-l-4">
+              <div className="flex flex-col h-full">
+                <div className="text-sm font-semibold truncate">
+                  {appointmentEvent.patientName}
+                </div>
+                <div className="text-xs text-gray-600 truncate mt-1">
+                  {appointmentEvent.type}
+                </div>
+                <div className="text-xs text-gray-500 truncate">
+                  Dr. {appointmentEvent.staffName.split(' ')[0]}
+                </div>
+                <div className="flex items-center mt-auto">
+                  <div className={`text-xs px-2 py-1 rounded-full font-medium ${
+                    appointmentEvent.status === 'confirmed' 
+                      ? 'bg-green-100 text-green-700'
+                      : appointmentEvent.status === 'scheduled'
+                      ? 'bg-blue-100 text-blue-700'
+                      : appointmentEvent.status === 'completed'
+                      ? 'bg-gray-100 text-gray-700'
+                      : 'bg-yellow-100 text-yellow-700'
+                  }`}>
+                    {appointmentEvent.status}
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        },
+      },
     }),
     []
   );
 
   if (isLoadingStaff || isLoadingAppointments || isLoadingAvailability) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Loading appointments...
-          </p>
+      <div className="space-y-6 p-6">
+        {/* Header skeleton */}
+        <div className="flex justify-between items-center mb-6">
+          <div>
+            <div className="h-8 bg-gray-200 rounded-lg w-64 animate-pulse"></div>
+            <div className="h-4 bg-gray-200 rounded-lg w-96 mt-2 animate-pulse"></div>
+          </div>
+          <div className="h-10 bg-gray-200 rounded-lg w-32 animate-pulse"></div>
+        </div>
+
+        {/* Stats cards skeleton */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="bg-white p-6 rounded-xl border border-gray-200 animate-pulse">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="h-4 bg-gray-200 rounded w-24 mb-2"></div>
+                  <div className="h-8 bg-gray-200 rounded w-16"></div>
+                </div>
+                <div className="h-12 w-12 bg-gray-200 rounded-lg"></div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Calendar skeleton */}
+        <div className="bg-white p-6 rounded-xl border border-gray-200">
+          <div className="flex justify-between items-center mb-6">
+            <div className="flex items-center space-x-3">
+              <div className="h-10 bg-gray-200 rounded-lg w-16 animate-pulse"></div>
+              <div className="flex items-center space-x-1">
+                <div className="h-10 bg-gray-200 rounded-lg w-10 animate-pulse"></div>
+                <div className="h-10 bg-gray-200 rounded-lg w-10 animate-pulse"></div>
+              </div>
+            </div>
+            <div className="h-8 bg-gray-200 rounded-lg w-48 animate-pulse"></div>
+            <div className="flex items-center bg-gray-100 rounded-lg p-1">
+              <div className="h-8 bg-gray-200 rounded-md w-16 animate-pulse mr-1"></div>
+              <div className="h-8 bg-gray-200 rounded-md w-16 animate-pulse mr-1"></div>
+              <div className="h-8 bg-gray-200 rounded-md w-16 animate-pulse"></div>
+            </div>
+          </div>
+          <div className="h-96 bg-gray-100 rounded-lg animate-pulse flex items-center justify-center">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+              <p className="mt-4 text-lg font-medium text-gray-600">
+                Loading calendar data...
+              </p>
+              <p className="text-sm text-gray-500 mt-1">
+                Preparing appointments and availability information
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -461,69 +761,87 @@ export default function AppointmentsPage() {
         </div>
       </div>
       {/* Calendar */}
-      <div className="bg-white p-6 rounded-xl border border-gray-200">
-        <div className="flex justify-between items-center mb-4">
-          <div className="flex items-center space-x-2">
+      <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+        <div className="flex justify-between items-center mb-6">
+          <div className="flex items-center space-x-3">
             <button
-              className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100"
+              className="px-4 py-2 bg-blue-50 border border-blue-200 rounded-lg text-blue-700 hover:bg-blue-100 transition-colors duration-200 font-medium"
               onClick={() => setCurrentDate(new Date())}
             >
               Today
             </button>
-            <button
-              className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100"
-              onClick={() =>
-                setCurrentDate(
-                  moment(currentDate)
-                    .subtract(1, currentView === "day" ? "day" : "month")
-                    .toDate()
-                )
-              }
-            >
-              Back
-            </button>
-            <button
-              className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100"
-              onClick={() =>
-                setCurrentDate(
-                  moment(currentDate)
-                    .add(1, currentView === "day" ? "day" : "month")
-                    .toDate()
-                )
-              }
-            >
-              Next
-            </button>
+            <div className="flex items-center space-x-1">
+              <button
+                className="px-3 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors duration-200"
+                onClick={() =>
+                  setCurrentDate(
+                    moment(currentDate)
+                      .subtract(1, currentView === "day" ? "day" : currentView === "week" ? "week" : "month")
+                      .toDate()
+                  )
+                }
+              >
+                ←
+              </button>
+              <button
+                className="px-3 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors duration-200"
+                onClick={() =>
+                  setCurrentDate(
+                    moment(currentDate)
+                      .add(1, currentView === "day" ? "day" : currentView === "week" ? "week" : "month")
+                      .toDate()
+                  )
+                }
+              >
+                →
+              </button>
+            </div>
           </div>
-          <h3 className="text-xl font-semibold text-gray-800">
-            {moment(currentDate).format("MMMM YYYY")}
-          </h3>
-          <div className="flex items-center border border-gray-300 rounded-lg">
+          <div className="text-center">
+            <h3 className="text-xl font-bold text-gray-800">
+              {currentView === "day" 
+                ? moment(currentDate).format("dddd, MMMM D, YYYY")
+                : currentView === "week"
+                ? `${moment(currentDate).startOf('week').format("MMM D")} - ${moment(currentDate).endOf('week').format("MMM D, YYYY")}`
+                : moment(currentDate).format("MMMM YYYY")
+              }
+            </h3>
+            <div className="text-sm text-gray-500 mt-1">
+              {currentView === "month" && `${appointmentEvents.length} appointments this month`}
+              {currentView === "week" && `${appointmentEvents.filter(apt => 
+                moment(apt.start).isSame(currentDate, 'week')
+              ).length} appointments this week`}
+              {currentView === "day" && `${appointmentEvents.filter(apt => 
+                moment(apt.start).isSame(currentDate, 'day')
+              ).length} appointments today`}
+            </div>
+          </div>
+          <div className="flex items-center bg-gray-50 rounded-lg p-1 border border-gray-200">
             <button
-              className={`px-4 py-2 font-semibold rounded-l-lg ${
+              className={`px-4 py-2 font-medium rounded-md transition-all duration-200 ${
                 currentView === "month"
-                  ? "bg-gray-200 text-gray-800"
-                  : "text-gray-700 hover:bg-gray-100"
+                  ? "bg-white text-blue-600 shadow-sm border border-blue-200"
+                  : "text-gray-600 hover:text-gray-800 hover:bg-gray-100"
               }`}
               onClick={() => setCurrentView("month")}
             >
               Month
             </button>
             <button
-              className={`px-4 py-2 ${
+              className={`px-4 py-2 font-medium rounded-md transition-all duration-200 ${
                 currentView === "week"
-                  ? "bg-gray-200 text-gray-800"
-                  : "text-gray-700 hover:bg-gray-100"
+                  ? "bg-white text-blue-600 shadow-sm border border-blue-200"
+                  : "text-gray-600 hover:text-gray-800 hover:bg-gray-100"
               }`}
               onClick={() => setCurrentView("week")}
             >
               Week
             </button>
             <button
-              className={`px-4 py-2 rounded-r-lg ${
+              className={`px-4 py-2 font-medium rounded-md transition-all duration-200 ${
                 currentView === "day"
-                  ? "bg-gray-200 text-gray-800"
-                  : "text-gray-700 hover:bg-gray-100"
+                  ? "bg-white text-emerald-600 shadow-sm border border-emerald-200"
+                  : "text-gray-600 hover:text-gray-800 hover:bg-gray-100"
               }`}
               onClick={() => setCurrentView("day")}
             >
@@ -531,13 +849,23 @@ export default function AppointmentsPage() {
             </button>
           </div>
         </div>
-        <div style={{ overflow: "hidden" }}>
+        <div 
+          className={`rounded-lg overflow-hidden border relative ${
+            currentView === 'week' 
+              ? 'border-blue-200 bg-gradient-to-b from-blue-50/30 to-white' 
+              : currentView === 'day'
+              ? 'border-emerald-200 bg-gradient-to-b from-emerald-50/30 to-white'
+              : 'border-gray-200'
+          }`}
+          style={{ minHeight: currentView === 'day' ? '700px' : '600px' }}
+        >
           <Calendar
             localizer={localizer}
             events={allEvents}
             startAccessor="start"
             endAccessor="end"
-            style={{ height: "100%", minHeight: "600px" }}
+            style={{ height: "100%", minHeight: currentView === 'day' ? '700px' : '600px' }}
+            className="custom-calendar"
             onSelectEvent={handleSelectEvent}
             onSelectSlot={handleSelectSlot}
             onShowMore={handleShowMore}
@@ -549,21 +877,55 @@ export default function AppointmentsPage() {
             formats={formats}
             step={15}
             timeslots={2}
-            min={new Date(2024, 0, 1, 0, 0)} // 12:00 AM (midnight)
-            max={new Date(2024, 0, 1, 23, 59)} // 11:59 PM
+            min={new Date(2024, 0, 1, 7, 0)} // 7:00 AM
+            max={new Date(2024, 0, 1, 19, 0)} // 7:00 PM
             views={["month", "week", "day"]}
             toolbar={false}
             components={components}
             popup={false}
             showMultiDayTimes
-            // Assign custom className to events using eventPropGetter
+            // Assign custom styles to events using eventPropGetter
             eventPropGetter={(event) => {
-              const className = eventStyleGetter(
+              return eventStyleGetter(
                 event as AppointmentEvent | AvailabilityEvent
               );
-              return { className };
             }}
           />
+          
+          {/* Empty state overlay */}
+          {hasNoData && (
+            <div className="absolute inset-0 flex items-center justify-center bg-white/80 backdrop-blur-sm">
+              <div className="text-center p-8">
+                <CalendarIcon className="mx-auto h-16 w-16 text-gray-400 mb-4" />
+                <h3 className="text-lg font-semibold text-gray-800 mb-2">
+                  No appointments scheduled
+                </h3>
+                <p className="text-gray-600 mb-6 max-w-md">
+                  {currentView === "day" 
+                    ? "There are no appointments or availability slots for this day."
+                    : currentView === "week"
+                    ? "There are no appointments or availability slots for this week."
+                    : "There are no appointments or availability slots for this month."
+                  }
+                </p>
+                <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                  <button
+                    className="px-6 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors duration-200 flex items-center gap-2"
+                    onClick={() => router.push("/clinic-admin/appointments/new")}
+                  >
+                    <PlusIcon className="h-4 w-4" />
+                    Schedule Appointment
+                  </button>
+                  <button
+                    className="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors duration-200"
+                    onClick={() => router.push("/clinic-admin/staff/availability")}
+                  >
+                    Manage Availability
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
       <AppointmentDetail

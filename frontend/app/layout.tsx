@@ -4,6 +4,7 @@ import "react-big-calendar/lib/css/react-big-calendar.css";
 import "./globals.css";
 import { Providers } from "./providers";
 import { SessionTimeout } from "@/components/session-timeout";
+import { LogoutRedirect } from "@/components/logout-redirect";
 import { cn } from "@/lib/utils";
 
 const poppins = Poppins({
@@ -51,6 +52,7 @@ export default function RootLayout({
         <Providers>
           <div className="relative flex min-h-screen flex-col">{children}</div>
           <SessionTimeout />
+          <LogoutRedirect />
         </Providers>
       </body>
     </html>

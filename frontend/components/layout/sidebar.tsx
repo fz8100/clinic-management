@@ -21,14 +21,9 @@ import {
   QuestionMarkCircleIcon,
   ClipboardDocumentCheckIcon,
 } from "@heroicons/react/24/outline";
-
-interface NavigationItem {
-  name: string;
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-  roles: string[];
-  badge?: string;
-}
+import { Stethoscope, Sparkles } from "lucide-react";
+import type { NavigationItem } from "./types";
+import { designSystem, getColorScheme } from "@/lib/designSystem";
 
 const navigationItems: NavigationItem[] = [
   {
@@ -126,46 +121,59 @@ export const Sidebar: React.FC = () => {
   return (
     <aside
       className={cn(
-        "bg-white border-r border-gray-200 flex flex-col transition-all duration-300 h-screen",
-        isCollapsed ? "w-16" : "w-64"
+        "bg-gradient-to-b from-white to-gray-50/50 border-r border-gray-200/50 flex flex-col transition-all duration-300 h-screen shadow-xl",
+        isCollapsed ? "w-16" : "w-72"
       )}
     >
-      {/* Logo/Brand */}
-      <div className="flex items-center p-4 border-b border-gray-200">
-        <div className="flex items-center justify-center h-12 w-12 bg-blue-500 rounded-full text-white font-bold text-xl">
-          CC
-        </div>
-        {!isCollapsed && (
-          <div className="ml-3">
-            <h1 className="text-lg font-bold text-gray-800">ClinicCare</h1>
-            <p className="text-sm text-gray-500">Management System</p>
+      {/* Modern Logo/Brand */}
+      <div className="relative p-4 border-b border-gray-200/50">
+        <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-600 opacity-5 rounded-t-lg"></div>
+        <div className="relative flex items-center">
+          <div className="flex items-center justify-center h-12 w-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl text-white font-bold text-xl shadow-lg">
+            <Stethoscope className="h-7 w-7" />
           </div>
-        )}
+          {!isCollapsed && (
+            <div className="ml-4">
+              <h1 className="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+                ClinicCare
+              </h1>
+              <p className="text-sm text-gray-600 font-medium">Management System</p>
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* User info */}
-      <div className="flex items-center p-4 mt-4">
-        <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold">
-{user.firstName.charAt(0)}
-          {user.lastName.charAt(0)}
-        </div>
-        {!isCollapsed && (
-          <div className="ml-3">
-            <p className="font-semibold text-gray-800">
-{user.firstName} {user.lastName}
-            </p>
-            <p className="text-sm text-gray-500">
-{user.role === "clinic_admin"
-                ? "Clinic Admin"
-: user.role.replace("_", " ").charAt(0).toUpperCase() +
-                  user.role.replace("_", " ").slice(1)}
-            </p>
+      {/* Modern User Info */}
+      <div className="p-4 mt-2">
+        <div className="bg-gradient-to-br from-white to-gray-50 rounded-2xl border border-gray-200/50 shadow-sm p-4 hover:shadow-md transition-all duration-300">
+          <div className="flex items-center">
+            <div className="relative">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-lg shadow-lg">
+                {user.firstName.charAt(0)}{user.lastName.charAt(0)}
+              </div>
+              <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-gradient-to-br from-emerald-400 to-emerald-500 rounded-full border-2 border-white shadow-sm">
+                <Sparkles className="h-2 w-2 text-white m-0.5" />
+              </div>
+            </div>
+            {!isCollapsed && (
+              <div className="ml-4 flex-1">
+                <p className="font-bold text-gray-900 text-sm">
+                  {user.firstName} {user.lastName}
+                </p>
+                <p className="text-xs text-gray-600 font-medium bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+                  {user.role === "clinic_admin"
+                    ? "Clinic Administrator"
+                    : user.role.replace("_", " ").charAt(0).toUpperCase() +
+                      user.role.replace("_", " ").slice(1)}
+                </p>
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
 
-      {/* Navigation */}
-      <nav className="flex-1 px-4 py-2 space-y-2 overflow-y-auto custom-scrollbar">
+      {/* Modern Navigation */}
+      <nav className="flex-1 px-4 py-2 space-y-3 overflow-y-auto custom-scrollbar">
         {filteredItems.map((item) => {
           const isActive =
             pathname === item.href || pathname.startsWith(item.href + "/");
@@ -175,43 +183,101 @@ export const Sidebar: React.FC = () => {
               key={item.name}
               href={item.href}
               className={cn(
-                "flex items-center px-4 py-2 rounded-md text-gray-700 hover:bg-gray-100",
-                isActive && "text-white bg-blue-600",
-                isCollapsed && "justify-center"
+                "group relative flex items-center px-4 py-3 rounded-2xl font-medium transition-all duration-300",
+                isActive 
+                  ? "text-white bg-gradient-to-br from-blue-500 to-blue-600 shadow-lg shadow-blue-500/25 scale-105"
+                  : "text-gray-700 hover:text-gray-900 hover:bg-gradient-to-br hover:from-gray-50 hover:to-gray-100 hover:shadow-md hover:scale-105",
+                isCollapsed && "justify-center px-3"
               )}
               title={isCollapsed ? item.name : undefined}
             >
-              <item.icon className="h-5 w-5" />
-              {!isCollapsed && <span className="ml-3">{item.name}</span>}
+              {/* Active indicator */}
+              {isActive && !isCollapsed && (
+                <div className="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-8 bg-white rounded-r-full shadow-sm"></div>
+              )}
+              
+              {/* Icon */}
+              <div className={cn(
+                "flex items-center justify-center",
+                isActive ? "text-white" : "text-gray-600 group-hover:text-gray-800",
+                isCollapsed ? "w-6 h-6" : "w-5 h-5"
+              )}>
+                <item.icon className="w-full h-full" />
+              </div>
+              
+              {/* Label */}
+              {!isCollapsed && (
+                <span className="ml-4 text-sm font-semibold">
+                  {item.name}
+                </span>
+              )}
+              
+              {/* Hover effect */}
+              {!isActive && (
+                <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-blue-500/5 to-purple-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+              )}
             </Link>
           );
         })}
       </nav>
 
-      {/* Bottom navigation */}
-      <div className="px-4 py-2 border-t border-gray-200">
-        <Link
-          href="/settings"
-          className={cn(
-            "flex items-center px-4 py-2 text-gray-700 rounded-md hover:bg-gray-100",
-            isCollapsed && "justify-center"
-          )}
-          title={isCollapsed ? "Settings" : undefined}
-        >
-          <CogIcon className="h-5 w-5" />
-          {!isCollapsed && <span className="ml-3">Settings</span>}
-        </Link>
-        <Link
-          href="/help"
-          className={cn(
-            "flex items-center px-4 py-2 text-gray-700 rounded-md hover:bg-gray-100",
-            isCollapsed && "justify-center"
-          )}
-          title={isCollapsed ? "Help" : undefined}
-        >
-          <QuestionMarkCircleIcon className="h-5 w-5" />
-          {!isCollapsed && <span className="ml-3">Help</span>}
-        </Link>
+      {/* Modern Bottom Navigation */}
+      <div className="px-4 py-4 border-t border-gray-200/50 bg-gradient-to-r from-gray-50/50 to-white">
+        <div className="space-y-2">
+          <Link
+            href="/settings"
+            className={cn(
+              "group relative flex items-center px-4 py-3 rounded-2xl font-medium transition-all duration-300 text-gray-700 hover:text-gray-900 hover:bg-gradient-to-br hover:from-gray-50 hover:to-gray-100 hover:shadow-md hover:scale-105",
+              isCollapsed && "justify-center px-3"
+            )}
+            title={isCollapsed ? "Settings" : undefined}
+          >
+            {/* Icon */}
+            <div className={cn(
+              "flex items-center justify-center text-gray-600 group-hover:text-gray-800",
+              isCollapsed ? "w-6 h-6" : "w-5 h-5"
+            )}>
+              <CogIcon className="w-full h-full" />
+            </div>
+            
+            {/* Label */}
+            {!isCollapsed && (
+              <span className="ml-4 text-sm font-semibold">
+                Settings
+              </span>
+            )}
+            
+            {/* Hover effect */}
+            <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-blue-500/5 to-purple-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+          </Link>
+          
+          <Link
+            href="/help"
+            className={cn(
+              "group relative flex items-center px-4 py-3 rounded-2xl font-medium transition-all duration-300 text-gray-700 hover:text-gray-900 hover:bg-gradient-to-br hover:from-gray-50 hover:to-gray-100 hover:shadow-md hover:scale-105",
+              isCollapsed && "justify-center px-3"
+            )}
+            title={isCollapsed ? "Help" : undefined}
+          >
+            {/* Icon */}
+            <div className={cn(
+              "flex items-center justify-center text-gray-600 group-hover:text-gray-800",
+              isCollapsed ? "w-6 h-6" : "w-5 h-5"
+            )}>
+              <QuestionMarkCircleIcon className="w-full h-full" />
+            </div>
+            
+            {/* Label */}
+            {!isCollapsed && (
+              <span className="ml-4 text-sm font-semibold">
+                Help & Support
+              </span>
+            )}
+            
+            {/* Hover effect */}
+            <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-blue-500/5 to-purple-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+          </Link>
+        </div>
       </div>
     </aside>
   );

@@ -1,4 +1,4 @@
-import { AvailabilityEvent, CalendarEvent } from "../types";
+import { AvailabilityEvent, CalendarEvent } from "./types";
 
 export const getCalendarStyles = (
   event: CalendarEvent,

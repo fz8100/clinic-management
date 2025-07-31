@@ -1,6 +1,6 @@
 import React from "react";
 import moment from "moment";
-import { AppointmentEvent, AvailabilityEvent } from "../../types";
+import { AppointmentEvent, AvailabilityEvent } from "../types";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 

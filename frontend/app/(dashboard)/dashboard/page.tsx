@@ -4,6 +4,7 @@ import { useEffect, lazy, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import { useAppSelector } from "@/hooks/redux";
 import { selectUserRole, selectIsAuthenticated } from "@/store/slices/authSlice";
+import { Activity } from "lucide-react";
 
 // Lazy load the dashboard components
 const ClinicAdminDashboard = lazy(() => import("../clinic-admin/page"));
@@ -11,12 +12,25 @@ const StaffDashboard = lazy(() => import("../staff/page"));
 const PatientDashboard = lazy(() => import("../patient/page"));
 const SuperAdminDashboard = lazy(() => import("../super-admin/page"));
 
-// Loading component
+// Modern Loading component
 const DashboardLoading = () => (
   <div className="flex items-center justify-center h-96">
     <div className="text-center">
-      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cyan-500 mx-auto mb-4" />
-      <p className="text-muted-foreground">Loading dashboard...</p>
+      <div className="inline-flex p-4 rounded-full bg-blue-100 mb-6">
+        <div className="relative">
+          <Activity className="h-12 w-12 text-blue-500 animate-pulse" />
+          <div className="absolute inset-0 rounded-full bg-blue-500 opacity-20 animate-ping" />
+        </div>
+      </div>
+      <h3 className="text-lg font-semibold text-gray-900 mb-2">Loading Dashboard</h3>
+      <p className="text-gray-600">Preparing your personalized experience...</p>
+      <div className="mt-4 flex justify-center">
+        <div className="flex space-x-1">
+          <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+          <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+          <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+        </div>
+      </div>
     </div>
   </div>
 );
@@ -53,11 +67,14 @@ export default function DashboardPage() {
         return (
           <div className="flex items-center justify-center h-96">
             <div className="text-center">
-              <h3 className="mt-2 text-sm font-medium text-foreground">
+              <div className="inline-flex p-4 rounded-full bg-red-100 mb-4">
+                <Activity className="h-12 w-12 text-red-500" />
+              </div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">
                 Invalid User Role
               </h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Please contact your administrator.
+              <p className="text-gray-600">
+                Please contact your administrator for access.
               </p>
             </div>
           </div>

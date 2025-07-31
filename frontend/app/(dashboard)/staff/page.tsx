@@ -41,11 +41,16 @@ import {
   MessageSquare,
   Check,
   X,
+  Stethoscope,
+  TrendingUp,
+  Users
 } from "lucide-react";
 import { useToast } from "@/hooks/useToast";
 import DeclineAppointmentModal from "./modals/decline-appointment";
 import AppointmentDetail from "../clinic-admin/appointments/appoinment-detail/page";
 import AppointmentDetailsModal from "./modals/appointment-details";
+import { ModernPageHeader, ModernSectionCard, ModernStatsCard } from '@/components/ui/modern/ModernComponents';
+import { designSystem, getColorScheme } from '@/lib/designSystem';
 
 export default function StaffDashboard() {
   const router = useRouter();
@@ -80,11 +85,13 @@ export default function StaffDashboard() {
     return (
       <div className="flex items-center justify-center h-96">
         <div className="text-center">
-          <UserCheck className="mx-auto h-12 w-12 text-muted-foreground" />
-          <h3 className="mt-2 text-sm font-medium text-foreground">
+          <div className="inline-flex p-4 rounded-full bg-red-100 mb-4">
+            <UserCheck className="h-12 w-12 text-red-500" />
+          </div>
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">
             Access Denied
           </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="text-gray-600">
             You don&apos;t have permission to access this page.
           </p>
         </div>
@@ -213,251 +220,231 @@ export default function StaffDashboard() {
 
   return (
     <div className="flex-1 space-y-6 p-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold text-foreground">My Dashboard</h1>
-        <p className="text-muted-foreground">
-          Welcome back, Dr. {user?.lastName}. Here&apos;s your schedule for
-          today.
-        </p>
-      </div>
+      {/* Modern Header */}
+      <ModernPageHeader
+        title="My Dashboard"
+        description={`Welcome back, Dr. ${user?.lastName}. Here's your schedule and performance overview for today.`}
+        icon={Stethoscope}
+        variant="primary"
+        stats={[
+          { label: "Today's Appointments", value: todayAppointments.length },
+          { label: "Completion Rate", value: `${completionRate}%` }
+        ]}
+      />
 
-      {/* Key Metrics */}
+      {/* Modern Key Metrics */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Today's Appointments
-            </CardTitle>
-            <Calendar className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{todayAppointments.length}</div>
-            <p className="text-xs text-muted-foreground">
-              {pendingToday} pending, {completedToday} completed
-            </p>
-          </CardContent>
-        </Card>
+        <ModernStatsCard
+          title="Today's Appointments"
+          value={todayAppointments.length}
+          description={`${pendingToday} pending, ${completedToday} completed`}
+          icon={Calendar}
+          variant="primary"
+          trend={{ value: `${pendingToday > 0 ? `+${pendingToday}` : '0'} pending`, isPositive: pendingToday === 0 }}
+        />
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Total Appointments
-            </CardTitle>
-            <User className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {assignedAppointments.length}
-            </div>
-            <p className="text-xs text-muted-foreground">Assigned this week</p>
-          </CardContent>
-        </Card>
+        <ModernStatsCard
+          title="Weekly Appointments"
+          value={assignedAppointments.length}
+          description="Assigned this week"
+          icon={Users}
+          variant="success"
+          trend={{ value: `${acceptedAppointments.length} accepted`, isPositive: true }}
+        />
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Completion Rate
-            </CardTitle>
-            <CheckCircle className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{completionRate}%</div>
-            <p className="text-xs text-muted-foreground">
-              {acceptedAppointments.length} of {assignedAppointments.length}{" "}
-              accepted
-            </p>
-          </CardContent>
-        </Card>
+        <ModernStatsCard
+          title="Completion Rate"
+          value={`${completionRate}%`}
+          description={`${acceptedAppointments.length} of ${assignedAppointments.length} accepted`}
+          icon={CheckCircle}
+          variant="info"
+          trend={{ value: completionRate > 80 ? "Excellent" : "Good", isPositive: completionRate > 80 }}
+        />
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Next Appointment
-            </CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {nextAppointment
-                ? new Date(nextAppointment.appointmentDate).toLocaleTimeString(
-                    "en-US",
-                    {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    }
-                  )
-                : "None"}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {nextAppointment
-                ? `${
-                    new Date(nextAppointment.appointmentDate).toDateString() ===
-                    new Date().toDateString()
-                      ? "Today"
-                      : new Date(
-                          nextAppointment.appointmentDate
-                        ).toLocaleDateString()
-                  }`
-                : "No scheduled appointments"}
-            </p>
-          </CardContent>
-        </Card>
+        <ModernStatsCard
+          title="Next Appointment"
+          value={nextAppointment
+            ? new Date(nextAppointment.appointmentDate).toLocaleTimeString(
+                "en-US",
+                {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                }
+              )
+            : "None"}
+          description={nextAppointment
+            ? `${
+                new Date(nextAppointment.appointmentDate).toDateString() ===
+                new Date().toDateString()
+                  ? "Today"
+                  : new Date(
+                      nextAppointment.appointmentDate
+                    ).toLocaleDateString()
+              }`
+            : "No scheduled appointments"}
+          icon={Clock}
+          variant="warning"
+        />
       </div>
 
-      {/* Today's Schedule */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Calendar className="h-5 w-5" />
-            Today's Schedule
-          </CardTitle>
-          <CardDescription>
-            {new Date().toLocaleDateString("en-US", {
-              weekday: "long",
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            })}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {todayAppointments.length === 0 ? (
-            <div className="text-center py-12">
-              <Calendar className="mx-auto h-12 w-12 text-muted-foreground" />
-              <h3 className="mt-4 text-lg font-medium">
-                No appointments today
-              </h3>
-              <p className="text-muted-foreground">Enjoy your day off!</p>
+      {/* Modern Today's Schedule */}
+      <ModernSectionCard
+        title="Today's Schedule"
+        description={new Date().toLocaleDateString("en-US", {
+          weekday: "long",
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+        })}
+        icon={Calendar}
+        variant="primary"
+      >
+        {todayAppointments.length === 0 ? (
+          <div className="text-center py-12">
+            <div className="inline-flex p-4 rounded-full bg-blue-100 mb-4">
+              <Calendar className="h-16 w-16 text-blue-500" />
             </div>
-          ) : (
-            <div className="space-y-4">
-              {todayAppointments
-                .sort(
-                  (a, b) =>
-                    new Date(a.appointmentDate).getTime() -
-                    new Date(b.appointmentDate).getTime()
-                )
-                .map((appointment) => (
-                  <div
-                    key={appointment.appointmentId}
-                    className="flex items-center justify-between p-4 bg-muted/50 rounded-lg border"
-                  >
-                    <div className="flex items-center space-x-4">
-                      <div className="flex flex-col items-center">
-                        <Clock className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-sm font-medium">
-                          {new Date(
-                            appointment.appointmentDate
-                          ).toLocaleTimeString("en-US", {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </span>
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-medium">
-                          Patient ID: {appointment.patientId.slice(-8)}
-                        </p>
-                        <p className="text-sm text-muted-foreground capitalize">
-                          {appointment.type} • {appointment.duration} minutes
-                        </p>
-                        {appointment.notes && (
-                          <p className="text-sm text-muted-foreground mt-1">
-                            {appointment.notes}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <span
-                        className={`px-3 py-1 rounded-full text-xs font-medium ${
-                          appointment.status === "completed"
-                            ? "bg-success-100 text-success-700"
-                            : appointment.status === "in-progress"
-                            ? "bg-medical-100 text-medical-700"
-                            : appointment.status === "cancelled"
-                            ? "bg-error-100 text-error-700"
-                            : appointment.status === "confirmed"
-                            ? "bg-success-100 text-success-700"
-                            : "bg-warning-100 text-warning-700"
-                        }`}
-                      >
-                        {appointment.status}
+            <h3 className="text-xl font-bold text-gray-900 mb-2">
+              No appointments today
+            </h3>
+            <p className="text-gray-600">Enjoy your day off!</p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {todayAppointments
+              .sort(
+                (a, b) =>
+                  new Date(a.appointmentDate).getTime() -
+                  new Date(b.appointmentDate).getTime()
+              )
+              .map((appointment) => (
+                <div
+                  key={appointment.appointmentId}
+                  className="group relative flex items-center justify-between p-4 bg-gradient-to-br from-gray-50 to-white rounded-xl border border-gray-200 hover:shadow-md transition-all duration-300 hover:-translate-y-0.5"
+                >
+                  <div className="flex items-center space-x-4">
+                    <div className="flex flex-col items-center p-3 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl text-white shadow-lg">
+                      <Clock className="h-4 w-4" />
+                      <span className="text-xs font-bold mt-1">
+                        {new Date(
+                          appointment.appointmentDate
+                        ).toLocaleTimeString("en-US", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
                       </span>
-                      {appointment.status === "scheduled" && (
-                        <>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() =>
-                              handleAcceptAppointment(appointment.appointmentId)
-                            }
-                          >
-                            <Check className="h-3 w-3 mr-1" />
-                            Accept
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="destructive"
-                            onClick={() =>
-                              openDeclineSheet(appointment.appointmentId)
-                            }
-                          >
-                            <X className="h-3 w-3 mr-1" />
-                            Decline
-                          </Button>
-                        </>
-                      )}
-                      {appointment.status === "confirmed" && (
-                        <Button
-                          size="sm"
-                          onClick={() => openCompletionSheet(appointment)}
-                        >
-                          Complete
-                        </Button>
-                      )}
-                      {appointment.status === "in-progress" && (
-                        <Button size="sm" variant="success">
-                          Complete
-                        </Button>
+                    </div>
+                    <div className="flex-1">
+                      <p className="font-semibold text-gray-900">
+                        Patient ID: {appointment.patientId.slice(-8)}
+                      </p>
+                      <p className="text-sm text-gray-600 capitalize">
+                        {appointment.type} • {appointment.duration} minutes
+                      </p>
+                      {appointment.notes && (
+                        <p className="text-sm text-gray-500 mt-1">
+                          {appointment.notes}
+                        </p>
                       )}
                     </div>
                   </div>
-                ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                  <div className="flex items-center space-x-3">
+                    <span
+                      className={`px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm ${
+                        appointment.status === "completed"
+                          ? "bg-emerald-100 text-emerald-700 border border-emerald-200"
+                          : appointment.status === "in-progress"
+                          ? "bg-blue-100 text-blue-700 border border-blue-200"
+                          : appointment.status === "cancelled"
+                          ? "bg-red-100 text-red-700 border border-red-200"
+                          : appointment.status === "confirmed"
+                          ? "bg-emerald-100 text-emerald-700 border border-emerald-200"
+                          : "bg-amber-100 text-amber-700 border border-amber-200"
+                      }`}
+                    >
+                      {appointment.status}
+                    </span>
+                    {appointment.status === "scheduled" && (
+                      <>
+                        <Button
+                          size="sm"
+                          className="bg-gradient-to-br from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 border-0 shadow-lg text-white"
+                          onClick={() =>
+                            handleAcceptAppointment(appointment.appointmentId)
+                          }
+                        >
+                          <Check className="h-3 w-3 mr-1" />
+                          Accept
+                        </Button>
+                        <Button
+                          size="sm"
+                          className="bg-gradient-to-br from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 border-0 shadow-lg text-white"
+                          onClick={() =>
+                            openDeclineSheet(appointment.appointmentId)
+                          }
+                        >
+                          <X className="h-3 w-3 mr-1" />
+                          Decline
+                        </Button>
+                      </>
+                    )}
+                    {appointment.status === "confirmed" && (
+                      <Button
+                        size="sm"
+                        className="bg-gradient-to-br from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 border-0 shadow-lg text-white"
+                        onClick={() => openCompletionSheet(appointment)}
+                      >
+                        Complete
+                      </Button>
+                    )}
+                    {appointment.status === "in-progress" && (
+                      <Button 
+                        size="sm" 
+                        className="bg-gradient-to-br from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 border-0 shadow-lg text-white"
+                      >
+                        Complete
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ))}
+          </div>
+        )}
+      </ModernSectionCard>
 
       {/* Upcoming Appointments & Quick Actions */}
       <div className="grid gap-6 md:grid-cols-2">
-        {/* Upcoming Appointments */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Upcoming Appointments</CardTitle>
-            <CardDescription>
-              Your schedule for the next few days
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {upcomingAppointments.length === 0 ? (
-              <div className="text-center py-8">
-                <Calendar className="mx-auto h-8 w-8 text-muted-foreground" />
-                <p className="mt-2 text-sm text-muted-foreground">
-                  No upcoming appointments
-                </p>
+        {/* Modern Upcoming Appointments */}
+        <ModernSectionCard
+          title="Upcoming Appointments"
+          description="Your schedule for the next few days"
+          icon={Calendar}
+          variant="secondary"
+        >
+          {upcomingAppointments.length === 0 ? (
+            <div className="text-center py-8">
+              <div className="inline-flex p-4 rounded-full bg-purple-100 mb-4">
+                <Calendar className="h-12 w-12 text-purple-500" />
               </div>
-            ) : (
-              <div className="space-y-3">
-                {upcomingAppointments.map((appointment) => (
-                  <div
-                    key={appointment.appointmentId}
-                    className="flex items-center justify-between p-3 bg-muted/30 rounded-md cursor-pointer hover:bg-muted/50 transition-colors"
-                    onClick={() => openAppointmentDetails(appointment)}
-                  >
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                No upcoming appointments
+              </h3>
+              <p className="text-gray-600">Your upcoming schedule will appear here</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {upcomingAppointments.map((appointment) => (
+                <div
+                  key={appointment.appointmentId}
+                  className="group relative flex items-center justify-between p-4 bg-gradient-to-br from-gray-50 to-white rounded-xl border border-gray-200 hover:shadow-md transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
+                  onClick={() => openAppointmentDetails(appointment)}
+                >
+                  <div className="flex items-center space-x-4">
+                    <div className="p-3 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl text-white shadow-lg">
+                      <Calendar className="h-4 w-4" />
+                    </div>
                     <div>
-                      <p className="text-sm font-medium">
+                      <p className="font-semibold text-gray-900">
                         {new Date(
                           appointment.appointmentDate
                         ).toLocaleDateString("en-US", {
@@ -472,88 +459,103 @@ export default function StaffDashboard() {
                           minute: "2-digit",
                         })}
                       </p>
-                      <p className="text-xs text-muted-foreground capitalize">
+                      <p className="text-sm text-gray-600 capitalize">
                         {appointment.type} • Patient ID:{" "}
                         {appointment.patientId.slice(-8)}
                       </p>
                     </div>
-                    <span
-                      className={`px-2 py-1 rounded-full text-xs ${
-                        appointment.status === "confirmed"
-                          ? "bg-success-100 text-success-700"
-                          : appointment.status === "scheduled"
-                          ? "bg-warning-100 text-warning-700"
-                          : "bg-muted-100 text-muted-700"
-                      }`}
-                    >
-                      {appointment.status}
-                    </span>
                   </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Quick Actions & Availability */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Quick Actions</CardTitle>
-            <CardDescription>Common tasks and settings</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-3">
-              <Button
-                className="justify-start h-12"
-                variant="outline"
-                onClick={() => router.push("/staff/availability")}
-              >
-                <Activity className="mr-3 h-4 w-4" />
-                Update Availability
-              </Button>
+                  <span
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm ${
+                      appointment.status === "confirmed"
+                        ? "bg-emerald-100 text-emerald-700 border border-emerald-200"
+                        : appointment.status === "scheduled"
+                        ? "bg-amber-100 text-amber-700 border border-amber-200"
+                        : "bg-gray-100 text-gray-700 border border-gray-200"
+                    }`}
+                  >
+                    {appointment.status}
+                  </span>
+                </div>
+              ))}
             </div>
-          </CardContent>
-        </Card>
+          )}
+        </ModernSectionCard>
+
+        {/* Modern Quick Actions */}
+        <ModernSectionCard
+          title="Quick Actions"
+          description="Common tasks and settings"
+          icon={Activity}
+          variant="success"
+        >
+          <div className="grid gap-4">
+            <Button
+              className="justify-start h-14 bg-gradient-to-br from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5"
+              onClick={() => router.push("/staff/availability")}
+            >
+              <div className="p-2 bg-white/20 rounded-lg mr-3 backdrop-blur-sm">
+                <Activity className="h-5 w-5" />
+              </div>
+              <span className="font-semibold">Update Availability</span>
+            </Button>
+            <Button
+              className="justify-start h-14 bg-gradient-to-br from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5"
+              onClick={() => router.push("/staff/appointments")}
+            >
+              <div className="p-2 bg-white/20 rounded-lg mr-3 backdrop-blur-sm">
+                <Calendar className="h-5 w-5" />
+              </div>
+              <span className="font-semibold">View All Appointments</span>
+            </Button>
+            <Button
+              className="justify-start h-14 bg-gradient-to-br from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5"
+              onClick={() => router.push("/staff/patients")}
+            >
+              <div className="p-2 bg-white/20 rounded-lg mr-3 backdrop-blur-sm">
+                <Users className="h-5 w-5" />
+              </div>
+              <span className="font-semibold">My Patients</span>
+            </Button>
+          </div>
+        </ModernSectionCard>
       </div>
 
-      {/* Daily Summary */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Daily Summary</CardTitle>
-          <CardDescription>
-            Your performance and activity summary
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-6 md:grid-cols-3">
-            <div className="text-center">
-              <div className="inline-flex items-center justify-center w-12 h-12 bg-success-100 rounded-full mb-2">
-                <CheckCircle className="h-6 w-6 text-success-600" />
-              </div>
-              <div className="text-2xl font-bold">{completedToday}</div>
-              <p className="text-sm text-muted-foreground">Completed Today</p>
+      {/* Modern Daily Summary */}
+      <ModernSectionCard
+        title="Daily Summary"
+        description="Your performance and activity summary"
+        icon={TrendingUp}
+        variant="info"
+      >
+        <div className="grid gap-8 md:grid-cols-3">
+          <div className="text-center">
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-2xl mb-4 shadow-lg">
+              <CheckCircle className="h-8 w-8 text-white" />
             </div>
-            <div className="text-center">
-              <div className="inline-flex items-center justify-center w-12 h-12 bg-warning-100 rounded-full mb-2">
-                <AlertCircle className="h-6 w-6 text-warning-600" />
-              </div>
-              <div className="text-2xl font-bold">{pendingToday}</div>
-              <p className="text-sm text-muted-foreground">Pending Today</p>
-            </div>
-            <div className="text-center">
-              <div className="inline-flex items-center justify-center w-12 h-12 bg-medical-100 rounded-full mb-2">
-                <User className="h-6 w-6 text-medical-600" />
-              </div>
-              <div className="text-2xl font-bold">
-                {upcomingAppointments.length}
-              </div>
-              <p className="text-sm text-muted-foreground">
-                Upcoming Appointments
-              </p>
-            </div>
+            <div className="text-3xl font-bold text-gray-900 mb-1">{completedToday}</div>
+            <p className="text-sm font-semibold text-gray-600">Completed Today</p>
           </div>
-        </CardContent>
-      </Card>
+          <div className="text-center">
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-amber-500 to-orange-500 rounded-2xl mb-4 shadow-lg">
+              <AlertCircle className="h-8 w-8 text-white" />
+            </div>
+            <div className="text-3xl font-bold text-gray-900 mb-1">{pendingToday}</div>
+            <p className="text-sm font-semibold text-gray-600">Pending Today</p>
+          </div>
+          <div className="text-center">
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl mb-4 shadow-lg">
+              <Users className="h-8 w-8 text-white" />
+            </div>
+            <div className="text-3xl font-bold text-gray-900 mb-1">
+              {upcomingAppointments.length}
+            </div>
+            <p className="text-sm font-semibold text-gray-600">
+              Upcoming Appointments
+            </p>
+          </div>
+        </div>
+      </ModernSectionCard>
 
       <DeclineAppointmentModal
         isDeclineSheetOpen={isDeclineSheetOpen}

@@ -18,7 +18,7 @@ import { useGetClinicUsersQuery } from "@/store/api/usersApi";
 import { Card, CardContent } from "@/components/ui/card";
 import { UserCheck } from "lucide-react";
 import AvailabilityManagement from "../modals/availability-management";
-import { AppointmentEvent, AvailabilityEvent, CalendarEvent } from "../types";
+import { AppointmentEvent, AvailabilityEvent, CalendarEvent, TimeSlotFormatterProps } from "./types";
 import { getCalendarStyles } from "./utils";
 import CustomMonthView from "./components/CustomMonthView";
 import AppointmentManagement from "../modals/appointment-management";
@@ -29,12 +29,12 @@ const localizer = momentLocalizer(moment);
 // Define 24-hour time formats
 const formats = {
   timeGutterFormat: "HH:mm",
-  eventTimeRangeFormat: ({ start, end }, culture: any, localizer: any) =>
+  eventTimeRangeFormat: ({ start, end }: TimeSlotFormatterProps, culture: any, localizer: any) =>
     localizer.format(start, "HH:mm", culture) +
     " - " +
     localizer.format(end, "HH:mm", culture),
   dayHeaderFormat: "dddd MMM DD",
-  dayRangeHeaderFormat: ({ start, end }, culture, localizer) =>
+  dayRangeHeaderFormat: ({ start, end }: TimeSlotFormatterProps, culture: any, localizer: any) =>
     localizer.format(start, "MMM DD", culture) +
     " - " +
     localizer.format(end, "MMM DD", culture),
@@ -192,7 +192,7 @@ export default function StaffAvailabilityPage() {
 
         events.push({
           id: `${availability.availabilityId}-${index}`,
-          type: "availability",
+          type: "availability" as const,
           title: slot.isAvailable ? "Available" : "Busy",
           start: startDate,
           end: endDate,
@@ -200,7 +200,7 @@ export default function StaffAvailabilityPage() {
           staffName,
           isAvailable: slot.isAvailable,
           availabilityId: availability.availabilityId,
-        });
+        } as AvailabilityEvent);
       });
     });
 
@@ -291,14 +291,14 @@ export default function StaffAvailabilityPage() {
         appointmentId: appointment.appointmentId,
         title: appointment.type,
         start: startDate,
-        end: endDate, // In real app, you'd fetch patient data
+        end: endDate,
         staffName,
         type: appointment.type,
         status: appointment.status,
         duration: appointment.duration,
         notes: appointment.notes,
         staffId: appointment.staffId,
-      };
+      } as AppointmentEvent;
     });
   }, [appointmentsData, staffMembers]);
 
@@ -347,7 +347,7 @@ export default function StaffAvailabilityPage() {
             start: dayStart,
             end: dayEnd,
             resource: { type: "summary", appointments, dateKey },
-          });
+          } as CalendarEvent);
         }
       });
     }
@@ -360,7 +360,7 @@ export default function StaffAvailabilityPage() {
         start: event.start,
         end: event.end,
         resource: { type: "availability" as const },
-      });
+      } as CalendarEvent);
     });
 
     return events;
@@ -517,11 +517,11 @@ export default function StaffAvailabilityPage() {
                 onSelectEvent={handleSelectEvent}
               />
             ) : (
-              <Calendar
+              <Calendar<CalendarEvent>
                 localizer={localizer}
                 events={calendarEvents}
-                startAccessor="start"
-                endAccessor="end"
+                startAccessor={(event) => event.start}
+                endAccessor={(event) => event.end}
                 style={{ height: "100%", minHeight: "600px" }}
                 onSelectEvent={handleSelectEvent}
                 onSelectSlot={handleSelectSlot}

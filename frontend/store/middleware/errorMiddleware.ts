@@ -3,13 +3,24 @@ import type { MiddlewareAPI, Middleware } from '@reduxjs/toolkit'
 import { addToast } from '../slices/uiSlice'
 import { fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 import type { RootState } from '../index'
+import { logout, updateTokens } from '../slices/authSlice'
+import { authApi } from '../api/authApi'
 
-// Custom base query with rate limit handling
+// Custom base query with automatic token refresh and session handling
 export const baseQueryWithRetry = fetchBaseQuery({
   baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4379/api",
   credentials: 'include',
   prepareHeaders: (headers, { getState, endpoint, extra }) => {
-    const token = (getState() as RootState).auth.accessToken;
+    const state = getState() as RootState;
+    const token = state.auth.accessToken;
+    
+    // Check if session is expired before making request
+    if (state.auth.sessionExpiry && state.auth.sessionExpiry < Date.now()) {
+      console.warn('Session expired, clearing auth state');
+      // Session expired, don't include token
+      return headers;
+    }
+    
     if (token) {
       headers.set("authorization", `Bearer ${token}`);
     }
@@ -19,9 +30,101 @@ export const baseQueryWithRetry = fetchBaseQuery({
   },
 });
 
-// Wrapper that handles rate limiting and error recovery
-export const baseQueryWithRateLimit = async (args: any, api: any, extraOptions: any) => {
+// Enhanced base query with automatic token refresh
+export const baseQueryWithAuth = async (args: any, api: any, extraOptions: any) => {
+  const state = api.getState() as RootState;
+  
+  // Check if session is expired
+  if (state.auth.sessionExpiry && state.auth.sessionExpiry < Date.now()) {
+    console.warn('Session expired, logging out user');
+    api.dispatch(logout());
+    
+    // Redirect to login will be handled by the session component
+    return {
+      error: {
+        status: 401,
+        data: { message: 'Session expired. Please log in again.' },
+      },
+    };
+  }
+  
+  // Make the initial request
   let result = await baseQueryWithRetry(args, api, extraOptions);
+  
+  // Handle 401 errors by attempting token refresh
+  if (result.error && result.error.status === 401) {
+    const refreshToken = state.auth.refreshToken;
+    
+    if (refreshToken && !args.url?.includes('/auth/refresh')) {
+      console.log('Access token expired, attempting refresh...');
+      
+      try {
+        // Attempt to refresh the token
+        const refreshResult = await baseQueryWithRetry(
+          {
+            url: '/auth/refresh',
+            method: 'POST',
+            body: { refreshToken },
+          },
+          api,
+          extraOptions
+        );
+        
+        if (refreshResult.data) {
+          // Update tokens in state
+          const refreshData = refreshResult.data as any;
+          api.dispatch(updateTokens({
+            accessToken: refreshData.accessToken,
+            refreshToken: refreshData.refreshToken,
+            expiresIn: refreshData.expiresIn,
+          }));
+          
+          // Retry the original request with new token
+          result = await baseQueryWithRetry(args, api, extraOptions);
+          
+          console.log('Token refreshed successfully, retrying request');
+        } else {
+          // Refresh failed, logout user
+          console.warn('Token refresh failed, logging out user');
+          api.dispatch(logout());
+          
+          return {
+            error: {
+              status: 401,
+              data: { message: 'Session expired. Please log in again.' },
+            },
+          };
+        }
+      } catch (error) {
+        console.error('Token refresh error:', error);
+        api.dispatch(logout());
+        
+        return {
+          error: {
+            status: 401,
+            data: { message: 'Session expired. Please log in again.' },
+          },
+        };
+      }
+    } else {
+      // No refresh token or this is already a refresh request, logout
+      api.dispatch(logout());
+      
+      return {
+        error: {
+          status: 401,
+          data: { message: 'Session expired. Please log in again.' },
+        },
+      };
+    }
+  }
+  
+  return result;
+};
+
+// Wrapper that handles rate limiting, authentication and error recovery
+export const baseQueryWithRateLimit = async (args: any, api: any, extraOptions: any) => {
+  let result = await baseQueryWithAuth(args, api, extraOptions);
   
   // Handle rate limiting with exponential backoff
   if (result.error && result.error.status === 429) {
@@ -31,8 +134,8 @@ export const baseQueryWithRateLimit = async (args: any, api: any, extraOptions: 
     // Wait before retrying
     await new Promise(resolve => setTimeout(resolve, retryAfter));
     
-    // Retry the request with fresh headers
-    result = await baseQueryWithRetry(args, api, extraOptions);
+    // Retry the request with fresh headers and auth
+    result = await baseQueryWithAuth(args, api, extraOptions);
   }
   
   // Handle network errors that might cause CORS issues
@@ -118,8 +221,9 @@ export const rtkQueryErrorLogger: Middleware =
           switch (action.payload.status) {
             case 401:
               errorMessage = 'Your session has expired. Please log in again.'
-              // Could trigger logout here
-              break
+              // Logout is handled by baseQueryWithAuth middleware
+              // Skip toast for 401 as it's handled by session management
+              return next(action);
             case 403:
               errorMessage = 'You do not have permission to perform this action.'
               break

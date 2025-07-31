@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, lazy, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import { useAppSelector } from "@/hooks/redux";
 import {
@@ -36,20 +36,18 @@ import {
   FileText,
   Eye,
 } from "lucide-react";
+import type { DashboardStats, InventoryAlert } from "./dashboard/types";
+
+// Lazy load dashboard components
+const StatsCards = lazy(() => import("./dashboard/StatsCards").then(m => ({ default: m.StatsCards })));
+const InventoryAlerts = lazy(() => import("./dashboard/InventoryAlerts").then(m => ({ default: m.InventoryAlerts })));
+const FinancialOverview = lazy(() => import("./dashboard/FinancialOverview").then(m => ({ default: m.FinancialOverview })));
+
+// Import modern chart components
 import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  PieChart,
-  Pie,
-  Cell,
-} from "recharts";
+  ModernAppointmentTrendsChart,
+  ModernAppointmentStatusChart,
+} from "./dashboard/ModernCharts";
 import BlockCard from "@/components/ui/block-card";
 import InventoryUpdateSidebar from "@/components/ui/inventory-update-sidebar";
 import {
@@ -266,6 +264,34 @@ export default function ClinicAdminDashboard() {
     );
   }, [inventoryData]);
 
+  // Calculate total inventory value
+  const totalInventoryValue = useMemo(() => {
+    if (!inventoryData?.inventory) return 0;
+    return inventoryData.inventory.reduce((total, item) => 
+      total + (item.quantity * item.unitPrice), 0
+    );
+  }, [inventoryData]);
+
+  // Calculate dashboard stats
+  const dashboardStats: DashboardStats = useMemo(() => ({
+    totalStaff,
+    totalAppointments: todayAppointments,
+    totalPatients,
+    totalRevenue: monthlyRevenue,
+    totalInventoryValue,
+    criticalAlerts: lowStockItems.length,
+  }), [totalStaff, todayAppointments, totalPatients, monthlyRevenue, totalInventoryValue, lowStockItems]);
+
+  // Convert inventory alerts
+  const inventoryAlerts: InventoryAlert[] = useMemo(() => 
+    lowStockItems.map(item => ({
+      productId: item.productId,
+      productName: item.productName,
+      currentStock: item.quantity,
+      minimumStock: item.minimumStock,
+      category: item.category,
+    })), [lowStockItems]);
+
   // Redirect if not clinic admin
   if (userRole !== "clinic_admin") {
     return (
@@ -295,126 +321,100 @@ export default function ClinicAdminDashboard() {
       </div>
 
       {/* Key Metrics */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <BlockCard
-          heading="Today's Appointments"
-          value={todayAppointments}
-          subText={`${pendingAppointments} pending confirmation`}
-          icon={CalendarDaysIcon}
-          color="bg-blue-500"
+      <Suspense fallback={
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <div key={index} className="h-32 bg-gray-100 rounded-lg animate-pulse"></div>
+          ))}
+        </div>
+      }>
+        <StatsCards 
+          stats={dashboardStats} 
+          isLoading={isLoadingStaff || isLoadingAppointments || isLoadingPatients || isLoadingPayments || isLoadingInventory}
         />
-        <BlockCard
-          heading="Total Patients"
-          value={totalPatients}
-          subText={`${
-            monthlyPatientGrowth > 0 ? "+" : ""
-          }${monthlyPatientGrowth} this month`}
-          icon={UsersIcon}
-          color="bg-green-500"
-        />
+      </Suspense>
 
-        <BlockCard
-          heading="Total Staff"
-          value={totalStaff}
-          subText="All active today"
-          icon={UsersIcon}
-          color="bg-purple-500"
-        />
-
-        <BlockCard
-          heading="Monthly Revenue"
-          value={`$${monthlyRevenue.toLocaleString("en-US", {
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 0,
-          })}`}
-          subText="This month's total"
-          icon={CurrencyDollarIcon}
-          color="bg-yellow-500"
-        />
-      </div>
-
-      {/* Charts Row */}
+      {/* Modern Charts Row */}
       <div className="grid gap-6 md:grid-cols-2">
-        {/* Appointment Trends */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Appointment & Revenue Trends</CardTitle>
-            <CardDescription>
-              Monthly appointments and revenue over the last 6 months
-            </CardDescription>
+        {/* Modern Appointment Trends */}
+        <Card className="border-0 shadow-lg bg-gradient-to-br from-white to-gray-50/50">
+          <CardHeader className="pb-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                  <div className="w-2 h-2 bg-gradient-to-r from-blue-500 to-blue-600 rounded-full"></div>
+                  Appointment & Revenue Trends
+                </CardTitle>
+                <CardDescription className="text-gray-600 mt-1">
+                  Monthly appointments and revenue over the last 6 months
+                </CardDescription>
+              </div>
+              <div className="p-2 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg">
+                <TrendingUp className="h-5 w-5 text-white" />
+              </div>
+            </div>
           </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={350}>
-              <LineChart data={appointmentTrendsData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" />
-                <YAxis yAxisId="left" />
-                <YAxis yAxisId="right" orientation="right" />
-                <Tooltip />
-                <Bar
-                  yAxisId="left"
-                  dataKey="appointments"
-                  fill="#06b6d4"
-                  name="Appointments"
-                />
-                <Line
-                  yAxisId="right"
-                  type="monotone"
-                  dataKey="revenue"
-                  stroke="#22c55e"
-                  strokeWidth={3}
-                  name="Revenue ($)"
-                />
-              </LineChart>
-            </ResponsiveContainer>
+          <CardContent className="pt-0">
+            <ModernAppointmentTrendsChart data={appointmentTrendsData} />
           </CardContent>
         </Card>
 
-        {/* Appointment Status */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Appointment Status</CardTitle>
-            <CardDescription>
-              Current appointment distribution by status
-            </CardDescription>
+        {/* Modern Appointment Status */}
+        <Card className="border-0 shadow-lg bg-gradient-to-br from-white to-gray-50/50">
+          <CardHeader className="pb-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                  <div className="w-2 h-2 bg-gradient-to-r from-purple-500 to-purple-600 rounded-full"></div>
+                  Appointment Status Distribution
+                </CardTitle>
+                <CardDescription className="text-gray-600 mt-1">
+                  Current appointment breakdown by status
+                </CardDescription>
+              </div>
+              <div className="p-2 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl shadow-lg">
+                <Activity className="h-5 w-5 text-white" />
+              </div>
+            </div>
           </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={350}>
-              <PieChart>
-                <Pie
-                  data={appointmentStatusData}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={false}
-                  label={({ name, percent }) =>
-                    `${name} ${(percent * 100).toFixed(0)}%`
-                  }
-                  outerRadius={80}
-                  fill="#8884d8"
-                  dataKey="value"
-                >
-                  {appointmentStatusData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
+          <CardContent className="pt-0">
+            <ModernAppointmentStatusChart data={appointmentStatusData} />
           </CardContent>
         </Card>
       </div>
 
-      {/* Staff Schedule Section */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <UserCheck className="h-5 w-5" />
-            Staff Schedule - Today
-          </CardTitle>
-          <CardDescription>
-            Current staff availability and schedule for{" "}
-            {new Date().toLocaleDateString()}
-          </CardDescription>
+      {/* Enhanced Staff Schedule Section */}
+      <Card className="border-0 shadow-lg bg-gradient-to-br from-white to-indigo-50/30">
+        <CardHeader className="bg-gradient-to-r from-indigo-500 to-indigo-600 text-white rounded-t-lg">
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-3 text-xl font-bold">
+                <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                  <UserCheck className="h-6 w-6" />
+                </div>
+                Staff Schedule - Today
+              </CardTitle>
+              <CardDescription className="text-indigo-100 mt-2">
+                Current staff availability and schedule for{" "}
+                <span className="font-semibold text-white">
+                  {new Date().toLocaleDateString('en-US', { 
+                    weekday: 'long', 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric' 
+                  })}
+                </span>
+              </CardDescription>
+            </div>
+            <div className="text-right">
+              <div className="text-2xl font-bold text-white">
+                {dailyOverviewData?.staffOverview?.length || 0}
+              </div>
+              <div className="text-sm text-indigo-200">
+                Staff Members
+              </div>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           {isLoadingDailyOverview ? (
@@ -551,18 +551,32 @@ export default function ClinicAdminDashboard() {
         </CardContent>
       </Card>
 
-      {/* Today's Schedule & Alerts */}
+      {/* Enhanced Today's Schedule & Alerts */}
       <div className="grid gap-6 md:grid-cols-2">
-        {/* Today's Schedule */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Clock className="h-5 w-5" />
-              Today's Schedule
-            </CardTitle>
-            <CardDescription>
-              Upcoming appointments and staff availability
-            </CardDescription>
+        {/* Modern Today's Schedule */}
+        <Card className="border-0 shadow-lg bg-gradient-to-br from-white to-cyan-50/30">
+          <CardHeader className="bg-gradient-to-r from-cyan-500 to-cyan-600 text-white rounded-t-lg">
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-3 text-lg font-bold">
+                  <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                    <Clock className="h-5 w-5" />
+                  </div>
+                  Today's Schedule
+                </CardTitle>
+                <CardDescription className="text-cyan-100 mt-1">
+                  Upcoming appointments and staff availability
+                </CardDescription>
+              </div>
+              <div className="text-right">
+                <div className="text-xl font-bold text-white">
+                  {todaysAppointments.length}
+                </div>
+                <div className="text-xs text-cyan-200">
+                  Appointments
+                </div>
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
@@ -626,16 +640,30 @@ export default function ClinicAdminDashboard() {
           </CardContent>
         </Card>
 
-        {/* Clinic Alerts & Tasks */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-warning-600" />
-              Alerts & Tasks
-            </CardTitle>
-            <CardDescription>
-              Important notifications and pending tasks
-            </CardDescription>
+        {/* Modern Clinic Alerts & Tasks */}
+        <Card className="border-0 shadow-lg bg-gradient-to-br from-white to-orange-50/30">
+          <CardHeader className="bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-t-lg">
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-3 text-lg font-bold">
+                  <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                    <AlertTriangle className="h-5 w-5" />
+                  </div>
+                  Alerts & Tasks
+                </CardTitle>
+                <CardDescription className="text-orange-100 mt-1">
+                  Important notifications and pending tasks
+                </CardDescription>
+              </div>
+              <div className="text-right">
+                <div className="text-xl font-bold text-white">
+                  {alertsData?.alerts?.length || 0}
+                </div>
+                <div className="text-xs text-orange-200">
+                  Active Alerts
+                </div>
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
@@ -725,52 +753,101 @@ export default function ClinicAdminDashboard() {
         </Card>
       </div>
 
-      {/* Quick Actions */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Quick Actions</CardTitle>
-          <CardDescription>Common clinic management tasks</CardDescription>
+      {/* Financial Analytics Section */}
+      <Suspense fallback={
+        <div className="space-y-6">
+          <div className="h-8 bg-gray-100 rounded animate-pulse mx-auto w-64"></div>
+          <div className="grid gap-6 md:grid-cols-2">
+            {Array.from({ length: 2 }).map((_, index) => (
+              <div key={index} className="h-96 bg-gray-100 rounded-lg animate-pulse"></div>
+            ))}
+          </div>
+        </div>
+      }>
+        <FinancialOverview 
+          paymentsData={paymentsData}
+          appointmentsData={appointmentsData}
+          patientsData={patientsData}
+          isLoading={isLoadingPayments || isLoadingAppointments || isLoadingPatients}
+        />
+      </Suspense>
+
+      {/* Inventory Alerts Section */}
+      <Suspense fallback={<div className="h-96 bg-gray-100 rounded-lg animate-pulse"></div>}>
+        <InventoryAlerts 
+          alerts={inventoryAlerts}
+          isLoading={isLoadingInventory}
+        />
+      </Suspense>
+
+      {/* Modern Quick Actions */}
+      <Card className="border-0 shadow-lg bg-gradient-to-br from-white to-purple-50/30">
+        <CardHeader className="bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-t-lg">
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-3 text-xl font-bold">
+                <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                  <Activity className="h-6 w-6" />
+                </div>
+                Quick Actions
+              </CardTitle>
+              <CardDescription className="text-purple-100 mt-1">
+                Common clinic management tasks
+              </CardDescription>
+            </div>
+            <div className="flex space-x-2">
+              <div className="w-2 h-2 bg-white/60 rounded-full animate-pulse"></div>
+              <div className="w-2 h-2 bg-white/40 rounded-full animate-pulse" style={{ animationDelay: '0.5s' }}></div>
+              <div className="w-2 h-2 bg-white/20 rounded-full animate-pulse" style={{ animationDelay: '1s' }}></div>
+            </div>
+          </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-6">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
             <Button
-              className="h-20 flex flex-col gap-2"
+              className="h-24 flex flex-col gap-3 bg-gradient-to-br from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5"
               onClick={() => router.push("/clinic-admin/appointments")}
             >
-              <Calendar className="h-5 w-5" />
-              <span className="text-sm">Appointments</span>
+              <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                <Calendar className="h-6 w-6" />
+              </div>
+              <span className="text-sm font-semibold">Appointments</span>
             </Button>
             <Button
-              variant="outline"
-              className="h-20 flex flex-col gap-2"
+              className="h-24 flex flex-col gap-3 bg-gradient-to-br from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5"
               onClick={() => router.push("/clinic-admin/patients/new")}
             >
-              <Users className="h-5 w-5" />
-              <span className="text-sm">Add Patient</span>
+              <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                <Users className="h-6 w-6" />
+              </div>
+              <span className="text-sm font-semibold">Add Patient</span>
             </Button>
             <Button
-              variant="outline"
-              className="h-20 flex flex-col gap-2"
+              className="h-24 flex flex-col gap-3 bg-gradient-to-br from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5"
               onClick={() => router.push("/clinic-admin/staff")}
             >
-              <UserCheck className="h-5 w-5" />
-              <span className="text-sm">Manage Staff</span>
+              <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                <UserCheck className="h-6 w-6" />
+              </div>
+              <span className="text-sm font-semibold">Manage Staff</span>
             </Button>
             <Button
-              variant="outline"
-              className="h-20 flex flex-col gap-2"
+              className="h-24 flex flex-col gap-3 bg-gradient-to-br from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5"
               onClick={() => router.push("/clinic-admin/invoices")}
             >
-              <FileText className="h-5 w-5" />
-              <span className="text-sm">Generate Report</span>
+              <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                <FileText className="h-6 w-6" />
+              </div>
+              <span className="text-sm font-semibold">Generate Report</span>
             </Button>
             <Button
-              variant="outline"
-              className="h-20 flex flex-col gap-2"
+              className="h-24 flex flex-col gap-3 bg-gradient-to-br from-cyan-500 to-cyan-600 hover:from-cyan-600 hover:to-cyan-700 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5"
               onClick={() => setIsInventoryUpdateOpen(true)}
             >
-              <Package className="h-5 w-5" />
-              <span className="text-sm">Update Inventory</span>
+              <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                <Package className="h-6 w-6" />
+              </div>
+              <span className="text-sm font-semibold">Update Inventory</span>
             </Button>
           </div>
         </CardContent>
