@@ -540,7 +540,10 @@ export default function PaymentsPage() {
 
       {/* View Payment Sidebar */}
       <Sheet open={viewSidebarOpen} onOpenChange={setViewSidebarOpen}>
-        <SheetContent side="right" className="w-96 overflow-y-auto">
+        <SheetContent
+          side="right"
+          className="w-96 overflow-y-auto custom-scrollbar"
+        >
           <SheetHeader>
             <SheetTitle>Payment Details</SheetTitle>
             <SheetDescription>

@@ -29,10 +29,10 @@ export const Header: React.FC = () => {
   const notificationRef = useRef<HTMLDivElement>(null)
   const profileRef = useRef<HTMLDivElement>(null)
   
-  // Real notifications from API
+  // Real notifications from API - cached for 5 minutes
   const { data: alertsData, isLoading: isLoadingAlerts } = useGetAlertsQuery(
     { clinicId: clinicId || "", onlyUnread: true },
-    { skip: !clinicId, pollingInterval: 30000 } // Poll every 30 seconds
+    { skip: !clinicId } // Remove polling, rely on 5-minute cache and inventory invalidation
   )
   const [markAlertAsRead] = useMarkAlertAsReadMutation()
   const [clearAllAlerts] = useClearAllAlertsMutation()
@@ -56,7 +56,7 @@ export const Header: React.FC = () => {
   }, [])
 
   const handleNotificationClick = (alertId: string) => {
-    markAlertAsRead({ alertId })
+    markAlertAsRead({ alertId, clinicId })
   }
 
   const handleClearAllNotifications = () => {

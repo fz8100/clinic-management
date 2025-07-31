@@ -6,6 +6,9 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
 import moment from "moment";
 
 import { Button } from "@/components/ui/button";
@@ -18,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Save, Trash2 } from "lucide-react";
+import { Plus, Save, Trash2, Clock, Calendar, FileText, UserCheck } from "lucide-react";
 import {
   StaffAvailability,
   useCreateStaffAvailabilityMutation,
@@ -167,110 +170,194 @@ const AvailabilityManagement = ({
       open={availabilitySidebarOpen}
       onOpenChange={setAvailabilitySidebarOpen}
     >
-      <SheetContent side="right" className="w-96 px-4 overflow-y-auto">
-        <SheetHeader>
-          <SheetTitle>
-            {editingAvailabilityId ? "Edit Availability" : "Set Availability"}
-          </SheetTitle>
-          <SheetDescription>
-            Configure availability for{" "}
-            {selectedDate && moment(selectedDate).format("MMMM Do, YYYY")}
-          </SheetDescription>
-        </SheetHeader>
+      <SheetContent className="w-full max-w-2xl p-0" side="right">
+        <div className="flex flex-col h-full">
+          <SheetHeader className="px-6 py-4 border-b bg-gradient-to-r from-green-50 to-emerald-50">
+            <SheetTitle className="flex items-center gap-2 text-xl">
+              <UserCheck className="h-6 w-6 text-green-600" />
+              {editingAvailabilityId ? "Edit Availability" : "Set Availability"}
+            </SheetTitle>
+            <SheetDescription className="flex items-center gap-2">
+              <Calendar className="h-4 w-4" />
+              Configure your working hours for{" "}
+              {selectedDate && moment(selectedDate).format("MMMM Do, YYYY")}
+            </SheetDescription>
+          </SheetHeader>
 
-        <div className="mt-6 space-y-4">
-          {/* Time Slots */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label>Time Slots</Label>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={addTimeSlot}
-              >
-                <Plus className="h-4 w-4 mr-1" />
-                Add Slot
-              </Button>
+          <ScrollArea className="flex-1 px-6 py-4">
+            <div className="space-y-6">
+              {/* Time Slots Section */}
+              <Card className="bg-blue-50 border-blue-200">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Clock className="h-4 w-4 text-blue-600" />
+                      Time Slots
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={addTimeSlot}
+                      className="bg-blue-600 text-white hover:bg-blue-700 border-blue-600"
+                    >
+                      <Plus className="h-4 w-4 mr-1" />
+                      Add Slot
+                    </Button>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="pt-0 space-y-3">
+                  {availabilityTimeSlots.length === 0 ? (
+                    <div className="text-center py-8">
+                      <Clock className="mx-auto h-8 w-8 text-gray-400" />
+                      <p className="text-sm text-gray-500 mt-2">
+                        No time slots configured. Add your first time slot to get started.
+                      </p>
+                    </div>
+                  ) : (
+                    availabilityTimeSlots.map((slot, index) => (
+                      <div
+                        key={index}
+                        className="flex items-center space-x-3 p-4 bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-shadow"
+                      >
+                        <div className="flex items-center space-x-2 flex-1">
+                          <Input
+                            type="time"
+                            value={slot.startTime}
+                            onChange={(e) =>
+                              updateTimeSlot(index, "startTime", e.target.value)
+                            }
+                            className="flex-1 text-center font-medium"
+                          />
+                          <span className="text-sm text-gray-500 font-medium">to</span>
+                          <Input
+                            type="time"
+                            value={slot.endTime}
+                            onChange={(e) =>
+                              updateTimeSlot(index, "endTime", e.target.value)
+                            }
+                            className="flex-1 text-center font-medium"
+                          />
+                        </div>
+                        <Select
+                          value={slot.isAvailable.toString()}
+                          onValueChange={(value) =>
+                            updateTimeSlot(index, "isAvailable", value === "true")
+                          }
+                        >
+                          <SelectTrigger className={`w-24 ${
+                            slot.isAvailable 
+                              ? 'bg-green-50 text-green-700 border-green-200' 
+                              : 'bg-red-50 text-red-700 border-red-200'
+                          }`}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="true">
+                              <span className="flex items-center gap-2">
+                                <div className="w-2 h-2 bg-green-500 rounded-full" />
+                                Available
+                              </span>
+                            </SelectItem>
+                            <SelectItem value="false">
+                              <span className="flex items-center gap-2">
+                                <div className="w-2 h-2 bg-red-500 rounded-full" />
+                                Busy
+                              </span>
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                        {availabilityTimeSlots.length > 1 && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => removeTimeSlot(index)}
+                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Notes Section */}
+              <Card className="bg-orange-50 border-orange-200">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <FileText className="h-4 w-4 text-orange-600" />
+                    Additional Notes
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  <Textarea
+                    id="notes"
+                    value={availabilityNotes}
+                    onChange={(e) => setAvailabilityNotes(e.target.value)}
+                    placeholder="Add any additional notes about your availability..."
+                    rows={3}
+                    className="bg-white resize-none"
+                  />
+                </CardContent>
+              </Card>
+
+              {/* Summary */}
+              {availabilityTimeSlots.length > 0 && (
+                <Card className="bg-gray-50 border-gray-200">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-sm">Summary</CardTitle>
+                  </CardHeader>
+                  <CardContent className="pt-0">
+                    <div className="grid grid-cols-2 gap-4 text-sm">
+                      <div>
+                        <span className="text-gray-600">Total Slots:</span>
+                        <div className="font-medium">{availabilityTimeSlots.length}</div>
+                      </div>
+                      <div>
+                        <span className="text-gray-600">Available Slots:</span>
+                        <div className="font-medium text-green-600">
+                          {availabilityTimeSlots.filter(slot => slot.isAvailable).length}
+                        </div>
+                      </div>
+                      <div>
+                        <span className="text-gray-600">Busy Slots:</span>
+                        <div className="font-medium text-red-600">
+                          {availabilityTimeSlots.filter(slot => !slot.isAvailable).length}
+                        </div>
+                      </div>
+                      <div>
+                        <span className="text-gray-600">Date:</span>
+                        <div className="font-medium">
+                          {selectedDate && moment(selectedDate).format("MMM DD")}
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
             </div>
-
-            {availabilityTimeSlots.map((slot, index) => (
-              <div
-                key={index}
-                className="flex items-center bg-gray-100 space-x-2 p-2 border rounded-md"
-              >
-                <Input
-                  type="time"
-                  value={slot.startTime}
-                  onChange={(e) =>
-                    updateTimeSlot(index, "startTime", e.target.value)
-                  }
-                  className="px-2 bg-gray-50 text-gray-700"
-                />
-                <span className="text-sm text-muted-foreground">to</span>
-                <Input
-                  type="time"
-                  value={slot.endTime}
-                  onChange={(e) =>
-                    updateTimeSlot(index, "endTime", e.target.value)
-                  }
-                  className="px-2 bg-gray-50 text-gray-700"
-                />
-                <Select
-                  value={slot.isAvailable.toString()}
-                  onValueChange={(value) =>
-                    updateTimeSlot(index, "isAvailable", value === "true")
-                  }
-                >
-                  <SelectTrigger className="bg-gray-50 text-gray-700">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="true">Available</SelectItem>
-                    <SelectItem value="false">Busy</SelectItem>
-                  </SelectContent>
-                </Select>
-                {availabilityTimeSlots.length > 1 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => removeTimeSlot(index)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                )}
-              </div>
-            ))}
-          </div>
-
-          {/* Notes */}
-          <div className="space-y-2">
-            <Label htmlFor="notes">Notes (Optional)</Label>
-            <textarea
-              id="notes"
-              value={availabilityNotes}
-              onChange={(e) => setAvailabilityNotes(e.target.value)}
-              className="w-full min-h-[80px] px-3 py-2 border border-input rounded-md text-sm"
-              placeholder="Add any additional notes..."
-            />
-          </div>
+          </ScrollArea>
 
           {/* Actions */}
-          <div className="flex justify-between">
-            <div className="flex space-x-2 ml-auto">
+          <div className="px-6 py-4 border-t bg-gray-50">
+            <div className="flex gap-3">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setAvailabilitySidebarOpen(false)}
+                className="flex-1"
+                disabled={isCreating}
               >
-                <XMarkIcon className="h-4 w-4 mr-2" />
                 Cancel
               </Button>
               <Button
                 type="button"
                 onClick={handleSaveAvailability}
-                disabled={isCreating}
+                disabled={isCreating || availabilityTimeSlots.length === 0}
+                className="flex-1 bg-green-600 hover:bg-green-700"
               >
                 {isCreating ? (
                   <>
@@ -280,7 +367,7 @@ const AvailabilityManagement = ({
                 ) : (
                   <>
                     <Save className="h-4 w-4 mr-2" />
-                    {editingAvailabilityId ? "Update" : "Save"}
+                    {editingAvailabilityId ? "Update Availability" : "Save Availability"}
                   </>
                 )}
               </Button>

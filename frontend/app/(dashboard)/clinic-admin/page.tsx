@@ -51,6 +51,7 @@ import {
   Cell,
 } from "recharts";
 import BlockCard from "@/components/ui/block-card";
+import InventoryUpdateSidebar from "@/components/ui/inventory-update-sidebar";
 import {
   CalendarDaysIcon,
   UsersIcon,
@@ -79,6 +80,7 @@ export default function ClinicAdminDashboard() {
   const userRole = useAppSelector(selectUserRole);
   const user = useAppSelector(selectCurrentUser);
   const clinicId = useAppSelector(selectUserClinic);
+  const [isInventoryUpdateOpen, setIsInventoryUpdateOpen] = React.useState(false);
 
   const { data: staffData, isLoading: isLoadingStaff } = useGetClinicUsersQuery(
     clinicId ? { clinicId } : { clinicId: "" },
@@ -113,6 +115,7 @@ export default function ClinicAdminDashboard() {
     { clinicId: clinicId || "" },
     {
       skip: !clinicId,
+      // Use 5-minute cache, will auto-refresh when inventory is updated
     }
   );
 
@@ -764,14 +767,20 @@ export default function ClinicAdminDashboard() {
             <Button
               variant="outline"
               className="h-20 flex flex-col gap-2"
-              onClick={() => router.push("/clinic-admin/inventory")}
+              onClick={() => setIsInventoryUpdateOpen(true)}
             >
               <Package className="h-5 w-5" />
-              <span className="text-sm">Check Inventory</span>
+              <span className="text-sm">Update Inventory</span>
             </Button>
           </div>
         </CardContent>
       </Card>
+
+      {/* Inventory Update Sidebar */}
+      <InventoryUpdateSidebar
+        isOpen={isInventoryUpdateOpen}
+        onClose={() => setIsInventoryUpdateOpen(false)}
+      />
     </div>
   );
 }

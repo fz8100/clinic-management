@@ -44,6 +44,7 @@ import {
   Trash2,
   User,
   Settings,
+  BriefcaseIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -63,6 +64,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/useToast";
+import BlockCard from "@/components/ui/block-card";
+import { ClipboardDocumentCheckIcon } from "@heroicons/react/24/outline";
 
 export default function StaffManagement() {
   const router = useRouter();
@@ -193,53 +196,45 @@ export default function StaffManagement() {
 
       {/* Stats Cards */}
       <div className="grid gap-6 md:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Staff</CardTitle>
-            <UserCheck className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{staff.length}</div>
-            <p className="text-xs text-muted-foreground">Active members</p>
-          </CardContent>
-        </Card>
+        <BlockCard
+          heading="Total Staff"
+          value={staff.length}
+          icon={UserCheck}
+          iconColor="h-6 w-6 text-blue-600"
+          textColor="text-gray-800"
+          color="bg-gray-50"
+          subText="Active members"
+        />
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">On Duty Today</CardTitle>
-            <Activity className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {staff.filter((s) => s.status === "active").length}
-            </div>
-            <p className="text-xs text-muted-foreground">Currently available</p>
-          </CardContent>
-        </Card>
+        <BlockCard
+          heading="On Duty Today"
+          value={staff.filter((s) => s.status === "active").length}
+          icon={Activity}
+          iconColor="h-6 w-6 text-green-600"
+          textColor="text-gray-800"
+          color="bg-gray-50"
+          subText="Currently available"
+        />
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Doctors</CardTitle>
-            <UserCheck className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">0</div>
-            <p className="text-xs text-muted-foreground">
-              Medical professionals
-            </p>
-          </CardContent>
-        </Card>
+        <BlockCard
+          heading="Doctors"
+          value={staff.filter((s) => s.specialization === "doctor").length}
+          icon={BriefcaseIcon}
+          iconColor="h-6 w-6 text-indigo-600"
+          textColor="text-gray-800"
+          color="bg-gray-50"
+          subText="Medical professionals"
+        />
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Support Staff</CardTitle>
-            <UserCheck className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{staff.length}</div>
-            <p className="text-xs text-muted-foreground">Nurses & admin</p>
-          </CardContent>
-        </Card>
+        <BlockCard
+          heading="Support Staff"
+          value={staff.filter((s) => s.specialization !== "doctor").length}
+          icon={ClipboardDocumentCheckIcon}
+          iconColor="h-6 w-6 text-yellow-600"
+          textColor="text-gray-800"
+          color="bg-gray-50"
+          subText="Nurses & admin"
+        />
       </div>
 
       {/* Search and Filters */}

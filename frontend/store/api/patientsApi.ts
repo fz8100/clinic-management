@@ -101,7 +101,7 @@ export const patientsApi = createApi({
     }
     return baseQueryWithRateLimit(args, api, extraOptions);
   },
-  tagTypes: ["Patient"],
+  tagTypes: ["Patient", "PatientList", "PatientSearch"],
   endpoints: (builder) => ({
     getPatients: builder.query<PatientListResponse, PatientSearchParams | void>(
       {
@@ -109,7 +109,19 @@ export const patientsApi = createApi({
           url: "/",
           params: params || {},
         }),
-        providesTags: ["Patient"],
+        providesTags: (result, error, params) => {
+          const tags = ["PatientList"];
+          if (params?.clinicId) {
+            tags.push({ type: "PatientList" as const, id: params.clinicId });
+          }
+          if (params?.search) {
+            tags.push("PatientSearch");
+            tags.push({ type: "PatientSearch" as const, id: params.search });
+          }
+          return [...tags, ...((result?.patients ?? []).map((patient) => ({ type: "Patient" as const, id: patient.patientId })))];
+        },
+        keepUnusedDataFor: 300, // 5 minutes cache for patients
+        refetchOnMountOrArgChange: 300,
       }
     ),
     getPatientById: builder.query<PatientResponse, string>({
@@ -122,7 +134,7 @@ export const patientsApi = createApi({
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["Patient"],
+      invalidatesTags: ["Patient", "PatientList", "PatientSearch"],
       async onQueryStarted(data, { dispatch, queryFulfilled }) {
         // Optimistic update: Add patient to cache immediately
         const optimisticPatient: Patient = {
@@ -188,7 +200,7 @@ export const patientsApi = createApi({
         method: "PUT",
         body: data,
       }),
-      invalidatesTags: ["Patient"],
+      invalidatesTags: ["Patient", "PatientList", "PatientSearch"],
       async onQueryStarted({ patientId, data }, { dispatch, queryFulfilled }) {
         // Optimistic update: Update patient in all relevant queries
         const patches: any[] = [];
@@ -266,7 +278,7 @@ export const patientsApi = createApi({
         url: `/${patientId}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Patient"],
+      invalidatesTags: ["Patient", "PatientList", "PatientSearch"],
       async onQueryStarted({ patientId, clinicId }, { dispatch, queryFulfilled }) {
         // Optimistic update: Remove patient from cache
         const patchResult = dispatch(

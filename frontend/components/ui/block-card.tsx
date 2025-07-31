@@ -1,4 +1,5 @@
-import React from 'react';
+import React from "react";
+import { string } from "zod";
 
 export interface BlockCardProps {
   heading: string;
@@ -6,6 +7,8 @@ export interface BlockCardProps {
   subText?: string;
   icon: React.ComponentType<{ className?: string }>;
   color?: string; // Optional color prop for future use
+  iconColor?: string;
+  textColor?: string;
 }
 
 const BlockCard = ({
@@ -14,10 +17,14 @@ const BlockCard = ({
   subText,
   icon: Icon,
   color,
+  iconColor,
+  textColor,
 }: BlockCardProps) => {
   return (
     <div
-      className={`${color} text-white p-6 rounded-xl flex items-start justify-between shadow-lg`}
+      className={`${color} text-${
+        textColor ?? "white"
+      } p-6 rounded-xl flex items-start justify-between shadow-lg`}
     >
       <div>
         <p className="opacity-80 text-sm">{heading}</p>
@@ -25,7 +32,7 @@ const BlockCard = ({
         <p className="text-xs opacity-70 mt-2">{subText}</p>
       </div>
       <div className="bg-white/30 p-2 rounded-lg">
-        <Icon className="h-6 w-6" />
+        <Icon className={`h-6 w-6 ${iconColor}`} />
       </div>
     </div>
   );

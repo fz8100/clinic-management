@@ -67,7 +67,7 @@ export interface UpdateInventoryRequest {
 export const inventoryApi = createApi({
   reducerPath: "inventoryApi",
   baseQuery: baseQueryWithRateLimit,
-  tagTypes: ["Inventory", "Categories"],
+  tagTypes: ["Inventory", "Categories", "InventoryAlert"],
   endpoints: (builder) => ({
     // Get inventory items with filters
     getInventory: builder.query<InventoryResponse, { clinicId?: string } & InventoryFilters>({
@@ -78,7 +78,21 @@ export const inventoryApi = createApi({
           ...filters,
         },
       }),
-      providesTags: ["Inventory"],
+      providesTags: (result, error, { clinicId, category, search }) => {
+        const tags = ["Inventory"];
+        if (clinicId) {
+          tags.push({ type: "Inventory" as const, id: clinicId });
+        }
+        if (category) {
+          tags.push({ type: "Inventory" as const, id: `category:${category}` });
+        }
+        if (search) {
+          tags.push({ type: "Inventory" as const, id: `search:${search}` });
+        }
+        return [...tags, ...((result?.inventory ?? []).map((item) => ({ type: "Inventory" as const, id: item.productId })))];
+      },
+      keepUnusedDataFor: 180, // 3 minutes cache for inventory
+      refetchOnMountOrArgChange: 180,
     }),
 
     // Get single inventory item
@@ -99,7 +113,7 @@ export const inventoryApi = createApi({
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["Inventory"],
+      invalidatesTags: ["Inventory", "InventoryAlert"],
       async onQueryStarted(data, { dispatch, queryFulfilled }) {
         // Optimistic update: Add product to inventory cache immediately
         const optimisticProduct: InventoryProduct = {
@@ -168,6 +182,7 @@ export const inventoryApi = createApi({
       }),
       invalidatesTags: (_result, _error, { productId }) => [
         "Inventory",
+        "InventoryAlert",
         { type: "Inventory", id: productId },
       ],
       async onQueryStarted({ productId, data, clinicId }, { dispatch, queryFulfilled }) {
@@ -251,7 +266,7 @@ export const inventoryApi = createApi({
         url: `/inventory/${productId}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Inventory"],
+      invalidatesTags: ["Inventory", "InventoryAlert"],
       async onQueryStarted({ productId, clinicId }, { dispatch, queryFulfilled }) {
         // Optimistic update: Remove product from cache
         const patchResult = dispatch(

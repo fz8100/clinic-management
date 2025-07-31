@@ -64,7 +64,7 @@ export const appointmentsApi = createApi({
     }
     return baseQueryWithRateLimit(args, api, extraOptions);
   },
-  tagTypes: ["Appointment", "AppointmentList"],
+  tagTypes: ["Appointment", "AppointmentList", "StaffSchedule"],
   endpoints: (builder) => ({
     getAppointments: builder.query<
       { appointments: Appointment[]; count: number },
@@ -74,7 +74,22 @@ export const appointmentsApi = createApi({
         url: "/",
         params: params || {},
       }),
-      providesTags: ["AppointmentList"],
+      providesTags: (result, error, params) => {
+        const tags = ["AppointmentList"];
+        if (params?.clinicId) {
+          tags.push({ type: "AppointmentList" as const, id: params.clinicId });
+        }
+        if (params?.staffId) {
+          tags.push("StaffSchedule");
+          tags.push({ type: "StaffSchedule" as const, id: params.staffId });
+        }
+        if (params?.date) {
+          tags.push({ type: "AppointmentList" as const, id: `date:${params.date}` });
+        }
+        return tags;
+      },
+      keepUnusedDataFor: 120, // 2 minutes cache for appointments
+      refetchOnMountOrArgChange: 120, // Refetch after 2 minutes
     }),
 
     createAppointment: builder.mutation<
@@ -86,7 +101,13 @@ export const appointmentsApi = createApi({
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["AppointmentList"],
+      invalidatesTags: (result, error, data) => [
+        "AppointmentList",
+        { type: "AppointmentList", id: data.clinicId },
+        "StaffSchedule",
+        { type: "StaffSchedule", id: data.staffId },
+        { type: "AppointmentList", id: `date:${data.appointmentDate.split('T')[0]}` },
+      ],
       async onQueryStarted(data, { dispatch, queryFulfilled }) {
         // Optimistic update: Add appointment to cache immediately
         const optimisticAppointment: Appointment = {
@@ -151,10 +172,23 @@ export const appointmentsApi = createApi({
         method: "PUT",
         body: data,
       }),
-      invalidatesTags: (result, error, { appointmentId }) => [
-        { type: "Appointment", id: appointmentId },
-        "AppointmentList",
-      ],
+      invalidatesTags: (result, error, { appointmentId, data }) => {
+        const tags = [
+          { type: "Appointment" as const, id: appointmentId },
+          "AppointmentList",
+          "StaffSchedule",
+        ];
+        
+        // If updating appointment date or staff, invalidate specific caches
+        if (data.appointmentDate) {
+          tags.push({ type: "AppointmentList" as const, id: `date:${data.appointmentDate.split('T')[0]}` });
+        }
+        if (data.staffId) {
+          tags.push({ type: "StaffSchedule" as const, id: data.staffId });
+        }
+        
+        return tags;
+      },
       async onQueryStarted(
         { appointmentId, data },
         { dispatch, queryFulfilled, getState }

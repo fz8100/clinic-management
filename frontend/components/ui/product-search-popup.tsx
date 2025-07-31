@@ -14,10 +14,12 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { useGetInventoryQuery, type InventoryProduct } from "@/store/api/inventoryApi";
 import { useAppSelector } from "@/hooks/redux";
 import { selectUserClinic } from "@/store/slices/authSlice";
-import { Search, Package, DollarSign, AlertTriangle, CheckCircle } from "lucide-react";
+import { Search, Package, DollarSign, AlertTriangle, CheckCircle, ShoppingCart, Plus } from "lucide-react";
 
 interface SelectedProduct extends InventoryProduct {
   selectedQuantity: number;
@@ -126,157 +128,198 @@ export default function ProductSearchPopup({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden flex flex-col">
-        <DialogHeader>
-          <DialogTitle className="flex items-center">
-            <Package className="h-5 w-5 mr-2" />
+      <DialogContent className="max-w-4xl max-h-[85vh] overflow-hidden flex flex-col p-0">
+        <DialogHeader className="px-6 py-4 border-b bg-gradient-to-r from-emerald-50 to-blue-50">
+          <DialogTitle className="flex items-center gap-3 text-xl">
+            <div className="p-2 bg-emerald-100 rounded-lg">
+              <Package className="h-6 w-6 text-emerald-600" />
+            </div>
             Add Products to Invoice
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-base mt-2">
             Search and select products from your inventory to add to the invoice.
           </DialogDescription>
         </DialogHeader>
 
-        {/* Search Input */}
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search products by name, category, or supplier..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10"
-            autoFocus
-          />
-        </div>
+        <ScrollArea className="flex-1 px-6 py-4">
+          <div className="space-y-6">
+            {/* Search Input */}
+            <div className="space-y-3">
+              <Label className="text-sm font-medium">Search Products</Label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search products by name, category, or supplier..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10"
+                  autoFocus
+                />
+              </div>
+            </div>
 
-        {/* Selected Products Summary */}
-        {selectedProducts.size > 0 && (
-          <div className="bg-muted/50 p-3 rounded-lg">
-            <h4 className="text-sm font-medium mb-2">
-              Selected Products ({selectedProducts.size})
-            </h4>
-            <div className="flex flex-wrap gap-2">
-              {Array.from(selectedProducts.values()).map((product) => (
-                <Badge key={product.productId} variant="secondary" className="text-xs">
-                  {product.productName} × {product.selectedQuantity}
-                </Badge>
-              ))}
+            {/* Selected Products Summary */}
+            {selectedProducts.size > 0 && (
+              <Card className="bg-emerald-50 border-emerald-200">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <ShoppingCart className="h-4 w-4 text-emerald-600" />
+                    Selected Products ({selectedProducts.size})
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  <div className="flex flex-wrap gap-2">
+                    {Array.from(selectedProducts.values()).map((product) => (
+                      <Badge key={product.productId} variant="secondary" className="text-xs bg-emerald-100 text-emerald-800 border-emerald-300">
+                        {product.productName} × {product.selectedQuantity}
+                      </Badge>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Products List */}
+            <div className="space-y-3">
+              <Label className="text-sm font-medium">Available Products</Label>
+              {isLoading ? (
+                <div className="flex items-center justify-center py-12">
+                  <div className="flex items-center gap-3">
+                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-emerald-600"></div>
+                    <span className="text-sm text-muted-foreground">Searching products...</span>
+                  </div>
+                </div>
+              ) : products.length === 0 ? (
+                <Card className="py-12">
+                  <CardContent className="flex flex-col items-center justify-center text-center">
+                    <div className="p-3 bg-gray-100 rounded-full mb-4">
+                      <Package className="h-8 w-8 text-gray-400" />
+                    </div>
+                    <h3 className="text-sm font-medium text-foreground mb-2">
+                      {searchQuery ? "No products found" : "No products available"}
+                    </h3>
+                    <p className="text-sm text-muted-foreground max-w-sm">
+                      {searchQuery 
+                        ? `Try adjusting your search term "${searchQuery}"`
+                        : "Add products to your inventory to see them here"
+                      }
+                    </p>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="space-y-3 max-h-96 overflow-y-auto">
+                  {products.map((product) => {
+                    const isSelected = selectedProducts.has(product.productId);
+                    const selectedQuantity = selectedProducts.get(product.productId)?.selectedQuantity || 1;
+                    const stockInfo = getStockStatus(product);
+                    const StockIcon = stockInfo.icon;
+                    
+                    return (
+                      <Card
+                        key={product.productId}
+                        className={`cursor-pointer transition-all hover:shadow-md ${
+                          isSelected 
+                            ? "ring-2 ring-emerald-500 bg-emerald-50 border-emerald-200" 
+                            : "hover:bg-gray-50"
+                        } ${product.quantity === 0 ? "opacity-60" : ""}`}
+                      >
+                        <CardContent className="p-4">
+                          <div className="flex items-start space-x-3">
+                            <Checkbox
+                              checked={isSelected}
+                              onCheckedChange={(checked) => 
+                                handleProductToggle(product, checked === true)
+                              }
+                              disabled={product.quantity === 0}
+                              className="mt-1"
+                            />
+                            
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-start justify-between mb-3">
+                                <div className="flex-1">
+                                  <h4 className="text-sm font-semibold text-gray-900 mb-1">
+                                    {product.productName}
+                                  </h4>
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <Badge className={getCategoryColor(product.category)} variant="secondary">
+                                      {product.category.replace('_', ' ')}
+                                    </Badge>
+                                    <div className={`flex items-center text-xs font-medium ${stockInfo.color}`}>
+                                      <StockIcon className="h-3 w-3 mr-1" />
+                                      {product.quantity} in stock
+                                    </div>
+                                  </div>
+                                </div>
+                                <div className="text-right">
+                                  <div className="flex items-center text-sm font-semibold text-gray-900">
+                                    <DollarSign className="h-4 w-4 mr-1" />
+                                    {formatCurrency(product.unitPrice)}
+                                  </div>
+                                </div>
+                              </div>
+                              
+                              {product.description && (
+                                <p className="text-xs text-muted-foreground mb-3 line-clamp-2">
+                                  {product.description}
+                                </p>
+                              )}
+                              
+                              <div className="flex items-center justify-between">
+                                <span className="text-xs text-muted-foreground">
+                                  Supplier: {product.supplier || "Not specified"}
+                                </span>
+                                
+                                {/* Quantity Selector */}
+                                {isSelected && (
+                                  <div className="flex items-center gap-2">
+                                    <Label htmlFor={`qty-${product.productId}`} className="text-xs font-medium">
+                                      Qty:
+                                    </Label>
+                                    <Input
+                                      id={`qty-${product.productId}`}
+                                      type="number"
+                                      min="1"
+                                      max={product.quantity}
+                                      value={selectedQuantity}
+                                      onChange={(e) => 
+                                        handleQuantityChange(product.productId, parseInt(e.target.value) || 1)
+                                      }
+                                      className="w-16 h-8 text-xs"
+                                    />
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
-        )}
+        </ScrollArea>
 
-        {/* Products List */}
-        <div className="flex-1 overflow-y-auto custom-scrollbar">
-          {isLoading ? (
-            <div className="flex items-center justify-center py-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-              <span className="ml-2 text-sm text-muted-foreground">Searching products...</span>
-            </div>
-          ) : products.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-8 text-center">
-              <Package className="h-12 w-12 text-muted-foreground mb-4" />
-              <h3 className="text-sm font-medium text-foreground mb-2">
-                {searchQuery ? "No products found" : "No products available"}
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                {searchQuery 
-                  ? `Try adjusting your search term "${searchQuery}"`
-                  : "Add products to your inventory to see them here"
-                }
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {products.map((product) => {
-                const isSelected = selectedProducts.has(product.productId);
-                const selectedQuantity = selectedProducts.get(product.productId)?.selectedQuantity || 1;
-                const stockInfo = getStockStatus(product);
-                const StockIcon = stockInfo.icon;
-                
-                return (
-                  <div
-                    key={product.productId}
-                    className={`flex items-center space-x-3 p-4 border rounded-lg transition-colors ${
-                      isSelected ? "bg-primary/5 border-primary/20" : "hover:bg-muted/50"
-                    } ${product.quantity === 0 ? "opacity-60" : ""}`}
-                  >
-                    <Checkbox
-                      checked={isSelected}
-                      onCheckedChange={(checked) => 
-                        handleProductToggle(product, checked === true)
-                      }
-                      disabled={product.quantity === 0}
-                    />
-                    
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between mb-2">
-                        <h4 className="text-sm font-medium truncate pr-2">
-                          {product.productName}
-                        </h4>
-                        <div className="flex items-center space-x-2">
-                          <Badge className={getCategoryColor(product.category)} variant="secondary">
-                            {product.category.replace('_', ' ')}
-                          </Badge>
-                          <div className={`flex items-center text-xs ${stockInfo.color}`}>
-                            <StockIcon className="h-3 w-3 mr-1" />
-                            {product.quantity} in stock
-                          </div>
-                        </div>
-                      </div>
-                      
-                      {product.description && (
-                        <p className="text-xs text-muted-foreground mb-2 line-clamp-2">
-                          {product.description}
-                        </p>
-                      )}
-                      
-                      <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span>Supplier: {product.supplier || "Not specified"}</span>
-                        <div className="flex items-center">
-                          <DollarSign className="h-3 w-3 mr-1" />
-                          <span className="font-medium">{formatCurrency(product.unitPrice)}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Quantity Selector */}
-                    {isSelected && (
-                      <div className="flex items-center space-x-2">
-                        <Label htmlFor={`qty-${product.productId}`} className="text-xs whitespace-nowrap">
-                          Qty:
-                        </Label>
-                        <Input
-                          id={`qty-${product.productId}`}
-                          type="number"
-                          min="1"
-                          max={product.quantity}
-                          value={selectedQuantity}
-                          onChange={(e) => 
-                            handleQuantityChange(product.productId, parseInt(e.target.value) || 1)
-                          }
-                          className="w-16 h-8 text-xs"
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
+        <div className="px-6 py-4 border-t bg-gray-50">
+          <div className="flex gap-3">
+            <Button
+              variant="outline"
+              onClick={onClose}
+              className="flex-1"
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleAddProducts} 
+              disabled={selectedProducts.size === 0}
+              className="flex-1 bg-emerald-600 hover:bg-emerald-700"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Add Products {selectedProducts.size > 0 ? `(${selectedProducts.size})` : ""}
+            </Button>
+          </div>
         </div>
-
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button 
-            onClick={handleAddProducts} 
-            disabled={selectedProducts.size === 0}
-            className="min-w-24"
-          >
-            Add {selectedProducts.size > 0 ? `(${selectedProducts.size})` : ""}
-          </Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

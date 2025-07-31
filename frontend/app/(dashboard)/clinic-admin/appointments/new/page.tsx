@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -37,6 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SearchableDropdown } from "@/components/ui/searchable-dropdown";
 import {
   ChevronLeft,
   Calendar,
@@ -66,6 +67,10 @@ export default function NewAppointmentPage() {
   const [selectedStaff, setSelectedStaff] = useState(initialStaffId);
   const [selectedDate, setSelectedDate] = useState(initialDate);
   const [showAvailability, setShowAvailability] = useState(false);
+  
+  // Search states
+  const [patientSearchQuery, setPatientSearchQuery] = useState("");
+  const [staffSearchQuery, setStaffSearchQuery] = useState("");
 
   const [createAppointment, { isLoading: isCreating }] =
     useCreateAppointmentMutation();
@@ -119,6 +124,45 @@ export default function NewAppointmentPage() {
   const staffMembers = useMemo(() => {
     return staffData?.users?.filter((user) => user.role === "staff") || [];
   }, [staffData]);
+  
+  // Prepare dropdown options with built-in filtering
+  const patientOptions = useMemo(() => {
+    let patients = patientsData?.patients || [];
+    
+    // Filter patients based on search query
+    if (patientSearchQuery && patientSearchQuery.length >= 2) {
+      patients = patients.filter(patient => 
+        `${patient.firstName} ${patient.lastName}`.toLowerCase().includes(patientSearchQuery.toLowerCase()) ||
+        patient.email?.toLowerCase().includes(patientSearchQuery.toLowerCase()) ||
+        patient.phoneNumber?.includes(patientSearchQuery)
+      );
+    }
+    
+    return patients.map(patient => ({
+      value: patient.patientId,
+      label: `${patient.firstName} ${patient.lastName}`,
+      subtitle: patient.email || patient.phoneNumber || undefined
+    }));
+  }, [patientSearchQuery, patientsData?.patients]);
+  
+  const staffOptions = useMemo(() => {
+    let staff = staffMembers;
+    
+    // Filter staff based on search query
+    if (staffSearchQuery && staffSearchQuery.length >= 2) {
+      staff = staffMembers.filter(member => 
+        `${member.firstName} ${member.lastName}`.toLowerCase().includes(staffSearchQuery.toLowerCase()) ||
+        member.email?.toLowerCase().includes(staffSearchQuery.toLowerCase()) ||
+        member.specialization?.toLowerCase().includes(staffSearchQuery.toLowerCase())
+      );
+    }
+    
+    return staff.map(member => ({
+      value: member.userId,
+      label: `${member.firstName} ${member.lastName}`,
+      subtitle: member.specialization || member.email || undefined
+    }));
+  }, [staffSearchQuery, staffMembers]);
 
   // Form setup
   const {
@@ -275,24 +319,16 @@ export default function NewAppointmentPage() {
               {/* Patient Selection */}
               <div className="space-y-2">
                 <Label htmlFor="patientId">Patient</Label>
-                <Select
+                <SearchableDropdown
+                  placeholder="Search and select a patient..."
+                  options={patientOptions}
                   value={watch("patientId")}
                   onValueChange={(value) => setValue("patientId", value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a patient" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {patientsData?.patients?.map((patient) => (
-                      <SelectItem
-                        key={patient.patientId}
-                        value={patient.patientId}
-                      >
-                        {patient.firstName} {patient.lastName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  onSearch={setPatientSearchQuery}
+                  searchPlaceholder="Search by name, email, or phone..."
+                  noOptionsText="No patients found"
+                  minSearchLength={2}
+                />
                 {errors.patientId && (
                   <p className="text-sm text-red-500">
                     {errors.patientId.message}
@@ -303,21 +339,16 @@ export default function NewAppointmentPage() {
               {/* Staff Selection */}
               <div className="space-y-2">
                 <Label htmlFor="staffId">Staff Member</Label>
-                <Select
+                <SearchableDropdown
+                  placeholder="Search and select a staff member..."
+                  options={staffOptions}
                   value={watch("staffId")}
                   onValueChange={(value) => setValue("staffId", value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a staff member" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {staffMembers.map((staff) => (
-                      <SelectItem key={staff.userId} value={staff.userId}>
-                        {staff.firstName} {staff.lastName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  onSearch={setStaffSearchQuery}
+                  searchPlaceholder="Search by name, email, or specialization..."
+                  noOptionsText="No staff members found"
+                  minSearchLength={2}
+                />
                 {errors.staffId && (
                   <p className="text-sm text-red-500">
                     {errors.staffId.message}
