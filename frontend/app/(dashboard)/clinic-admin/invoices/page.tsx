@@ -16,6 +16,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { ModernPageHeader, ModernSectionCard, ModernStatsCard } from '@/components/ui/modern/ModernComponents';
+import { designSystem, getColorScheme, getStatusColor } from '@/lib/designSystem';
 import {
   Table,
   TableBody,
@@ -130,22 +132,34 @@ export default function InvoicesPage() {
   const hasMore = invoicesData?.hasMore || false;
 
   // Helper functions
-  const getStatusColor = (status: string) => {
+  const getInvoiceStatusColor = (status: string) => {
     switch (status) {
       case "pending":
-        return "bg-yellow-100 text-yellow-800";
+        return "pending";
       case "sent":
-        return "bg-blue-100 text-blue-800";
+        return "scheduled";
       case "paid":
-        return "bg-green-100 text-green-800";
+        return "completed";
       case "overdue":
-        return "bg-red-100 text-red-800";
+        return "overdue";
       case "cancelled":
-        return "bg-gray-100 text-gray-800";
+        return "cancelled";
       default:
-        return "bg-gray-100 text-gray-800";
+        return "pending";
     }
   };
+
+  const getInvoiceStats = () => {
+    const totalInvoices = invoices.length;
+    const pendingInvoices = invoices.filter(inv => inv.status === 'pending').length;
+    const overdueInvoices = invoices.filter(inv => isOverdue(inv)).length;
+    const totalAmount = invoices.reduce((sum, inv) => sum + inv.total, 0);
+    const paidAmount = invoices.filter(inv => inv.status === 'paid').reduce((sum, inv) => sum + inv.total, 0);
+    
+    return { totalInvoices, pendingInvoices, overdueInvoices, totalAmount, paidAmount };
+  };
+
+  const stats = getInvoiceStats();
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
@@ -271,48 +285,61 @@ export default function InvoicesPage() {
   }
 
   return (
-    <div className="flex-1 space-y-6 p-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">
-            Invoice Management
-          </h1>
-          <p className="text-muted-foreground">
-            Create and manage patient invoices
-          </p>
-        </div>
-        <Button onClick={handleAddInvoice}>
-          <Plus className="h-4 w-4 mr-2" />
-          Create Invoice
-        </Button>
-      </div>
+    <div className="h-full space-y-6 p-4 md:p-6 max-w-7xl mx-auto">
+      {/* Modern Header with Stats */}
+      <ModernPageHeader
+        title="Invoice Management"
+        description="Create, track, and manage patient invoices with comprehensive billing and payment tracking"
+        icon={FileText}
+        variant="primary"
+        breadcrumb={[
+          { label: "Invoice Management" }
+        ]}
+        stats={[
+          { label: "Total Invoices", value: stats.totalInvoices.toString(), icon: FileText, color: "blue" },
+          { label: "Pending", value: stats.pendingInvoices.toString(), icon: ArrowUpDown, color: "yellow" },
+          { label: "Overdue", value: stats.overdueInvoices.toString(), icon: ArrowDown, color: "red" },
+          { label: "Total Revenue", value: formatCurrency(stats.totalAmount), icon: ArrowUp, color: "green" }
+        ]}
+        actions={
+          <Button 
+            onClick={handleAddInvoice}
+            className="h-11 px-6 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Create Invoice
+          </Button>
+        }
+      />
 
-      {/* Search and Filters */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            <Search className="h-5 w-5" />
-            <span>Search & Sort</span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+      {/* Modern Search and Filters */}
+      <ModernSectionCard 
+        title="Search & Filtering"
+        description="Find invoices by number, patient name, or use advanced sorting options for better organization"
+        icon={Search}
+        actions={
+          <span className="text-sm font-medium text-gray-600">
+            {invoicesData?.count || 0} invoices found
+          </span>
+        }
+      >
+        <div className="p-6">
           <div className="flex flex-col md:flex-row gap-4">
-            {/* Search */}
+            {/* Modern Search */}
             <div className="flex-1">
               <div className="relative">
-                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Search invoices by number or patient name..."
+                  placeholder="Search invoices by number, patient name, or amount..."
                   value={search}
                   onChange={(e) => handleSearch(e.target.value)}
-                  className="pl-8"
+                  className="pl-10 h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
                 />
               </div>
             </div>
 
-            {/* Sort Options */}
-            <div className="w-full md:w-48">
+            {/* Modern Sort Options */}
+            <div className="w-full md:w-64">
               <Select
                 value={`${sortBy}-${sortOrder}`}
                 onValueChange={(value) => {
@@ -325,32 +352,35 @@ export default function InvoicesPage() {
                   setCurrentPage(1);
                 }}
               >
-                <SelectTrigger>
+                <SelectTrigger className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200">
                   <SelectValue placeholder="Sort by..." />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="createdAt-desc">Newest First</SelectItem>
-                  <SelectItem value="createdAt-asc">Oldest First</SelectItem>
-                  <SelectItem value="amount-desc">Highest Amount</SelectItem>
-                  <SelectItem value="amount-asc">Lowest Amount</SelectItem>
-                  <SelectItem value="patientName-asc">Patient A-Z</SelectItem>
-                  <SelectItem value="patientName-desc">Patient Z-A</SelectItem>
+                  <SelectItem value="createdAt-desc">📅 Newest First</SelectItem>
+                  <SelectItem value="createdAt-asc">📅 Oldest First</SelectItem>
+                  <SelectItem value="amount-desc">💰 Highest Amount</SelectItem>
+                  <SelectItem value="amount-asc">💰 Lowest Amount</SelectItem>
+                  <SelectItem value="patientName-asc">👤 Patient A-Z</SelectItem>
+                  <SelectItem value="patientName-desc">👤 Patient Z-A</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </ModernSectionCard>
 
-      {/* Invoices Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Invoices</CardTitle>
-          <CardDescription>
-            {invoicesData?.count || 0} invoice(s) found
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+      {/* Modern Invoices Table */}
+      <ModernSectionCard 
+        title="Invoices"
+        description="Manage patient invoices with comprehensive billing tracking and payment status monitoring"
+        icon={FileText}
+        actions={
+          <span className="text-sm font-medium text-gray-600">
+            {invoicesData?.count || 0} invoices found
+          </span>
+        }
+      >
+        <div className="p-6">
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
@@ -359,7 +389,7 @@ export default function InvoicesPage() {
                     <Button
                       variant="ghost"
                       onClick={() => handleSort("createdAt")}
-                      className="h-auto p-0 font-semibold"
+                      className="h-auto p-0 font-semibold hover:text-blue-600 transition-colors"
                     >
                       Invoice
                       {getSortIcon("createdAt")}
@@ -369,7 +399,7 @@ export default function InvoicesPage() {
                     <Button
                       variant="ghost"
                       onClick={() => handleSort("patientName")}
-                      className="h-auto p-0 font-semibold"
+                      className="h-auto p-0 font-semibold hover:text-blue-600 transition-colors"
                     >
                       Patient
                       {getSortIcon("patientName")}
@@ -379,7 +409,7 @@ export default function InvoicesPage() {
                     <Button
                       variant="ghost"
                       onClick={() => handleSort("amount")}
-                      className="h-auto p-0 font-semibold"
+                      className="h-auto p-0 font-semibold hover:text-blue-600 transition-colors"
                     >
                       Amount
                       {getSortIcon("amount")}
@@ -393,67 +423,87 @@ export default function InvoicesPage() {
               <TableBody>
                 {invoices.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8">
-                      <FileText className="mx-auto h-8 w-8 text-muted-foreground" />
-                      <p className="mt-2 text-sm text-muted-foreground">
+                    <TableCell colSpan={6} className="text-center py-12">
+                      <div className="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center">
+                        <FileText className="h-8 w-8 text-gray-500" />
+                      </div>
+                      <h3 className="text-lg font-semibold text-gray-900 mb-2">
                         No invoices found
+                      </h3>
+                      <p className="text-sm text-gray-600 mb-6">
+                        {search ? 
+                          "Try adjusting your search terms to find the invoices you're looking for." :
+                          "Get started by creating your first invoice for a patient."
+                        }
                       </p>
+                      {!search && (
+                        <Button
+                          onClick={handleAddInvoice}
+                          className="h-11 px-6 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
+                        >
+                          <Plus className="h-4 w-4 mr-2" />
+                          Create First Invoice
+                        </Button>
+                      )}
                     </TableCell>
                   </TableRow>
                 ) : (
                   invoices.map((invoice) => (
-                    <TableRow key={invoice.invoiceId}>
+                    <TableRow key={invoice.invoiceId} className="hover:bg-gray-50 transition-colors">
                       <TableCell>
                         <div className="flex flex-col">
-                          <span className="font-medium">
+                          <span className="font-semibold text-gray-900">
                             {invoice.invoiceNumber}
                           </span>
-                          <span className="text-sm text-muted-foreground">
+                          <span className="text-sm text-gray-500">
                             {formatDate(invoice.issueDate)}
                           </span>
                         </div>
                       </TableCell>
                       <TableCell>
-                        <span className="font-medium">
+                        <span className="font-medium text-gray-900">
                           {invoice.patientName}
                         </span>
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col">
-                          <span className="font-semibold">
+                          <span className="font-semibold text-gray-900">
                             {formatCurrency(invoice.total)}
                           </span>
-                          <span className="text-sm text-muted-foreground">
-                            Tax: {formatCurrency(invoice.taxAmount)} (
-                            {invoice.taxName})
+                          <span className="text-sm text-gray-500">
+                            Tax: {formatCurrency(invoice.taxAmount)} ({invoice.taxName})
                           </span>
                         </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col">
                           <span
-                            className={isOverdue(invoice) ? "text-red-600" : ""}
+                            className={`font-medium ${isOverdue(invoice) ? "text-red-600" : "text-gray-900"}`}
                           >
                             {formatDate(invoice.dueDate)}
                           </span>
                           {isOverdue(invoice) && (
-                            <span className="text-xs text-red-600">
+                            <span className="inline-flex items-center text-xs text-red-600 font-medium">
+                              <AlertTriangle className="h-3 w-3 mr-1" />
                               Overdue
                             </span>
                           )}
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Badge className={getStatusColor(invoice.status)}>
-                          {invoice.status}
-                        </Badge>
+                        <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${getColorScheme(getInvoiceStatusColor(invoice.status) as any).bg} ${getColorScheme(getInvoiceStatusColor(invoice.status) as any).text} ${getColorScheme(getInvoiceStatusColor(invoice.status) as any).border}`}>
+                          <div className={`w-2 h-2 rounded-full mr-2 ${getColorScheme(getInvoiceStatusColor(invoice.status) as any).bg.replace('bg-', 'bg-').replace('-50', '-500')}`}></div>
+                          {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
+                        </span>
                       </TableCell>
-                      <TableCell>
-                        <div className="flex items-center space-x-2">
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end space-x-1">
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => handleViewInvoice(invoice)}
+                            className="h-9 w-9 p-0 hover:bg-blue-100 hover:text-blue-700 rounded-lg transition-all duration-200"
+                            title="View Invoice"
                           >
                             <Eye className="h-4 w-4" />
                           </Button>
@@ -461,6 +511,8 @@ export default function InvoicesPage() {
                             variant="ghost"
                             size="sm"
                             onClick={() => handleEditInvoice(invoice)}
+                            className="h-9 w-9 p-0 hover:bg-emerald-100 hover:text-emerald-700 rounded-lg transition-all duration-200"
+                            title="Edit Invoice"
                           >
                             <Edit className="h-4 w-4" />
                           </Button>
@@ -470,6 +522,8 @@ export default function InvoicesPage() {
                               size="sm"
                               onClick={() => handleSendInvoice(invoice)}
                               disabled={isSending}
+                              className="h-9 w-9 p-0 hover:bg-purple-100 hover:text-purple-700 rounded-lg transition-all duration-200 disabled:opacity-50"
+                              title="Send Invoice"
                             >
                               <Send className="h-4 w-4" />
                             </Button>
@@ -478,6 +532,8 @@ export default function InvoicesPage() {
                             variant="ghost"
                             size="sm"
                             onClick={() => handlePrintInvoice(invoice)}
+                            className="h-9 w-9 p-0 hover:bg-gray-100 hover:text-gray-700 rounded-lg transition-all duration-200"
+                            title="Print Invoice"
                           >
                             <Printer className="h-4 w-4" />
                           </Button>
@@ -485,6 +541,8 @@ export default function InvoicesPage() {
                             variant="ghost"
                             size="sm"
                             onClick={() => handleDeleteInvoice(invoice)}
+                            className="h-9 w-9 p-0 hover:bg-red-100 hover:text-red-700 rounded-lg transition-all duration-200"
+                            title="Delete Invoice"
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -497,13 +555,13 @@ export default function InvoicesPage() {
             </Table>
           </div>
 
-          {/* Pagination */}
+          {/* Modern Pagination */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between mt-4">
-              <div className="text-sm text-muted-foreground">
-                Page {currentPage} of {totalPages}
+            <div className="flex items-center justify-between mt-6 pt-4 border-t border-gray-200">
+              <div className="text-sm font-medium text-gray-600">
+                Showing page {currentPage} of {totalPages} ({invoicesData?.count || 0} total invoices)
               </div>
-              <div className="flex space-x-2">
+              <div className="flex items-center space-x-2">
                 <Button
                   variant="outline"
                   size="sm"
@@ -511,9 +569,16 @@ export default function InvoicesPage() {
                     setCurrentPage((prev) => Math.max(prev - 1, 1))
                   }
                   disabled={currentPage === 1}
+                  className="h-9 px-4 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200 disabled:opacity-50"
                 >
-                  <ChevronLeft className="h-4 w-4" />
+                  <ChevronLeft className="h-4 w-4 mr-1" />
+                  Previous
                 </Button>
+                <div className="flex items-center px-3 py-1 bg-blue-50 border border-blue-200 rounded-lg">
+                  <span className="text-sm font-semibold text-blue-700">
+                    {currentPage}
+                  </span>
+                </div>
                 <Button
                   variant="outline"
                   size="sm"
@@ -521,14 +586,16 @@ export default function InvoicesPage() {
                     setCurrentPage((prev) => Math.min(prev + 1, totalPages))
                   }
                   disabled={currentPage === totalPages || !hasMore}
+                  className="h-9 px-4 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200 disabled:opacity-50"
                 >
-                  <ChevronRight className="h-4 w-4" />
+                  Next
+                  <ChevronRight className="h-4 w-4 ml-1" />
                 </Button>
               </div>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </ModernSectionCard>
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

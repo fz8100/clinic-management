@@ -18,7 +18,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { UserCheck, Clock, Calendar, Eye, AlertTriangle } from "lucide-react";
+import { UserCheck, Clock, Calendar, Eye, AlertTriangle, Users, Activity, CalendarCheck, AlertCircle, ArrowLeft, RefreshCw, Loader2 } from "lucide-react";
 import {
   CalendarDateRangeIcon,
   ClockIcon,
@@ -26,6 +26,8 @@ import {
   UserGroupIcon,
 } from "@heroicons/react/24/outline";
 import BlockCard from "@/components/ui/block-card";
+import { ModernPageHeader, ModernSectionCard, ModernStatsCard } from '@/components/ui/modern/ModernComponents';
+import { designSystem, getColorScheme } from '@/lib/designSystem';
 
 export default function StaffAvailabilityPage() {
   const router = useRouter();
@@ -45,8 +47,8 @@ export default function StaffAvailabilityPage() {
       skip: !clinicId,
       // Smart polling - only poll if data is older than 2 minutes
       pollingInterval: 2 * 60 * 1000, // 2 minutes
-      // Skip polling if browser tab is not visible
-      skipPollingIfUnfocused: true,
+      // Refetch when tab regains focus for better UX
+      refetchOnFocus: true,
     }
   );
 
@@ -54,10 +56,10 @@ export default function StaffAvailabilityPage() {
   useEffect(() => {
     if (clinicId) {
       // Prefetch dashboard data in background
-      prefetchDashboardData(store, clinicId);
+      prefetchDashboardData(store as any, clinicId);
 
       // Warm cache with likely-needed data
-      warmCache(store, clinicId, user?.userId);
+      warmCache(store as any, clinicId, user?.userId);
     }
   }, [clinicId, user?.userId, store]);
 
@@ -87,236 +89,281 @@ export default function StaffAvailabilityPage() {
   });
 
   return (
-    <div className="flex-1 space-y-6 p-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">
-            Staff Availability
-          </h1>
-          <p className="text-muted-foreground">
-            Complete staff availability overview for {formattedDate}
-          </p>
-        </div>
-        <Button variant="outline" onClick={() => router.push("/clinic-admin")}>
-          Back to Dashboard
-        </Button>
-      </div>
+    <div className="flex-1 space-y-6 p-4 md:p-6">
+      {/* Modern Header */}
+      <ModernPageHeader
+        title="Staff Availability Overview"
+        description={`Complete staff availability and schedule overview for ${formattedDate}`}
+        icon={CalendarCheck}
+        variant="primary"
+        actions={
+          <Button 
+            variant="outline" 
+            onClick={() => router.push("/clinic-admin")}
+            className="h-11 px-6 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200"
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back to Dashboard
+          </Button>
+        }
+        stats={dailyOverviewData ? [
+          { 
+            label: "Total Staff", 
+            value: dailyOverviewData.totalStaff,
+            icon: Users
+          },
+          { 
+            label: "With Availability", 
+            value: dailyOverviewData.totalWithAvailability,
+            trend: dailyOverviewData.totalWithAvailability > 0 ? "up" : "neutral",
+            icon: Clock
+          },
+          { 
+            label: "Today's Appointments", 
+            value: dailyOverviewData.totalAppointments,
+            trend: "up",
+            icon: Calendar
+          },
+          { 
+            label: "Missing Availability", 
+            value: dailyOverviewData.totalStaff - dailyOverviewData.totalWithAvailability,
+            trend: (dailyOverviewData.totalStaff - dailyOverviewData.totalWithAvailability) > 0 ? "down" : "neutral",
+            icon: AlertTriangle
+          }
+        ] : []}
+      />
 
-      {/* Stats Cards */}
-      {dailyOverviewData && (
-        <div className="grid gap-4 md:grid-cols-4">
-          <BlockCard
-            heading="Total Staff"
-            value={dailyOverviewData?.totalStaff}
-            icon={UserGroupIcon}
-            iconColor="h-6 w-6 text-blue-600"
-            textColor="text-gray-800"
-            color="bg-gray-50"
-          />
+      {/* Stats are now integrated into the header */}
 
-          <BlockCard
-            heading="Set Availability"
-            value={dailyOverviewData.totalWithAvailability}
-            icon={ClockIcon}
-            iconColor="h-6 w-6 text-green-600"
-            textColor="text-gray-800"
-            color="bg-gray-50"
-          />
-
-          <BlockCard
-            heading="Today's Appointments"
-            value={dailyOverviewData.totalAppointments}
-            icon={CalendarDateRangeIcon}
-            iconColor="h-6 w-6 text-orange-600"
-            textColor="text-gray-800"
-            color="bg-gray-50"
-          />
-
-          <BlockCard
-            heading="Missing Availability"
-            value={
-              dailyOverviewData.totalStaff -
-              dailyOverviewData.totalWithAvailability
-            }
-            icon={ExclamationTriangleIcon}
-            iconColor="h-6 w-6 text-red-600"
-            textColor="text-gray-800"
-            color="bg-gray-50"
-          />
-        </div>
-      )}
-
-      {/* Staff Availability List */}
-      <Card>
-        <CardHeader>
-          <CardTitle>All Staff Availability</CardTitle>
-          <CardDescription>
-            Detailed view of each staff member's availability and schedule for
-            today
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+      {/* Modern Staff Availability List */}
+      <ModernSectionCard 
+        title="Staff Availability Details"
+        description={`Detailed view of each staff member's availability and schedule for today, ${formattedDate}`}
+        icon={Activity}
+        actions={
+          <Button 
+            variant="outline" 
+            size="sm"
+            onClick={() => window.location.reload()}
+            className="h-9 px-4 border-2 border-gray-300 hover:border-blue-400 bg-white hover:bg-blue-50 transition-all duration-200"
+          >
+            <RefreshCw className="h-4 w-4 mr-2" />
+            Refresh
+          </Button>
+        }
+      >
+        <div className="p-6">
           {isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <Clock className="h-8 w-8 animate-spin text-muted-foreground" />
-              <span className="ml-2 text-muted-foreground">
-                Loading staff availability...
-              </span>
+            <div className="flex items-center justify-center py-16">
+              <div className="text-center">
+                <div className="w-16 h-16 mx-auto mb-4 bg-blue-50 rounded-full flex items-center justify-center">
+                  <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+                </div>
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                  Loading Staff Availability
+                </h3>
+                <p className="text-sm text-gray-600">
+                  Please wait while we fetch the latest availability data...
+                </p>
+              </div>  
             </div>
           ) : error ? (
-            <div className="text-center py-12">
-              <AlertTriangle className="mx-auto h-12 w-12 text-red-500" />
-              <h3 className="mt-2 text-sm font-medium text-foreground">
-                Error Loading Data
+            <div className="text-center py-16">
+              <div className="w-20 h-20 mx-auto mb-6 bg-red-100 rounded-full flex items-center justify-center">
+                <AlertTriangle className="h-10 w-10 text-red-600" />
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 mb-3">
+                Error Loading Availability Data
               </h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Unable to load staff availability information.
+              <p className="text-gray-600 mb-6 max-w-md mx-auto">
+                We&apos;re having trouble loading the staff availability information. This could be due to a network issue or server problem.
               </p>
-              <Button className="mt-4" onClick={() => window.location.reload()}>
-                Retry
+              <Button 
+                onClick={() => window.location.reload()}
+                className="h-11 px-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
+              >
+                <RefreshCw className="h-4 w-4 mr-2" />
+                Try Again
               </Button>
             </div>
           ) : dailyOverviewData?.staffOverview &&
             dailyOverviewData.staffOverview.length > 0 ? (
-            <div className="grid gap-4 md:grid-cols-2">
-              {dailyOverviewData.staffOverview.map((staff) => (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+              {dailyOverviewData.staffOverview.map((staff, index) => (
                 <div
                   key={staff.staffId}
-                  className="p-6 border rounded-lg bg-background hover:bg-muted/50 transition-colors"
+                  className="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
                 >
-                  <div className="space-y-4">
+                  <div className="space-y-6">
                     <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <h3 className="text-lg font-semibold text-foreground">
-                          {staff.staffName}
-                        </h3>
-                        <p className="text-sm text-muted-foreground">
-                          {staff.specialization}
-                        </p>
+                      <div className="flex items-center space-x-4 flex-1">
+                        <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white font-bold shadow-lg">
+                          {staff.staffName.split(' ').map(n => n[0]).join('').slice(0, 2)}
+                        </div>
+                        <div>
+                          <h3 className="text-lg font-bold text-gray-900">
+                            {staff.staffName}
+                          </h3>
+                          <p className="text-sm text-gray-600 font-medium">
+                            {staff.specialization || 'General Staff'}
+                          </p>
+                        </div>
                       </div>
-                      <span
-                        className={`px-3 py-1 rounded-full text-xs font-medium ${
-                          staff.hasAvailabilitySet
-                            ? "bg-green-100 text-green-700 border border-green-700"
-                            : "bg-orange-100 text-orange-700 border border-orange-700"
-                        }`}
-                      >
-                        {staff.hasAvailabilitySet ? "Available" : "Not Set"}
-                      </span>
+                      <div className="text-right">
+                        <span
+                          className={`inline-flex items-center px-3 py-2 rounded-full text-xs font-bold shadow-sm ${
+                            staff.hasAvailabilitySet
+                              ? "bg-green-100 text-green-800 border border-green-300"
+                              : "bg-amber-100 text-amber-800 border border-amber-300"
+                          }`}
+                        >
+                          <div className={`w-2 h-2 rounded-full mr-2 ${
+                            staff.hasAvailabilitySet ? 'bg-green-500' : 'bg-amber-500'
+                          }`}></div>
+                          {staff.hasAvailabilitySet ? "Available Today" : "No Schedule Set"}
+                        </span>
+                      </div>
                     </div>
 
-                    <div>
-                      <h4 className="text-sm font-medium text-foreground mb-2">
-                        Today's Summary
+                    <div className="bg-gray-50 rounded-lg p-4">
+                      <h4 className="text-sm font-bold text-gray-900 mb-3 flex items-center">
+                        <Activity className="h-4 w-4 mr-2 text-blue-600" />
+                        Today&apos;s Summary
                       </h4>
-                      <div className="space-y-1 text-sm">
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">
-                            Appointments:
-                          </span>
-                          <span className="text-foreground font-medium">
+                      <div className="grid grid-cols-3 gap-4">
+                        <div className="text-center">
+                          <div className="text-lg font-bold text-blue-600">
                             {staff.totalAppointments}
-                          </span>
+                          </div>
+                          <div className="text-xs text-gray-600 font-medium">
+                            Appointments
+                          </div>
                         </div>
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">
-                            Available Slots:
-                          </span>
-                          <span className="text-foreground">
-                            {
-                              staff.timeSlots.filter((slot) => slot.isAvailable)
-                                .length
-                            }
-                          </span>
+                        <div className="text-center">
+                          <div className="text-lg font-bold text-emerald-600">
+                            {staff.timeSlots.filter((slot) => slot.isAvailable).length}
+                          </div>
+                          <div className="text-xs text-gray-600 font-medium">
+                            Available Slots
+                          </div>
                         </div>
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">
-                            Last Updated:
-                          </span>
-                          <span className="text-foreground">
+                        <div className="text-center">
+                          <div className="text-xs text-gray-600 font-medium mb-1">
+                            Last Updated
+                          </div>
+                          <div className="text-xs text-gray-800 font-semibold">
                             {staff.lastUpdated
-                              ? new Date(staff.lastUpdated).toLocaleTimeString()
+                              ? new Date(staff.lastUpdated).toLocaleTimeString('en-US', { 
+                                  hour: '2-digit', 
+                                  minute: '2-digit',
+                                  hour12: true 
+                                })
                               : "Never"}
-                          </span>
+                          </div>
                         </div>
                       </div>
                     </div>
 
                     <div>
-                      <h4 className="text-sm font-medium text-foreground mb-2">
+                      <h4 className="text-sm font-bold text-gray-900 mb-3 flex items-center">
+                        <Clock className="h-4 w-4 mr-2 text-emerald-600" />
                         Available Time Slots
                       </h4>
                       {staff.hasAvailabilitySet &&
                       staff.timeSlots.length > 0 ? (
-                        <div className="flex flex-wrap gap-2">
-                          {staff.timeSlots
-                            .filter((slot) => slot.isAvailable)
-                            .map((slot, slotIndex) => (
-                              <span
-                                key={slotIndex}
-                                className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-md"
-                              >
-                                {slot.startTime} - {slot.endTime}
+                        <div className="space-y-3">
+                          {staff.timeSlots.filter((slot) => slot.isAvailable).length > 0 ? (
+                            <div className="flex flex-wrap gap-2">
+                              {staff.timeSlots
+                                .filter((slot) => slot.isAvailable)
+                                .map((slot, slotIndex) => (
+                                  <span
+                                    key={slotIndex}
+                                    className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200"
+                                  >
+                                    <Clock className="h-3 w-3 mr-1" />
+                                    {slot.startTime} - {slot.endTime}
+                                  </span>
+                                ))}
+                            </div>
+                          ) : (
+                            <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-center">
+                              <AlertCircle className="h-5 w-5 text-red-500 mx-auto mb-2" />
+                              <span className="text-sm font-medium text-red-800">
+                                No available time slots today
                               </span>
-                            ))}
-                          {staff.timeSlots.filter((slot) => slot.isAvailable)
-                            .length === 0 && (
-                            <span className="text-xs text-muted-foreground">
-                              No available slots
-                            </span>
+                            </div>
                           )}
                         </div>
                       ) : (
-                        <p className="text-xs text-muted-foreground">
-                          Availability not set for today
-                        </p>
+                        <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 text-center">
+                          <AlertTriangle className="h-6 w-6 text-amber-500 mx-auto mb-2" />
+                          <p className="text-sm font-medium text-amber-800 mb-1">
+                            Availability Not Set
+                          </p>
+                          <p className="text-xs text-amber-700">
+                            This staff member hasn&apos;t configured their availability for today
+                          </p>
+                        </div>
                       )}
                     </div>
 
-                    <div className="pt-2 border-t">
+                    <div className="pt-4 border-t border-gray-200">
                       <Button
                         size="sm"
-                        variant="outline"
                         onClick={() =>
                           router.push(
                             `/clinic-admin/staff/schedule/${staff.staffId}`
                           )
                         }
-                        className="w-full"
+                        className="w-full h-10 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5"
                       >
                         <Eye className="h-4 w-4 mr-2" />
-                        View Weekly Schedule
+                        View Full Weekly Schedule
                       </Button>
                     </div>
                   </div>
 
                   {staff.availabilityNotes && (
-                    <div className="p-3 bg-muted/50 rounded-md">
-                      <p className="text-sm font-medium text-foreground mb-1">
-                        Notes:
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {staff.availabilityNotes}
-                      </p>
+                    <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                      <div className="flex items-start gap-2">
+                        <AlertCircle className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
+                        <div>
+                          <p className="text-sm font-semibold text-blue-900 mb-1">
+                            📝 Special Notes:
+                          </p>
+                          <p className="text-sm text-blue-800 leading-relaxed">
+                            {staff.availabilityNotes}
+                          </p>
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>
               ))}
             </div>
           ) : (
-            <div className="text-center py-12">
-              <UserCheck className="mx-auto h-12 w-12 text-muted-foreground" />
-              <h3 className="mt-2 text-sm font-medium text-foreground">
+            <div className="text-center py-16">
+              <div className="w-20 h-20 mx-auto mb-6 bg-gray-100 rounded-full flex items-center justify-center">
+                <UserCheck className="h-10 w-10 text-gray-400" />
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 mb-3">
                 No Staff Members Found
               </h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                There are no active staff members in your clinic.
+              <p className="text-gray-600 mb-6 max-w-md mx-auto">
+                There are no active staff members configured in your clinic system. Add staff members to start managing their availability and schedules.
               </p>
+              <Button 
+                onClick={() => router.push('/clinic-admin/staff/new')}
+                className="h-11 px-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
+              >
+                <Users className="h-4 w-4 mr-2" />
+                Add First Staff Member
+              </Button>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </ModernSectionCard>
     </div>
   );
 }

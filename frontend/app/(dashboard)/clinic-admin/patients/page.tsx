@@ -8,7 +8,10 @@ import {
   selectCurrentUser,
   selectUserClinic,
 } from "@/store/slices/authSlice";
-import { useGetPatientsQuery, useDeletePatientMutation } from "@/store/api/patientsApi";
+import {
+  useGetPatientsQuery,
+  useDeletePatientMutation,
+} from "@/store/api/patientsApi";
 import {
   Card,
   CardContent,
@@ -63,6 +66,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/useToast";
+import {
+  ModernPageHeader,
+  ModernSectionCard,
+  ModernStatsCard,
+} from "@/components/ui/modern/ModernComponents";
+import {
+  designSystem,
+  getColorScheme,
+  getStatusColor,
+} from "@/lib/designSystem";
 
 export default function PatientsManagement() {
   const router = useRouter();
@@ -126,9 +139,10 @@ export default function PatientsManagement() {
 
   const handleSendMessage = (patient: any) => {
     // Redirect to patient details with communications section
-    router.push(`/clinic-admin/patients/details/${patient.patientId}?section=communications`);
+    router.push(
+      `/clinic-admin/patients/details/${patient.patientId}?section=communications`
+    );
   };
-
 
   const handleViewAppointmentHistory = (patient: any) => {
     router.push(`/clinic-admin/patients/appointments/${patient.patientId}`);
@@ -146,7 +160,7 @@ export default function PatientsManagement() {
           phone: patient.phoneNumber,
           dateOfBirth: patient.dateOfBirth,
           gender: patient.gender,
-          bloodType: patient.bloodType || 'Unknown',
+          bloodType: patient.bloodType || "Unknown",
           address: patient.address,
           emergencyContact: patient.emergencyContact,
           emergencyPhone: patient.emergencyPhone,
@@ -154,11 +168,11 @@ export default function PatientsManagement() {
           allergies: patient.allergies,
           status: patient.status,
           createdAt: patient.createdAt,
-          updatedAt: patient.updatedAt
+          updatedAt: patient.updatedAt,
         },
         generatedAt: new Date().toISOString(),
-        generatedBy: user?.firstName + ' ' + user?.lastName,
-        clinicName: "ClinicCare Management System"
+        generatedBy: user?.firstName + " " + user?.lastName,
+        clinicName: "ClinicCare Management System",
       };
 
       // Generate and download PDF
@@ -200,7 +214,9 @@ export default function PatientsManagement() {
           <div class="clinic-name">${data.clinicName}</div>
           <div class="report-title">PATIENT MEDICAL REPORT</div>
           <div style="font-size: 12px; color: #6b7280;">
-            Generated on ${new Date(data.generatedAt).toLocaleDateString()} by ${data.generatedBy}
+            Generated on ${new Date(
+              data.generatedAt
+            ).toLocaleDateString()} by ${data.generatedBy}
           </div>
         </div>
 
@@ -217,19 +233,31 @@ export default function PatientsManagement() {
             </div>
             <div class="info-item">
               <span class="label">Date of Birth:</span>
-              <span class="value">${data.patient.dateOfBirth ? new Date(data.patient.dateOfBirth).toLocaleDateString() : 'Not provided'}</span>
+              <span class="value">${
+                data.patient.dateOfBirth
+                  ? new Date(data.patient.dateOfBirth).toLocaleDateString()
+                  : "Not provided"
+              }</span>
             </div>
             <div class="info-item">
               <span class="label">Gender:</span>
-              <span class="value">${data.patient.gender || 'Not specified'}</span>
+              <span class="value">${
+                data.patient.gender || "Not specified"
+              }</span>
             </div>
             <div class="info-item">
               <span class="label">Blood Type:</span>
-              <span class="value" style="font-weight: bold; color: #dc2626;">${data.patient.bloodType}</span>
+              <span class="value" style="font-weight: bold; color: #dc2626;">${
+                data.patient.bloodType
+              }</span>
             </div>
             <div class="info-item">
               <span class="label">Status:</span>
-              <span class="value" style="text-transform: capitalize; ${data.patient.status === 'active' ? 'color: #059669;' : 'color: #dc2626;'}">${data.patient.status}</span>
+              <span class="value" style="text-transform: capitalize; ${
+                data.patient.status === "active"
+                  ? "color: #059669;"
+                  : "color: #dc2626;"
+              }">${data.patient.status}</span>
             </div>
           </div>
         </div>
@@ -239,36 +267,44 @@ export default function PatientsManagement() {
           <div class="info-grid">
             <div class="info-item">
               <span class="label">Email:</span>
-              <span class="value">${data.patient.email || 'Not provided'}</span>
+              <span class="value">${data.patient.email || "Not provided"}</span>
             </div>
             <div class="info-item">
               <span class="label">Phone:</span>
-              <span class="value">${data.patient.phone || 'Not provided'}</span>
+              <span class="value">${data.patient.phone || "Not provided"}</span>
             </div>
           </div>
           <div class="info-item">
             <span class="label">Address:</span>
-            <span class="value">${data.patient.address || 'Not provided'}</span>
+            <span class="value">${data.patient.address || "Not provided"}</span>
           </div>
         </div>
 
-        ${data.patient.emergencyContact || data.patient.emergencyPhone ? `
+        ${
+          data.patient.emergencyContact || data.patient.emergencyPhone
+            ? `
         <div class="section">
           <div class="section-title">Emergency Contact</div>
           <div class="emergency">
             <div class="info-grid">
               <div class="info-item">
                 <span class="label">Contact Name:</span>
-                <span class="value">${data.patient.emergencyContact || 'Not provided'}</span>
+                <span class="value">${
+                  data.patient.emergencyContact || "Not provided"
+                }</span>
               </div>
               <div class="info-item">
                 <span class="label">Contact Phone:</span>
-                <span class="value">${data.patient.emergencyPhone || 'Not provided'}</span>
+                <span class="value">${
+                  data.patient.emergencyPhone || "Not provided"
+                }</span>
               </div>
             </div>
           </div>
         </div>
-        ` : ''}
+        `
+            : ""
+        }
 
         <div class="section">
           <div class="section-title">Medical Information</div>
@@ -276,13 +312,17 @@ export default function PatientsManagement() {
             <div class="info-item" style="margin-bottom: 15px;">
               <span class="label">Medical History:</span>
               <div style="margin-top: 5px; padding: 10px; background: white; border-radius: 4px;">
-                ${data.patient.medicalHistory || 'No medical history recorded'}
+                ${data.patient.medicalHistory || "No medical history recorded"}
               </div>
             </div>
             <div class="info-item">
               <span class="label">Known Allergies:</span>
-              <div style="margin-top: 5px; padding: 10px; background: white; border-radius: 4px; ${data.patient.allergies ? 'color: #dc2626; font-weight: bold;' : ''}">
-                ${data.patient.allergies || 'No known allergies'}
+              <div style="margin-top: 5px; padding: 10px; background: white; border-radius: 4px; ${
+                data.patient.allergies
+                  ? "color: #dc2626; font-weight: bold;"
+                  : ""
+              }">
+                ${data.patient.allergies || "No known allergies"}
               </div>
             </div>
           </div>
@@ -293,11 +333,15 @@ export default function PatientsManagement() {
           <div class="info-grid">
             <div class="info-item">
               <span class="label">Registration Date:</span>
-              <span class="value">${new Date(data.patient.createdAt).toLocaleDateString()}</span>
+              <span class="value">${new Date(
+                data.patient.createdAt
+              ).toLocaleDateString()}</span>
             </div>
             <div class="info-item">
               <span class="label">Last Updated:</span>
-              <span class="value">${new Date(data.patient.updatedAt).toLocaleDateString()}</span>
+              <span class="value">${new Date(
+                data.patient.updatedAt
+              ).toLocaleDateString()}</span>
             </div>
           </div>
         </div>
@@ -305,25 +349,27 @@ export default function PatientsManagement() {
         <div class="footer">
           <p><strong>Confidential Medical Information</strong></p>
           <p>This report contains confidential patient information protected by HIPAA regulations.</p>
-          <p>Generated by ${data.clinicName} on ${new Date(data.generatedAt).toLocaleString()}</p>
+          <p>Generated by ${data.clinicName} on ${new Date(
+      data.generatedAt
+    ).toLocaleString()}</p>
         </div>
       </body>
       </html>
     `;
 
     // Create and download PDF
-    const printWindow = window.open('', '_blank');
+    const printWindow = window.open("", "_blank");
     if (printWindow) {
       printWindow.document.write(htmlContent);
       printWindow.document.close();
-      
+
       // Wait for content to load then print
       printWindow.onload = () => {
         printWindow.print();
         setTimeout(() => printWindow.close(), 1000);
       };
     } else {
-      throw new Error('Unable to open print window');
+      throw new Error("Unable to open print window");
     }
   };
 
@@ -334,65 +380,50 @@ export default function PatientsManagement() {
       )
     ) {
       try {
-        await deletePatient({ 
-          patientId: patient.patientId, 
-          clinicId: clinicId || '' 
+        await deletePatient({
+          patientId: patient.patientId,
+          clinicId: clinicId || "",
         }).unwrap();
-        
+
         toast.success(
           `${patient.firstName} ${patient.lastName} has been archived`
         );
       } catch (error: any) {
-        console.error('Archive patient error:', error);
+        console.error("Archive patient error:", error);
         toast.error(error.data?.error || "Failed to archive patient");
       }
     }
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "active":
-        return (
-          <Badge variant="default" className="bg-success-100 text-success-700">
-            Active
-          </Badge>
-        );
-      case "inactive":
-        return <Badge variant="secondary">Inactive</Badge>;
-      case "critical":
-        return <Badge variant="destructive">Critical</Badge>;
-      default:
-        return <Badge variant="outline">Active</Badge>;
-    }
-  };
+  // Removed local getStatusBadge function - now using the design system's color scheme approach
 
   const calculateAge = (dateOfBirth: string) => {
     if (!dateOfBirth) return "Unknown";
-    
+
     try {
       const today = new Date();
       const birthDate = new Date(dateOfBirth);
-      
+
       // Check if the birthDate is valid
       if (isNaN(birthDate.getTime())) {
         return "Unknown";
       }
-      
+
       let age = today.getFullYear() - birthDate.getFullYear();
       const monthDiff = today.getMonth() - birthDate.getMonth();
-      
+
       if (
         monthDiff < 0 ||
         (monthDiff === 0 && today.getDate() < birthDate.getDate())
       ) {
         age--;
       }
-      
+
       // Ensure age is positive and reasonable
       if (age < 0 || age > 150) {
         return "Unknown";
       }
-      
+
       return age;
     } catch (error) {
       return "Unknown";
@@ -403,9 +434,14 @@ export default function PatientsManagement() {
     return (
       <div className="flex items-center justify-center h-96">
         <div className="text-center">
-          <Activity className="mx-auto h-8 w-8 text-muted-foreground animate-spin" />
-          <p className="mt-2 text-sm text-muted-foreground">
-            Loading patients...
+          <div className="w-16 h-16 mx-auto mb-4 bg-blue-50 rounded-full flex items-center justify-center">
+            <Activity className="h-8 w-8 animate-spin text-blue-600" />
+          </div>
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">
+            Loading Patients
+          </h3>
+          <p className="text-sm text-gray-600">
+            Please wait while we fetch your patient data...
           </p>
         </div>
       </div>
@@ -413,297 +449,370 @@ export default function PatientsManagement() {
   }
 
   return (
-    <div className="flex-1 space-y-6 p-6">
-      {/* Header */}
-      <div className="flex justify-between items-start">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">
-            Patient Management
-          </h1>
-          <p className="text-muted-foreground">
-            Manage patient records, appointments, and medical history.
-          </p>
-        </div>
-        <Button onClick={() => router.push("/clinic-admin/patients/new")}>
-          <Plus className="mr-2 h-4 w-4" />
-          Add New Patient
-        </Button>
-      </div>
-
-      {/* Stats Cards */}
-      <div className="grid gap-6 md:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Total Patients
-            </CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{patients.length}</div>
-            <p className="text-xs text-muted-foreground">Registered patients</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              New This Month
-            </CardTitle>
-            <Activity className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {
-                patients.filter((p) => {
-                  const createdDate = new Date(p.createdAt);
-                  const currentMonth = new Date();
-                  return (
-                    createdDate.getMonth() === currentMonth.getMonth() &&
-                    createdDate.getFullYear() === currentMonth.getFullYear()
-                  );
-                }).length
-              }
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Recent registrations
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Critical Cases
-            </CardTitle>
-            <Heart className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {patients.filter((p) => p.status === "critical").length}
-            </div>
-            <p className="text-xs text-muted-foreground">Require attention</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Avg Age</CardTitle>
-            <Calendar className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {patients.length > 0
+    <div className="flex-1 space-y-6 p-4 md:p-6">
+      {/* Modern Header */}
+      <ModernPageHeader
+        title="Patient Management"
+        description="Comprehensive patient records management with medical history, appointments, and communication tools"
+        icon={Users}
+        variant="primary"
+        actions={
+          <Button
+            onClick={() => router.push("/clinic-admin/patients/new")}
+            className="h-11 px-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            Add New Patient
+          </Button>
+        }
+        stats={[
+          {
+            label: "Total Patients",
+            value: patients.length,
+            trend: patients.length > 0 ? "up" : "neutral",
+            icon: Users,
+          },
+          {
+            label: "New This Month",
+            value: patients.filter((p) => {
+              const createdDate = new Date(p.createdAt);
+              const currentMonth = new Date();
+              return (
+                createdDate.getMonth() === currentMonth.getMonth() &&
+                createdDate.getFullYear() === currentMonth.getFullYear()
+              );
+            }).length,
+            trend: "up",
+            icon: Activity,
+          },
+          {
+            label: "Critical Cases",
+            value: patients.filter((p) => p.status === "critical").length,
+            trend:
+              patients.filter((p) => p.status === "critical").length > 0
+                ? "down"
+                : "neutral",
+            icon: Heart,
+          },
+          {
+            label: "Average Age",
+            value:
+              patients.length > 0
                 ? Math.round(
                     patients.reduce(
                       (sum, p) => sum + calculateAge(p.dateOfBirth),
                       0
                     ) / patients.length
                   )
-                : 0}
+                : 0,
+            icon: Calendar,
+          },
+        ]}
+      />
+
+      {/* Stats Cards are now integrated into the header */}
+
+      {/* Modern Search and Filters */}
+      <ModernSectionCard
+        title="Search & Filter"
+        description="Find patients by name, email, phone, or medical information"
+        icon={Search}
+      >
+        <div className="p-6">
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="Search patients by name, email, phone, or patient ID..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-12 h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg transition-all duration-200"
+              />
             </div>
-            <p className="text-xs text-muted-foreground">Years old</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Search and Filters */}
-      <div className="flex gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search patients by name, email, or phone..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10"
-          />
-        </div>
-        <Button variant="outline">
-          <Filter className="mr-2 h-4 w-4" />
-          Filter
-        </Button>
-      </div>
-
-      {/* Patients Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Patient Records</CardTitle>
-          <CardDescription>
-            A comprehensive list of all registered patients with their basic
-            information and status.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Patient</TableHead>
-                <TableHead>Age/Gender</TableHead>
-                <TableHead>Contact</TableHead>
-                <TableHead>Blood Type</TableHead>
-                <TableHead>Last Visit</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredPatients.map((patient) => (
-                <TableRow key={patient.patientId}>
-                  <TableCell>
-                    <div className="flex items-center space-x-3">
-                      <div className="w-8 h-8 bg-medical-500 rounded-full flex items-center justify-center">
-                        <span className="text-xs font-medium text-white">
-                          {patient.firstName.charAt(0)}
-                          {patient.lastName.charAt(0)}
-                        </span>
-                      </div>
-                      <div>
-                        <div className="font-medium">
-                          {patient.firstName} {patient.lastName}
-                        </div>
-                        <div className="text-sm text-muted-foreground">
-                          ID: {patient.patientId.slice(0, 8)}
-                        </div>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div>
-                      <div className="font-medium">
-                        {calculateAge(patient.dateOfBirth)} years
-                      </div>
-                      <div className="text-sm text-muted-foreground capitalize">
-                        {patient.gender}
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 text-sm">
-                        <Mail className="h-3 w-3" />
-                        <span className="truncate">{patient.email}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <Phone className="h-3 w-3" />
-                        <span>{patient.phoneNumber}</span>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className="font-mono">
-                      {patient.bloodType || "Unknown"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Calendar className="h-3 w-3" />
-                      <span>
-                        {new Date(patient.updatedAt).toLocaleDateString()}
-                      </span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    {getStatusBadge(patient.status || "active")}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
-                          <span className="sr-only">Open menu</span>
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem
-                          onClick={() => router.push(`/clinic-admin/patients/details/${patient.patientId}`)}
-                        >
-                          <UserCheck className="mr-2 h-4 w-4" />
-                          View Patient Details
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => handleViewPatient(patient)}
-                        >
-                          <Eye className="mr-2 h-4 w-4" />
-                          View Profile
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => router.push(`/clinic-admin/patients/details/${patient.patientId}?section=medical-history`)}
-                        >
-                          <FileText className="mr-2 h-4 w-4" />
-                          Medical History
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => handleScheduleAppointment(patient)}
-                        >
-                          <CalendarPlus className="mr-2 h-4 w-4" />
-                          Schedule Appointment
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => handleSendMessage(patient)}
-                        >
-                          <MessageSquare className="mr-2 h-4 w-4" />
-                          Send Message
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          onClick={() => router.push(`/clinic-admin/patients/edit/${patient.patientId}`)}
-                        >
-                          <Edit className="mr-2 h-4 w-4" />
-                          Edit Patient Info
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => router.push(`/clinic-admin/patients/appointments/${patient.patientId}`)}
-                        >
-                          <Calendar className="mr-2 h-4 w-4" />
-                          Appointment History
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => handleGenerateReport(patient)}
-                        >
-                          <FileText className="mr-2 h-4 w-4" />
-                          Generate Report
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          className="text-destructive"
-                          onClick={() => handleArchivePatient(patient)}
-                        >
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Archive Patient
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-
-          {filteredPatients.length === 0 && (
-            <div className="text-center py-12">
-              <Users className="mx-auto h-12 w-12 text-muted-foreground" />
-              <h3 className="mt-2 text-sm font-medium text-foreground">
-                No patients found
-              </h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {searchTerm
-                  ? "Try adjusting your search terms."
-                  : "Get started by adding your first patient."}
+            <Button
+              variant="outline"
+              className="h-11 px-6 border-2 border-gray-300 hover:border-blue-400 bg-white hover:bg-blue-50 transition-all duration-200"
+            >
+              <Filter className="mr-2 h-4 w-4" />
+              Advanced Filter
+            </Button>
+          </div>
+          {searchTerm && (
+            <div className="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
+              <p className="text-sm text-blue-800">
+                🔍 Showing {filteredPatients.length} result
+                {filteredPatients.length !== 1 ? "s" : ""} for &quot;
+                <strong>{searchTerm}</strong>&quot;
               </p>
-              {!searchTerm && (
-                <Button
-                  className="mt-4"
-                  onClick={() => router.push("/clinic-admin/patients/new")}
-                >
-                  <Plus className="mr-2 h-4 w-4" />
-                  Add New Patient
-                </Button>
-              )}
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </ModernSectionCard>
+
+      {/* Modern Patients Table */}
+      <ModernSectionCard
+        title="Patient Directory"
+        description={`Complete directory of ${patients.length} registered patients with their medical information and status`}
+        icon={FileText}
+      >
+        <div className="p-6">
+          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-gray-50 border-b border-gray-200">
+                  <TableHead className="font-semibold text-gray-900">
+                    Patient
+                  </TableHead>
+                  <TableHead className="font-semibold text-gray-900">
+                    Age/Gender
+                  </TableHead>
+                  <TableHead className="font-semibold text-gray-900">
+                    Contact
+                  </TableHead>
+                  <TableHead className="font-semibold text-gray-900">
+                    Blood Type
+                  </TableHead>
+                  <TableHead className="font-semibold text-gray-900">
+                    Last Visit
+                  </TableHead>
+                  <TableHead className="font-semibold text-gray-900">
+                    Status
+                  </TableHead>
+                  <TableHead className="text-right font-semibold text-gray-900">
+                    Actions
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredPatients.map((patient, index) => {
+                  const statusColorScheme = getColorScheme(
+                    getStatusColor(patient.status || "active") as any
+                  );
+                  return (
+                    <TableRow
+                      key={patient.patientId}
+                      className={`hover:bg-gray-50 transition-colors duration-200 ${
+                        index % 2 === 0 ? "bg-white" : "bg-gray-25"
+                      }`}
+                    >
+                      <TableCell className="py-4">
+                        <div className="flex items-center space-x-4">
+                          <div className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-full flex items-center justify-center shadow-lg">
+                            <span className="text-sm font-bold text-white">
+                              {patient.firstName.charAt(0)}
+                              {patient.lastName.charAt(0)}
+                            </span>
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="font-semibold text-gray-900 truncate">
+                              {patient.firstName} {patient.lastName}
+                            </div>
+                            <div className="text-sm text-gray-600 truncate">
+                              ID: {patient.patientId.slice(0, 8)}...
+                            </div>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="py-4">
+                        <div className="space-y-1">
+                          <div className="font-medium text-gray-900">
+                            {calculateAge(patient.dateOfBirth)} years
+                          </div>
+                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800 capitalize">
+                            {patient.gender || "Unknown"}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="py-4">
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2 text-sm text-gray-700">
+                            <Mail className="h-4 w-4 text-gray-400" />
+                            <span className="truncate font-medium">
+                              {patient.email}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 text-sm text-gray-600">
+                            <Phone className="h-4 w-4 text-gray-400" />
+                            <span>{patient.phoneNumber}</span>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="py-4">
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-bold bg-red-100 text-red-800 border border-red-200 font-mono">
+                          🩸 {patient.bloodType || "Unknown"}
+                        </span>
+                      </TableCell>
+                      <TableCell className="py-4">
+                        <div className="flex items-center gap-2 text-sm text-gray-600">
+                          <Calendar className="h-4 w-4 text-gray-400" />
+                          <span className="font-medium">
+                            {new Date(patient.updatedAt).toLocaleDateString(
+                              "en-US",
+                              {
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                              }
+                            )}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="py-4">
+                        <span
+                          className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${statusColorScheme.bg} ${statusColorScheme.text} ${statusColorScheme.border}`}
+                        >
+                          <div
+                            className={`w-2 h-2 rounded-full mr-2 ${statusColorScheme.bg
+                              .replace("bg-", "bg-")
+                              .replace("-50", "-500")}`}
+                          ></div>
+                          {(patient.status || "active")
+                            .charAt(0)
+                            .toUpperCase() +
+                            (patient.status || "active").slice(1)}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-right py-4">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              className="h-10 w-10 p-0 hover:bg-gray-100 rounded-lg transition-colors duration-200"
+                            >
+                              <span className="sr-only">Open menu</span>
+                              <MoreHorizontal className="h-5 w-5 text-gray-500" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-56">
+                            <DropdownMenuLabel className="font-semibold text-gray-900">
+                              Patient Actions
+                            </DropdownMenuLabel>
+                            <DropdownMenuItem
+                              onClick={() =>
+                                router.push(
+                                  `/clinic-admin/patients/details/${patient.patientId}`
+                                )
+                              }
+                              className="hover:bg-blue-50 hover:text-blue-900 transition-colors"
+                            >
+                              <UserCheck className="mr-2 h-4 w-4" />
+                              View Patient Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => handleViewPatient(patient)}
+                              className="hover:bg-emerald-50 hover:text-emerald-900 transition-colors"
+                            >
+                              <Eye className="mr-2 h-4 w-4" />
+                              View Profile
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() =>
+                                router.push(
+                                  `/clinic-admin/patients/details/${patient.patientId}?section=medical-history`
+                                )
+                              }
+                              className="hover:bg-purple-50 hover:text-purple-900 transition-colors"
+                            >
+                              <FileText className="mr-2 h-4 w-4" />
+                              Medical History
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => handleScheduleAppointment(patient)}
+                              className="hover:bg-indigo-50 hover:text-indigo-900 transition-colors"
+                            >
+                              <CalendarPlus className="mr-2 h-4 w-4" />
+                              Schedule Appointment
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => handleSendMessage(patient)}
+                              className="hover:bg-cyan-50 hover:text-cyan-900 transition-colors"
+                            >
+                              <MessageSquare className="mr-2 h-4 w-4" />
+                              Send Message
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              onClick={() =>
+                                router.push(
+                                  `/clinic-admin/patients/edit/${patient.patientId}`
+                                )
+                              }
+                              className="hover:bg-amber-50 hover:text-amber-900 transition-colors"
+                            >
+                              <Edit className="mr-2 h-4 w-4" />
+                              Edit Patient Info
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() =>
+                                router.push(
+                                  `/clinic-admin/patients/appointments/${patient.patientId}`
+                                )
+                              }
+                              className="hover:bg-teal-50 hover:text-teal-900 transition-colors"
+                            >
+                              <Calendar className="mr-2 h-4 w-4" />
+                              Appointment History
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => handleGenerateReport(patient)}
+                              className="hover:bg-orange-50 hover:text-orange-900 transition-colors"
+                            >
+                              <FileText className="mr-2 h-4 w-4" />
+                              Generate Report
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              className="text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors"
+                              onClick={() => handleArchivePatient(patient)}
+                            >
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              Archive Patient
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+
+            {filteredPatients.length === 0 && (
+              <div className="text-center py-16">
+                <div className="w-20 h-20 mx-auto mb-6 bg-gray-100 rounded-full flex items-center justify-center">
+                  <Users className="h-10 w-10 text-gray-400" />
+                </div>
+                <h3 className="text-xl font-semibold text-gray-900 mb-3">
+                  {searchTerm ? "No patients found" : "No patients yet"}
+                </h3>
+                <p className="text-gray-600 mb-6 max-w-md mx-auto">
+                  {searchTerm
+                    ? `No patients match "${searchTerm}". Try adjusting your search terms or check the spelling.`
+                    : "Get started by adding your first patient to begin managing their medical records and appointments."}
+                </p>
+                {!searchTerm && (
+                  <Button
+                    onClick={() => router.push("/clinic-admin/patients/new")}
+                    className="h-11 px-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
+                  >
+                    <Plus className="mr-2 h-4 w-4" />
+                    Add Your First Patient
+                  </Button>
+                )}
+                {searchTerm && (
+                  <Button
+                    onClick={() => setSearchTerm("")}
+                    variant="outline"
+                    className="h-11 px-6 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200"
+                  >
+                    Clear Search
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </ModernSectionCard>
       {/* View Patient Dialog */}
       <Dialog open={showViewDialog} onOpenChange={setShowViewDialog}>
         <DialogContent className="max-w-2xl">
@@ -735,7 +844,41 @@ export default function PatientsManagement() {
                       : "Unknown gender"}
                   </p>
                   <div className="mt-1">
-                    {getStatusBadge(selectedPatient.status || "active")}
+                    <span
+                      className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${
+                        getColorScheme(
+                          getStatusColor(
+                            selectedPatient.status || "active"
+                          ) as any
+                        ).bg
+                      } ${
+                        getColorScheme(
+                          getStatusColor(
+                            selectedPatient.status || "active"
+                          ) as any
+                        ).text
+                      } ${
+                        getColorScheme(
+                          getStatusColor(
+                            selectedPatient.status || "active"
+                          ) as any
+                        ).border
+                      }`}
+                    >
+                      <div
+                        className={`w-2 h-2 rounded-full mr-2 ${getColorScheme(
+                          getStatusColor(
+                            selectedPatient.status || "active"
+                          ) as any
+                        )
+                          .bg.replace("bg-", "bg-")
+                          .replace("-50", "-500")}`}
+                      ></div>
+                      {(selectedPatient.status || "active")
+                        .charAt(0)
+                        .toUpperCase() +
+                        (selectedPatient.status || "active").slice(1)}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -844,7 +987,9 @@ export default function PatientsManagement() {
                   variant="outline"
                   onClick={() => {
                     setShowViewDialog(false);
-                    router.push(`/clinic-admin/patients/details/${selectedPatient.patientId}?section=medical-history`);
+                    router.push(
+                      `/clinic-admin/patients/details/${selectedPatient.patientId}?section=medical-history`
+                    );
                   }}
                 >
                   <FileText className="mr-2 h-4 w-4" />

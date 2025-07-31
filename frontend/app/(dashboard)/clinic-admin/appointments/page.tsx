@@ -28,6 +28,9 @@ import {
   UserPlusIcon,
   PlusIcon,
 } from "@heroicons/react/24/outline";
+import { Calendar as CalendarIconLucide, Clock, Users, Activity } from "lucide-react";
+import { ModernPageHeader, ModernSectionCard, ModernStatsCard } from '@/components/ui/modern/ModernComponents';
+import { designSystem, getColorScheme } from '@/lib/designSystem';
 import AppointmentDetail from "./appoinment-detail/page";
 import { Appointment } from "./types";
 import { getExactTime } from "../../utils/date-util";
@@ -665,269 +668,285 @@ export default function AppointmentsPage() {
   }
 
   return (
-    <div className="space-y-6 p-6">
-      {/* Header */}
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h2 className="text-3xl font-bold text-gray-800">
-            Appointments Calendar
-          </h2>
-          <p className="text-gray-500 mt-1">
-            Manage clinic appointments and staff availability
-          </p>
-        </div>
-        <button
-          className="bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold flex items-center shadow-md hover:bg-blue-700 transition duration-300"
-          onClick={() => router.push("/clinic-admin/appointments/new")}
-        >
-          <PlusIcon className="h-4 w-4 mr-2" />
-          New Appointment
-        </button>
-      </div>
-
-      {/* Statistics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-        <BlockCard
-          heading="Total Appointments"
-          value={appointmentEvents.length}
-          icon={CalendarDaysIcon}
-          color="bg-blue-500"
-        />
-        <BlockCard
-          heading="Today's Appointments"
-          value={
-            appointmentEvents.filter((apt) =>
-              moment(apt.start).isSame(moment(), "day")
-            ).length
-          }
-          subText="Scheduled for today"
-          icon={CalendarIcon}
-          color="bg-indigo-500"
-        />
-        <BlockCard
-          heading="Active Staff"
-          value={staffMembers.length}
-          subText="Available for appointments"
-          icon={UsersIcon}
-          color="bg-green-500"
-        />
-        <BlockCard
-          heading="Confirmed Today"
-          color="bg-yellow-500"
-          value={
-            appointmentEvents.filter(
-              (apt) =>
-                moment(apt.start).isSame(moment(), "day") &&
-                apt.status === "confirmed"
-            ).length
-          }
-          subText="Ready to proceed"
-          icon={UserPlusIcon}
-        />
-      </div>
-      {/* Controls */}
-      <div className="flex justify-between items-center mb-6">
-        <div className="flex items-center bg-white border border-gray-200 rounded-lg px-4 py-2">
-          <UsersIcon className="h-4 w-4 text-gray-600 mr-2" />
-          <select
-            className="bg-white border-none text-gray-800 font-medium focus:outline-none"
-            value={selectedStaff}
-            onChange={(e) => setSelectedStaff(e.target.value)}
+    <div className="space-y-6 p-4 md:p-6">
+      {/* Modern Header */}
+      <ModernPageHeader
+        title="Appointments Calendar"
+        description="Manage clinic appointments and staff availability with our comprehensive scheduling system"
+        icon={CalendarIconLucide}
+        variant="primary"
+        stats={[
+          { label: "Total Appointments", value: appointmentEvents.length },
+          { label: "Today's Appointments", value: appointmentEvents.filter((apt) => moment(apt.start).isSame(moment(), "day")).length }
+        ]}
+        actions={
+          <button
+            className="bg-gradient-to-br from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white px-6 py-3 rounded-xl font-semibold flex items-center shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5"
+            onClick={() => router.push("/clinic-admin/appointments/new")}
           >
-            <option value="all">All Staff</option>
-            {staffMembers.map((staff) => (
-              <option key={staff.userId} value={staff.userId}>
-                {staff.firstName} {staff.lastName}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex items-center space-x-6 text-sm text-gray-600">
-          <div className="flex items-center">
-            <span className="h-3 w-3 rounded-full bg-yellow-400 mr-2"></span>{" "}
-            Scheduled
-          </div>
-          <div className="flex items-center">
-            <span className="h-3 w-3 rounded-full bg-blue-500 mr-2"></span>{" "}
-            Confirmed
-          </div>
-          <div className="flex items-center">
-            <span className="h-3 w-3 rounded-full bg-green-500 mr-2"></span>{" "}
-            Available
-          </div>
-          <div className="flex items-center">
-            <span className="h-3 w-3 rounded-full bg-red-500 mr-2"></span> Busy
-          </div>
-        </div>
+            <PlusIcon className="h-4 w-4 mr-2" />
+            New Appointment
+          </button>
+        }
+      />
+
+      {/* Modern Statistics Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-6">
+        <ModernStatsCard
+          title="Total Appointments"
+          value={appointmentEvents.length}
+          description="All scheduled appointments"
+          icon={CalendarIconLucide}
+          variant="primary"
+          trend={{ 
+            value: appointmentEvents.length > 0 ? `${Math.round((appointmentEvents.filter(apt => moment(apt.start).isAfter(moment())).length / appointmentEvents.length) * 100)}% upcoming` : "No data", 
+            isPositive: true 
+          }}
+        />
+        <ModernStatsCard
+          title="Today's Schedule"
+          value={appointmentEvents.filter((apt) => moment(apt.start).isSame(moment(), "day")).length}
+          description="Scheduled for today"
+          icon={Clock}
+          variant="success"
+          trend={{ 
+            value: `${appointmentEvents.filter((apt) => moment(apt.start).isSame(moment(), "day") && apt.status === "confirmed").length} confirmed`, 
+            isPositive: true 
+          }}
+        />
+        <ModernStatsCard
+          title="Active Staff"
+          value={staffMembers.length}
+          description="Available for appointments"
+          icon={Users}
+          variant="info"
+        />
+        <ModernStatsCard
+          title="Completion Rate"
+          value={`${appointmentEvents.length > 0 ? Math.round((appointmentEvents.filter(apt => apt.status === "completed").length / appointmentEvents.length) * 100) : 0}%`}
+          description="Successfully completed"
+          icon={Activity}
+          variant="warning"
+          trend={{ 
+            value: `${appointmentEvents.filter(apt => apt.status === "completed").length} completed`, 
+            isPositive: true 
+          }}
+        />
       </div>
-      {/* Calendar */}
-      <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
-        <div className="flex justify-between items-center mb-6">
-          <div className="flex items-center space-x-3">
-            <button
-              className="px-4 py-2 bg-blue-50 border border-blue-200 rounded-lg text-blue-700 hover:bg-blue-100 transition-colors duration-200 font-medium"
-              onClick={() => setCurrentDate(new Date())}
-            >
-              Today
-            </button>
-            <div className="flex items-center space-x-1">
-              <button
-                className="px-3 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors duration-200"
-                onClick={() =>
-                  setCurrentDate(
-                    moment(currentDate)
-                      .subtract(1, currentView === "day" ? "day" : currentView === "week" ? "week" : "month")
-                      .toDate()
-                  )
-                }
+      {/* Modern Calendar Section */}
+      <ModernSectionCard
+        title="Appointment Calendar"
+        description="Interactive calendar view with drag-and-drop scheduling capabilities"
+        icon={CalendarIconLucide}
+        variant="primary"
+        actions={
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+            <div className="flex items-center bg-white border border-gray-200 rounded-lg px-4 py-2 shadow-sm">
+              <Users className="h-4 w-4 text-gray-600 mr-2" />
+              <select
+                className="bg-white border-none text-gray-800 font-medium focus:outline-none text-sm"
+                value={selectedStaff}
+                onChange={(e) => setSelectedStaff(e.target.value)}
               >
-                ←
-              </button>
-              <button
-                className="px-3 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors duration-200"
-                onClick={() =>
-                  setCurrentDate(
-                    moment(currentDate)
-                      .add(1, currentView === "day" ? "day" : currentView === "week" ? "week" : "month")
-                      .toDate()
-                  )
-                }
-              >
-                →
-              </button>
+                <option value="all">All Staff</option>
+                {staffMembers.map((staff) => (
+                  <option key={staff.userId} value={staff.userId}>
+                    {staff.firstName} {staff.lastName}
+                  </option>
+                ))}
+              </select>
             </div>
-          </div>
-          <div className="text-center">
-            <h3 className="text-xl font-bold text-gray-800">
-              {currentView === "day" 
-                ? moment(currentDate).format("dddd, MMMM D, YYYY")
-                : currentView === "week"
-                ? `${moment(currentDate).startOf('week').format("MMM D")} - ${moment(currentDate).endOf('week').format("MMM D, YYYY")}`
-                : moment(currentDate).format("MMMM YYYY")
-              }
-            </h3>
-            <div className="text-sm text-gray-500 mt-1">
-              {currentView === "month" && `${appointmentEvents.length} appointments this month`}
-              {currentView === "week" && `${appointmentEvents.filter(apt => 
-                moment(apt.start).isSame(currentDate, 'week')
-              ).length} appointments this week`}
-              {currentView === "day" && `${appointmentEvents.filter(apt => 
-                moment(apt.start).isSame(currentDate, 'day')
-              ).length} appointments today`}
-            </div>
-          </div>
-          <div className="flex items-center bg-gray-50 rounded-lg p-1 border border-gray-200">
-            <button
-              className={`px-4 py-2 font-medium rounded-md transition-all duration-200 ${
-                currentView === "month"
-                  ? "bg-white text-blue-600 shadow-sm border border-blue-200"
-                  : "text-gray-600 hover:text-gray-800 hover:bg-gray-100"
-              }`}
-              onClick={() => setCurrentView("month")}
-            >
-              Month
-            </button>
-            <button
-              className={`px-4 py-2 font-medium rounded-md transition-all duration-200 ${
-                currentView === "week"
-                  ? "bg-white text-blue-600 shadow-sm border border-blue-200"
-                  : "text-gray-600 hover:text-gray-800 hover:bg-gray-100"
-              }`}
-              onClick={() => setCurrentView("week")}
-            >
-              Week
-            </button>
-            <button
-              className={`px-4 py-2 font-medium rounded-md transition-all duration-200 ${
-                currentView === "day"
-                  ? "bg-white text-emerald-600 shadow-sm border border-emerald-200"
-                  : "text-gray-600 hover:text-gray-800 hover:bg-gray-100"
-              }`}
-              onClick={() => setCurrentView("day")}
-            >
-              Day
-            </button>
-          </div>
-        </div>
-        <div 
-          className={`rounded-lg overflow-hidden border relative ${
-            currentView === 'week' 
-              ? 'border-blue-200 bg-gradient-to-b from-blue-50/30 to-white' 
-              : currentView === 'day'
-              ? 'border-emerald-200 bg-gradient-to-b from-emerald-50/30 to-white'
-              : 'border-gray-200'
-          }`}
-          style={{ minHeight: currentView === 'day' ? '700px' : '600px' }}
-        >
-          <Calendar
-            localizer={localizer}
-            events={allEvents}
-            startAccessor="start"
-            endAccessor="end"
-            style={{ height: "100%", minHeight: currentView === 'day' ? '700px' : '600px' }}
-            className="custom-calendar"
-            onSelectEvent={handleSelectEvent}
-            onSelectSlot={handleSelectSlot}
-            onShowMore={handleShowMore}
-            selectable
-            view={currentView}
-            onView={setCurrentView}
-            date={currentDate}
-            onNavigate={setCurrentDate}
-            formats={formats}
-            step={15}
-            timeslots={2}
-            min={new Date(2024, 0, 1, 7, 0)} // 7:00 AM
-            max={new Date(2024, 0, 1, 19, 0)} // 7:00 PM
-            views={["month", "week", "day"]}
-            toolbar={false}
-            components={components}
-            popup={false}
-            showMultiDayTimes
-            // Assign custom styles to events using eventPropGetter
-            eventPropGetter={(event) => {
-              return eventStyleGetter(
-                event as AppointmentEvent | AvailabilityEvent
-              );
-            }}
-          />
-          
-          {/* Empty state overlay */}
-          {hasNoData && (
-            <div className="absolute inset-0 flex items-center justify-center bg-white/80 backdrop-blur-sm">
-              <div className="text-center p-8">
-                <CalendarIcon className="mx-auto h-16 w-16 text-gray-400 mb-4" />
-                <h3 className="text-lg font-semibold text-gray-800 mb-2">
-                  No appointments scheduled
-                </h3>
-                <p className="text-gray-600 mb-6 max-w-md">
-                  {currentView === "day" 
-                    ? "There are no appointments or availability slots for this day."
-                    : currentView === "week"
-                    ? "There are no appointments or availability slots for this week."
-                    : "There are no appointments or availability slots for this month."
-                  }
-                </p>
-                <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                  <button
-                    className="px-6 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors duration-200 flex items-center gap-2"
-                    onClick={() => router.push("/clinic-admin/appointments/new")}
-                  >
-                    <PlusIcon className="h-4 w-4" />
-                    Schedule Appointment
-                  </button>
-                  <button
-                    className="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors duration-200"
-                    onClick={() => router.push("/clinic-admin/staff/availability")}
-                  >
-                    Manage Availability
-                  </button>
-                </div>
+            <div className="flex flex-wrap items-center gap-4 text-xs text-gray-600">
+              <div className="flex items-center">
+                <span className="h-2 w-2 rounded-full bg-yellow-400 mr-1.5"></span>
+                Scheduled
+              </div>
+              <div className="flex items-center">
+                <span className="h-2 w-2 rounded-full bg-blue-500 mr-1.5"></span>
+                Confirmed
+              </div>
+              <div className="flex items-center">
+                <span className="h-2 w-2 rounded-full bg-green-500 mr-1.5"></span>
+                Available
+              </div>
+              <div className="flex items-center">
+                <span className="h-2 w-2 rounded-full bg-red-500 mr-1.5"></span>
+                Busy
               </div>
             </div>
-          )}
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div className="flex items-center space-x-3">
+              <button
+                className="px-4 py-2 bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-xl text-blue-700 hover:from-blue-100 hover:to-blue-200 transition-all duration-200 font-medium shadow-sm"
+                onClick={() => setCurrentDate(new Date())}
+              >
+                Today
+              </button>
+              <div className="flex items-center space-x-1">
+                <button
+                  className="px-3 py-2 border border-gray-300 rounded-xl text-gray-700 hover:bg-gray-50 transition-all duration-200 shadow-sm hover:shadow-md"
+                  onClick={() =>
+                    setCurrentDate(
+                      moment(currentDate)
+                        .subtract(1, currentView === "day" ? "day" : currentView === "week" ? "week" : "month")
+                        .toDate()
+                    )
+                  }
+                >
+                  ←
+                </button>
+                <button
+                  className="px-3 py-2 border border-gray-300 rounded-xl text-gray-700 hover:bg-gray-50 transition-all duration-200 shadow-sm hover:shadow-md"
+                  onClick={() =>
+                    setCurrentDate(
+                      moment(currentDate)
+                        .add(1, currentView === "day" ? "day" : currentView === "week" ? "week" : "month")
+                        .toDate()
+                    )
+                  }
+                >
+                  →
+                </button>
+              </div>
+            </div>
+            <div className="text-center flex-1">
+              <h3 className="text-lg md:text-xl font-bold text-gray-800">
+                {currentView === "day" 
+                  ? moment(currentDate).format("dddd, MMMM D, YYYY")
+                  : currentView === "week"
+                  ? `${moment(currentDate).startOf('week').format("MMM D")} - ${moment(currentDate).endOf('week').format("MMM D, YYYY")}`
+                  : moment(currentDate).format("MMMM YYYY")
+                }
+              </h3>
+              <div className="text-sm text-gray-500 mt-1">
+                {currentView === "month" && `${appointmentEvents.length} appointments this month`}
+                {currentView === "week" && `${appointmentEvents.filter(apt => 
+                  moment(apt.start).isSame(currentDate, 'week')
+                ).length} appointments this week`}
+                {currentView === "day" && `${appointmentEvents.filter(apt => 
+                  moment(apt.start).isSame(currentDate, 'day')
+                ).length} appointments today`}
+              </div>
+            </div>
+            <div className="flex items-center bg-gray-50 rounded-xl p-1 border border-gray-200 shadow-sm">
+              <button
+                className={`px-3 md:px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
+                  currentView === "month"
+                    ? "bg-white text-blue-600 shadow-sm border border-blue-200"
+                    : "text-gray-600 hover:text-gray-800 hover:bg-gray-100"
+                }`}
+                onClick={() => setCurrentView("month")}
+              >
+                Month
+              </button>
+              <button
+                className={`px-3 md:px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
+                  currentView === "week"
+                    ? "bg-white text-blue-600 shadow-sm border border-blue-200"
+                    : "text-gray-600 hover:text-gray-800 hover:bg-gray-100"
+                }`}
+                onClick={() => setCurrentView("week")}
+              >
+                Week
+              </button>
+              <button
+                className={`px-3 md:px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
+                  currentView === "day"
+                    ? "bg-white text-emerald-600 shadow-sm border border-emerald-200"
+                    : "text-gray-600 hover:text-gray-800 hover:bg-gray-100"
+                }`}
+                onClick={() => setCurrentView("day")}
+              >
+                Day
+              </button>
+            </div>
+          </div>
+          <div 
+            className={`rounded-xl overflow-hidden border relative shadow-sm ${
+              currentView === 'week' 
+                ? 'border-blue-200 bg-gradient-to-b from-blue-50/30 to-white' 
+                : currentView === 'day'
+                ? 'border-emerald-200 bg-gradient-to-b from-emerald-50/30 to-white'
+                : 'border-gray-200'
+            }`}
+            style={{ minHeight: currentView === 'day' ? '700px' : '600px' }}
+          >
+            <Calendar
+              localizer={localizer}
+              events={allEvents}
+              startAccessor="start"
+              endAccessor="end"
+              style={{ height: "100%", minHeight: currentView === 'day' ? '700px' : '600px' }}
+              className="custom-calendar"
+              onSelectEvent={handleSelectEvent}
+              onSelectSlot={handleSelectSlot}
+              onShowMore={handleShowMore}
+              selectable
+              view={currentView}
+              onView={setCurrentView}
+              date={currentDate}
+              onNavigate={setCurrentDate}
+              formats={formats}
+              step={15}
+              timeslots={2}
+              min={new Date(2024, 0, 1, 7, 0)} // 7:00 AM
+              max={new Date(2024, 0, 1, 19, 0)} // 7:00 PM
+              views={["month", "week", "day"]}
+              toolbar={false}
+              components={components}
+              popup={false}
+              showMultiDayTimes
+              // Assign custom styles to events using eventPropGetter
+              eventPropGetter={(event) => {
+                return eventStyleGetter(
+                  event as AppointmentEvent | AvailabilityEvent
+                );
+              }}
+            />
+            
+            {/* Modern Empty state overlay */}
+            {hasNoData && (
+              <div className="absolute inset-0 flex items-center justify-center bg-white/90 backdrop-blur-sm rounded-xl">
+                <div className="text-center p-8">
+                  <div className="inline-flex p-4 rounded-full bg-blue-100 mb-6">
+                    <CalendarIcon className="h-16 w-16 text-blue-500" />
+                  </div>
+                  <h3 className="text-xl font-bold text-gray-900 mb-2">
+                    No appointments scheduled
+                  </h3>
+                  <p className="text-gray-600 mb-8 max-w-md">
+                    {currentView === "day" 
+                      ? "There are no appointments or availability slots for this day."
+                      : currentView === "week"
+                      ? "There are no appointments or availability slots for this week."
+                      : "There are no appointments or availability slots for this month."
+                    }
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                    <button
+                      className="px-6 py-3 bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-xl font-semibold hover:from-blue-600 hover:to-blue-700 transition-all duration-200 flex items-center gap-2 shadow-lg hover:shadow-xl hover:-translate-y-0.5"
+                      onClick={() => router.push("/clinic-admin/appointments/new")}
+                    >
+                      <PlusIcon className="h-4 w-4" />
+                      Schedule Appointment
+                    </button>
+                    <button
+                      className="px-6 py-3 border border-gray-300 text-gray-700 rounded-xl font-medium hover:bg-gray-50 transition-all duration-200 shadow-sm hover:shadow-md"
+                      onClick={() => router.push("/clinic-admin/staff/availability")}
+                    >
+                      Manage Availability
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      </ModernSectionCard>
       <AppointmentDetail
         viewSidebarOpen={viewSidebarOpen}
         setViewSidebarOpen={setViewSidebarOpen}

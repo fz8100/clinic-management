@@ -15,6 +15,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { ModernPageHeader, ModernSectionCard, ModernFormSection } from '@/components/ui/modern/ModernComponents';
+import { designSystem, getColorScheme, getStatusColor } from '@/lib/designSystem';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -192,76 +194,113 @@ export default function PatientDetailsPage() {
   }
 
   return (
-    <div className="flex -m-4">
-      {/* Left Sidebar Navigation - Fixed */}
-      <div className="w-64 bg-background border-r sticky top-0 h-[calc(100vh-4rem)]">
-        {/* Patient Header */}
-        <div className="p-6 border-b">
-          <div className="flex items-center space-x-3">
-            <div className="w-12 h-12 bg-medical-500 rounded-full flex items-center justify-center">
-              <span className="text-lg font-medium text-white">
-                {patient.firstName?.charAt(0)}{patient.lastName?.charAt(0)}
-              </span>
+    <div className="h-full bg-gray-50">
+      <div className="flex -m-4">
+        {/* Modern Left Sidebar Navigation - Fixed */}
+        <div className="w-72 bg-white border-r border-gray-200 sticky top-0 h-[calc(100vh-4rem)] shadow-sm">
+          {/* Modern Patient Header */}
+          <div className="p-6 border-b border-gray-200 bg-gradient-to-br from-blue-50 to-indigo-50">
+            <div className="flex items-center space-x-4">
+              <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center shadow-lg">
+                <span className="text-xl font-bold text-white">
+                  {patient.firstName?.charAt(0)}{patient.lastName?.charAt(0)}
+                </span>
+              </div>
+              <div className="flex-1">
+                <h3 className="text-lg font-bold text-gray-900">
+                  {patient.firstName} {patient.lastName}
+                </h3>
+                <div className="flex items-center gap-2 mt-1">
+                  <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                    🎂 {calculateAge(patient.dateOfBirth)} years old
+                  </span>
+                  <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold border ${getColorScheme(getStatusColor(patient.status || "active") as any).bg} ${getColorScheme(getStatusColor(patient.status || "active") as any).text} ${getColorScheme(getStatusColor(patient.status || "active") as any).border}`}>
+                    <div className={`w-1.5 h-1.5 rounded-full mr-1 ${getColorScheme(getStatusColor(patient.status || "active") as any).bg.replace('bg-', 'bg-').replace('-50', '-500')}`}></div>
+                    {(patient.status || "active").charAt(0).toUpperCase() + (patient.status || "active").slice(1)}
+                  </span>
+                </div>
+                <p className="text-xs text-gray-600 mt-1 font-mono">
+                  ID: {patient.patientId.slice(0, 8)}
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="font-semibold text-foreground">
-                {patient.firstName} {patient.lastName}
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                {calculateAge(patient.dateOfBirth)} years old
-              </p>
-            </div>
+          </div>
+
+          {/* Modern Navigation Menu */}
+          <div className="p-4">
+            <nav className="space-y-1">
+              {navigationItems.map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => setActiveSection(item.id)}
+                  className={`w-full flex items-center space-x-3 px-4 py-3 text-sm rounded-xl transition-all duration-200 ${
+                    activeSection === item.id
+                      ? "bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+                      : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 font-medium"
+                  }`}
+                >
+                  <div className={`${activeSection === item.id ? 'text-white' : 'text-gray-500'}`}>
+                    {item.icon}
+                  </div>
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </nav>
           </div>
         </div>
 
-        {/* Navigation Menu */}
-        <div className="p-4">
-          <nav className="space-y-2">
-            {navigationItems.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => setActiveSection(item.id)}
-                className={`w-full flex items-center space-x-3 px-3 py-2 text-sm rounded-lg transition-colors ${
-                  activeSection === item.id
-                    ? "bg-medical-100 text-medical-700 font-medium"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                }`}
-              >
-                {item.icon}
-                <span>{item.label}</span>
-              </button>
-            ))}
-          </nav>
-        </div>
-      </div>
-
-      {/* Main Content Area */}
-      <div className="flex-1">
-        <div className="p-6">
-          {/* Header with breadcrumb */}
-          <div className="mb-6">
-            <div className="flex items-center space-x-2 text-sm text-muted-foreground mb-2">
-              <button
-                onClick={() => router.push("/clinic-admin/patients")}
-                className="hover:text-foreground"
-              >
-                Patients
-              </button>
-              <span>/</span>
-              <span>{patient.firstName} {patient.lastName}</span>
-              <span>/</span>
-              <span className="text-foreground font-medium">
-                {navigationItems.find(item => item.id === activeSection)?.label}
-              </span>
+        {/* Modern Main Content Area */}
+        <div className="flex-1 bg-white">
+          <div className="p-6">
+            {/* Modern Header with breadcrumb */}
+            <div className="mb-6">
+              <nav className="flex items-center space-x-2 text-sm text-gray-500 mb-3">
+                <button
+                  onClick={() => router.push("/clinic-admin/patients")}
+                  className="hover:text-blue-600 transition-colors duration-200 font-medium"
+                >
+                  Patients
+                </button>
+                <span className="text-gray-400">/</span>
+                <span className="text-gray-700 font-medium">{patient.firstName} {patient.lastName}</span>
+                <span className="text-gray-400">/</span>
+                <span className="text-blue-600 font-semibold">
+                  {navigationItems.find(item => item.id === activeSection)?.label}
+                </span>
+              </nav>
+              <div className="flex items-center justify-between">
+                <div>
+                  <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                    {navigationItems.find(item => item.id === activeSection)?.label}
+                  </h1>
+                  <p className="text-gray-600">
+                    Comprehensive patient information and medical records management
+                  </p>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => router.push("/clinic-admin/patients")}
+                    className="h-11 px-6 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200"
+                  >
+                    <User className="mr-2 h-4 w-4" />
+                    Back to Patients
+                  </Button>
+                  <Button
+                    onClick={() => router.push(`/clinic-admin/patients/edit/${patientId}`)}
+                    className="h-11 px-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
+                  >
+                    <Edit className="mr-2 h-4 w-4" />
+                    Edit Patient
+                  </Button>
+                </div>
+              </div>
             </div>
-            <h1 className="text-2xl font-bold text-foreground">
-              {navigationItems.find(item => item.id === activeSection)?.label}
-            </h1>
-          </div>
 
-          {/* Dynamic Content */}
-          <div className="pb-20">
-            {renderContent()}
+            {/* Modern Dynamic Content */}
+            <div className="pb-20">
+              {renderContent()}
+            </div>
           </div>
         </div>
       </div>
@@ -288,23 +327,24 @@ function PatientDetailsSection({ patient }: { patient: any }) {
 
   return (
     <div className="space-y-6">
-      {/* Basic Information */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle>Basic Information</CardTitle>
-            <CardDescription>Patient demographic and contact information</CardDescription>
-          </div>
+      {/* Modern Basic Information */}
+      <ModernSectionCard 
+        title="Basic Information"
+        description="Patient demographic details, contact information, and personal data for comprehensive care"
+        icon={User}
+        actions={
           <Button
             variant="outline"
             size="sm"
             onClick={() => setIsEditing(!isEditing)}
+            className="h-10 px-4 border-2 border-gray-300 hover:border-blue-400 bg-white hover:bg-blue-50 transition-all duration-200"
           >
             {isEditing ? <X className="h-4 w-4 mr-2" /> : <Edit className="h-4 w-4 mr-2" />}
             {isEditing ? "Cancel" : "Edit"}
           </Button>
-        </CardHeader>
-        <CardContent>
+        }
+      >
+        <div className="p-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-4">
               <div>
@@ -456,28 +496,49 @@ function PatientDetailsSection({ patient }: { patient: any }) {
               </Button>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </ModernSectionCard>
 
-      {/* Emergency Contact */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Emergency Contact</CardTitle>
-          <CardDescription>Primary emergency contact information</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {/* Modern Emergency Contact */}
+      <ModernSectionCard 
+        title="Emergency Contact Information"
+        description="Primary emergency contact person for medical emergencies and urgent situations"
+        icon={Phone}
+      >
+        <div className="p-6">
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 text-amber-600" />
+              <span className="text-sm font-medium text-amber-800">
+                ⚠️ Emergency Contact Information
+              </span>
+            </div>
+            <p className="text-sm text-amber-700 mt-2">
+              This person will be contacted in case of medical emergencies when the patient cannot be reached.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <Label>Contact Name</Label>
-              <p className="text-sm">{patient?.emergencyContact || "Not provided"}</p>
+              <Label className="text-sm font-medium text-gray-700">Contact Name</Label>
+              <div className="mt-2 flex items-center gap-2">
+                <User className="h-4 w-4 text-gray-500" />
+                <span className="text-sm font-medium text-gray-900">
+                  {patient?.emergencyContact || "Not provided"}
+                </span>
+              </div>
             </div>
             <div>
-              <Label>Contact Phone</Label>
-              <p className="text-sm">{patient?.emergencyPhone || "Not provided"}</p>
+              <Label className="text-sm font-medium text-gray-700">Contact Phone</Label>
+              <div className="mt-2 flex items-center gap-2">
+                <Phone className="h-4 w-4 text-gray-500" />
+                <span className="text-sm font-medium text-gray-900">
+                  {patient?.emergencyPhone || "Not provided"}
+                </span>
+              </div>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </ModernSectionCard>
     </div>
   );
 }
@@ -516,23 +577,24 @@ function MedicalHistorySection({ patient }: { patient: any }) {
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle>Medical History</CardTitle>
-            <CardDescription>Complete medical history and conditions</CardDescription>
-          </div>
+      <ModernSectionCard 
+        title="Medical History"
+        description="Complete medical history, conditions, allergies, and health background for safe patient care"
+        icon={Heart}
+        actions={
           <Button
             variant="outline"
             size="sm"
             onClick={() => isEditing ? setIsEditing(false) : setIsEditing(true)}
             disabled={isUpdating}
+            className="h-10 px-4 border-2 border-gray-300 hover:border-blue-400 bg-white hover:bg-blue-50 transition-all duration-200"
           >
             {isEditing ? <X className="h-4 w-4 mr-2" /> : <Edit className="h-4 w-4 mr-2" />}
             {isEditing ? "Cancel" : "Edit"}
           </Button>
-        </CardHeader>
-        <CardContent>
+        }
+      >
+        <div className="p-6">
           <div className="space-y-4">
             <div>
               <Label>Medical History</Label>
@@ -545,8 +607,8 @@ function MedicalHistorySection({ patient }: { patient: any }) {
                   placeholder="Enter medical history, conditions, surgeries, etc."
                 />
               ) : (
-                <div className="mt-2 p-4 bg-muted/50 rounded-lg">
-                  <p className="text-sm whitespace-pre-wrap">
+                <div className="mt-2 p-4 bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-lg">
+                  <p className="text-sm text-blue-900 whitespace-pre-wrap leading-relaxed">
                     {medicalHistory || "No medical history recorded"}
                   </p>
                 </div>
@@ -563,8 +625,14 @@ function MedicalHistorySection({ patient }: { patient: any }) {
                   placeholder="Enter known allergies, drug reactions, etc."
                 />
               ) : (
-                <div className="mt-2 p-4 bg-muted/50 rounded-lg">
-                  <p className="text-sm whitespace-pre-wrap">
+                <div className="mt-2 p-4 bg-gradient-to-br from-red-50 to-pink-50 border border-red-200 rounded-lg">
+                  <div className="flex items-center gap-2 mb-2">
+                    <AlertTriangle className="h-4 w-4 text-red-600" />
+                    <span className="text-sm font-medium text-red-800">
+                      Allergy Information
+                    </span>
+                  </div>
+                  <p className="text-sm text-red-900 whitespace-pre-wrap leading-relaxed">
                     {allergies || "No known allergies"}
                   </p>
                 </div>
@@ -587,8 +655,8 @@ function MedicalHistorySection({ patient }: { patient: any }) {
               </div>
             )}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </ModernSectionCard>
     </div>
   );
 }
@@ -634,24 +702,25 @@ function TreatmentNotesSection({ patient }: { patient: any }) {
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle>Treatment Notes</CardTitle>
-            <CardDescription>Clinical notes and treatment history</CardDescription>
-          </div>
+      <ModernSectionCard 
+        title="Treatment Notes"
+        description="Clinical notes, treatment history, and session documentation for comprehensive care tracking"
+        icon={FileText}
+        actions={
           <Button
             variant="outline"
             size="sm"
             onClick={() => setIsEditing(!isEditing)}
+            className="h-10 px-4 border-2 border-gray-300 hover:border-emerald-400 bg-white hover:bg-emerald-50 transition-all duration-200"
           >
             {isEditing ? <X className="h-4 w-4 mr-2" /> : <Plus className="h-4 w-4 mr-2" />}
             {isEditing ? "Cancel" : "Add Note"}
           </Button>
-        </CardHeader>
-        <CardContent>
+        }
+      >
+        <div className="p-6">
           {isEditing && (
-            <div className="space-y-4 p-4 border rounded-lg mb-6">
+            <div className="space-y-4 p-6 bg-gradient-to-br from-emerald-50 to-green-50 border border-emerald-200 rounded-lg mb-6">
               <div>
                 <Label>Note Title</Label>
                 <Input
@@ -716,24 +785,30 @@ function TreatmentNotesSection({ patient }: { patient: any }) {
                 </div>
               ) : (
                 notesData.notes.map((note) => (
-                  <div key={note.noteId} className="border rounded-lg p-4">
-                    <div className="flex justify-between items-start mb-2">
-                      <h4 className="font-medium">{note.title}</h4>
-                      <Badge variant="secondary" className="text-xs capitalize">
-                        {note.category}
-                      </Badge>
+                  <div key={note.noteId} className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm hover:shadow-md transition-shadow duration-200">
+                    <div className="flex justify-between items-start mb-3">
+                      <h4 className="font-semibold text-gray-900 text-lg">{note.title}</h4>
+                      <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${getColorScheme(note.category as any).bg} ${getColorScheme(note.category as any).text} ${getColorScheme(note.category as any).border}`}>
+                        <div className={`w-1.5 h-1.5 rounded-full mr-1 ${getColorScheme(note.category as any).bg.replace('bg-', 'bg-').replace('-50', '-500')}`}></div>
+                        {note.category.charAt(0).toUpperCase() + note.category.slice(1)}
+                      </span>
                     </div>
-                    <p className="text-sm text-muted-foreground mb-2">
-                      {new Date(note.createdAt).toLocaleDateString()} • {note.createdByName}
-                    </p>
-                    <p className="text-sm whitespace-pre-wrap">{note.content}</p>
+                    <div className="flex items-center gap-2 mb-4">
+                      <Clock className="h-4 w-4 text-gray-400" />
+                      <span className="text-sm text-gray-600 font-medium">
+                        {new Date(note.createdAt).toLocaleDateString()} • {note.createdByName}
+                      </span>
+                    </div>
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{note.content}</p>
+                    </div>
                   </div>
                 ))
               )}
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </ModernSectionCard>
     </div>
   );
 }
@@ -755,68 +830,86 @@ function AppointmentsSection({ patient, appointments }: { patient: any, appointm
 
   const getStatusColor = (status) => {
     switch (status) {
-      case 'completed': return 'bg-green-100 text-green-700';
-      case 'scheduled': return 'bg-blue-100 text-blue-700';
-      case 'cancelled': return 'bg-red-100 text-red-700';
-      default: return 'bg-gray-100 text-gray-700';
+      case 'completed': return 'completed';
+      case 'scheduled': return 'scheduled';
+      case 'cancelled': return 'cancelled';
+      default: return 'pending';
     }
   };
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <div>
-          <CardTitle>Appointments</CardTitle>
-          <CardDescription>Patient appointment history and upcoming appointments</CardDescription>
-        </div>
-        <div className="flex gap-2">
+    <ModernSectionCard 
+      title="Appointments"
+      description="Patient appointment history, upcoming appointments, and comprehensive scheduling management"
+      icon={Calendar}
+      actions={
+        <div className="flex items-center gap-3">
           <select
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            className="px-3 py-2 border rounded-md text-sm"
+            className="px-3 py-2 border-2 border-gray-200 rounded-lg text-sm font-medium bg-white hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
           >
             <option value="all">All Appointments</option>
             <option value="past">Past</option>
             <option value="future">Upcoming</option>
           </select>
-          <Button size="sm" onClick={() => router.push(`/clinic-admin/appointments/new?patientId=${patient.patientId}`)}>
+          <Button 
+            size="sm" 
+            onClick={() => router.push(`/clinic-admin/appointments/new?patientId=${patient.patientId}`)}
+            className="h-10 px-4 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
+          >
             <Plus className="h-4 w-4 mr-2" />
             New Appointment
           </Button>
         </div>
-      </CardHeader>
-      <CardContent>
+      }
+    >
+      <div className="p-6">
         <div className="space-y-4">
           {filteredAppointments.length > 0 ? (
             filteredAppointments.map((appointment, index) => (
-              <div key={index} className="p-4 border rounded-lg hover:bg-muted/50">
-                <div className="flex justify-between items-start mb-2">
-                  <div>
-                    <p className="font-medium">{appointment.type}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {new Date(appointment.appointmentDate).toLocaleDateString()} at{' '}
-                      {new Date(appointment.appointmentDate).toLocaleTimeString('en-US', {
-                        hour: '2-digit',
-                        minute: '2-digit'
-                      })}
-                    </p>
+              <div key={index} className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
+                <div className="flex justify-between items-start mb-3">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Calendar className="h-4 w-4 text-blue-600" />
+                      <p className="font-semibold text-gray-900 text-lg capitalize">{appointment.type}</p>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm text-gray-600">
+                      <Clock className="h-4 w-4" />
+                      <span className="font-medium">
+                        {new Date(appointment.appointmentDate).toLocaleDateString()} at{' '}
+                        {new Date(appointment.appointmentDate).toLocaleTimeString('en-US', {
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
+                      </span>
+                    </div>
                   </div>
-                  <Badge className={getStatusColor(appointment.status)}>
-                    {appointment.status}
-                  </Badge>
+                  <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${getColorScheme(getStatusColor(appointment.status) as any).bg} ${getColorScheme(getStatusColor(appointment.status) as any).text} ${getColorScheme(getStatusColor(appointment.status) as any).border}`}>
+                    <div className={`w-2 h-2 rounded-full mr-2 ${getColorScheme(getStatusColor(appointment.status) as any).bg.replace('bg-', 'bg-').replace('-50', '-500')}`}></div>
+                    {appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1)}
+                  </span>
                 </div>
                 {appointment.notes && (
-                  <p className="text-sm text-muted-foreground mt-2">{appointment.notes}</p>
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 mb-3">
+                    <p className="text-sm text-gray-700 leading-relaxed">{appointment.notes}</p>
+                  </div>
                 )}
-                <div className="flex justify-between items-center mt-3">
-                  <p className="text-xs text-muted-foreground">
-                    Duration: {appointment.duration} minutes
-                  </p>
+                <div className="flex justify-between items-center pt-3 border-t border-gray-200">
+                  <div className="flex items-center gap-2">
+                    <Clock className="h-4 w-4 text-gray-400" />
+                    <span className="text-sm font-medium text-gray-600">
+                      Duration: {appointment.duration} minutes
+                    </span>
+                  </div>
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => router.push(`/clinic-admin/patients/appointments/${patient.patientId}`)}
+                    className="h-9 px-4 text-blue-600 hover:bg-blue-100 hover:text-blue-700 font-medium rounded-lg transition-all duration-200"
                   >
+                    <Eye className="h-4 w-4 mr-2" />
                     View Details
                   </Button>
                 </div>
@@ -833,8 +926,8 @@ function AppointmentsSection({ patient, appointments }: { patient: any, appointm
             </div>
           )}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </ModernSectionCard>
   );
 }
 
@@ -863,17 +956,17 @@ function RecallsSection({ patient }: { patient: any }) {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'pending':
-        return 'bg-yellow-100 text-yellow-700';
+        return 'pending';
       case 'overdue':
-        return 'bg-red-100 text-red-700';
+        return 'overdue';
       case 'scheduled':
-        return 'bg-blue-100 text-blue-700';
+        return 'scheduled';
       case 'completed':
-        return 'bg-green-100 text-green-700';
+        return 'completed';
       case 'cancelled':
-        return 'bg-gray-100 text-gray-700';
+        return 'cancelled';
       default:
-        return 'bg-gray-100 text-gray-700';
+        return 'pending';
     }
   };
 
@@ -991,34 +1084,44 @@ function RecallsSection({ patient }: { patient: any }) {
   const scheduledCount = recalls.filter(r => r.status === 'scheduled').length;
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <div>
-          <CardTitle>Recalls</CardTitle>
-          <CardDescription>Patient recall notices and reminders</CardDescription>
-        </div>
+    <ModernSectionCard 
+      title="Recalls"
+      description="Patient recall notices, reminders, and follow-up appointment management system"
+      icon={Bell}
+      actions={
         <Button
           variant="outline"
           size="sm"
           onClick={() => setIsAdding(!isAdding)}
+          className="h-10 px-4 border-2 border-gray-300 hover:border-purple-400 bg-white hover:bg-purple-50 transition-all duration-200"
         >
           {isAdding ? <X className="h-4 w-4 mr-2" /> : <Plus className="h-4 w-4 mr-2" />}
           {isAdding ? 'Cancel' : 'Add Recall'}
         </Button>
-      </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-3 gap-4 mb-6">
-          <div className="text-center p-4 border rounded-lg">
-            <div className="text-2xl font-bold text-red-600">{overdueCount}</div>
-            <div className="text-sm text-muted-foreground">Overdue</div>
+      }
+    >
+      <div className="p-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div className="text-center p-6 bg-gradient-to-br from-red-50 to-pink-50 border border-red-200 rounded-lg">
+            <div className="w-12 h-12 mx-auto mb-3 bg-red-100 rounded-full flex items-center justify-center">
+              <AlertTriangle className="h-6 w-6 text-red-600" />
+            </div>
+            <div className="text-3xl font-bold text-red-600 mb-1">{overdueCount}</div>
+            <div className="text-sm font-medium text-red-700">Overdue</div>
           </div>
-          <div className="text-center p-4 border rounded-lg">
-            <div className="text-2xl font-bold text-yellow-600">{pendingCount}</div>
-            <div className="text-sm text-muted-foreground">Pending</div>
+          <div className="text-center p-6 bg-gradient-to-br from-yellow-50 to-amber-50 border border-yellow-200 rounded-lg">
+            <div className="w-12 h-12 mx-auto mb-3 bg-yellow-100 rounded-full flex items-center justify-center">
+              <Clock className="h-6 w-6 text-yellow-600" />
+            </div>
+            <div className="text-3xl font-bold text-yellow-600 mb-1">{pendingCount}</div>
+            <div className="text-sm font-medium text-yellow-700">Pending</div>
           </div>
-          <div className="text-center p-4 border rounded-lg">
-            <div className="text-2xl font-bold text-blue-600">{scheduledCount}</div>
-            <div className="text-sm text-muted-foreground">Scheduled</div>
+          <div className="text-center p-6 bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-lg">
+            <div className="w-12 h-12 mx-auto mb-3 bg-blue-100 rounded-full flex items-center justify-center">
+              <Calendar className="h-6 w-6 text-blue-600" />
+            </div>
+            <div className="text-3xl font-bold text-blue-600 mb-1">{scheduledCount}</div>
+            <div className="text-sm font-medium text-blue-700">Scheduled</div>
           </div>
         </div>
 
@@ -1208,7 +1311,7 @@ function RecallsSection({ patient }: { patient: any }) {
             )}
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </ModernSectionCard>
   );
 }

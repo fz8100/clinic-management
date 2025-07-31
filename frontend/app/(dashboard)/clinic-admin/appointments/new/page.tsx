@@ -46,7 +46,12 @@ import {
   UserCheck,
   Plus,
   Loader2,
+  CalendarDays,
+  Users,
+  Activity
 } from "lucide-react";
+import { ModernPageHeader, ModernSectionCard, ModernFormSection } from '@/components/ui/modern/ModernComponents';
+import { designSystem, getColorScheme } from '@/lib/designSystem';
 import { AppointmentFormData, appointmentSchema } from "../types";
 
 export default function NewAppointmentPage() {
@@ -280,13 +285,13 @@ export default function NewAppointmentPage() {
   };
 
   return (
-    <div className="flex-1 space-y-4 p-4">
-      {/* Breadcrumb */}
+    <div className="flex-1 space-y-6 p-4 md:p-6">
+      {/* Modern Breadcrumb */}
       <div className="flex items-center space-x-2 text-sm">
         <Button
           variant="ghost"
           onClick={() => router.back()}
-          className="p-0 h-auto font-normal text-muted-foreground hover:text-foreground"
+          className="p-0 h-auto font-normal text-muted-foreground hover:text-foreground transition-colors duration-200"
         >
           <ChevronLeft className="mr-1 h-4 w-4" />
           Back to Appointments
@@ -295,159 +300,193 @@ export default function NewAppointmentPage() {
         <span className="text-foreground font-medium">New Appointment</span>
       </div>
 
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold text-foreground">
-          Create New Appointment
-        </h1>
-        <p className="text-muted-foreground">
-          Schedule a new appointment for a patient with available staff
-        </p>
-      </div>
+      {/* Modern Header */}
+      <ModernPageHeader
+        title="Create New Appointment"
+        description="Schedule a new appointment for a patient with available staff members in your clinic"
+        icon={Plus}
+        variant="primary"
+        breadcrumb={[
+          { label: "Appointments", href: "/clinic-admin/appointments" },
+          { label: "New Appointment" }
+        ]}
+      />
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        {/* Appointment Form */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Appointment Details</CardTitle>
-            <CardDescription>
-              Fill in the appointment information below
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Modern Appointment Form */}
+        <ModernSectionCard 
+          title="Appointment Details"
+          description="Fill in the appointment information below"
+          icon={Calendar}
+          className="h-fit"
+        >
+          <div className="p-6">
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
               {/* Patient Selection */}
-              <div className="space-y-2">
-                <Label htmlFor="patientId">Patient</Label>
-                <SearchableDropdown
-                  placeholder="Search and select a patient..."
-                  options={patientOptions}
-                  value={watch("patientId")}
-                  onValueChange={(value) => setValue("patientId", value)}
-                  onSearch={setPatientSearchQuery}
-                  searchPlaceholder="Search by name, email, or phone..."
-                  noOptionsText="No patients found"
-                  minSearchLength={2}
-                />
-                {errors.patientId && (
-                  <p className="text-sm text-red-500">
-                    {errors.patientId.message}
-                  </p>
-                )}
-              </div>
+              <ModernFormSection title="Patient Information" icon={User}>
+                <div className="space-y-2">
+                  <Label htmlFor="patientId" className="text-sm font-medium text-gray-700">
+                    Select Patient
+                  </Label>
+                  <SearchableDropdown
+                    placeholder="Search and select a patient..."
+                    options={patientOptions}
+                    value={watch("patientId")}
+                    onValueChange={(value) => setValue("patientId", value)}
+                    onSearch={setPatientSearchQuery}
+                    searchPlaceholder="Search by name, email, or phone..."
+                    noOptionsText="No patients found"
+                    minSearchLength={2}
+                  />
+                  {errors.patientId && (
+                    <p className="text-sm text-red-500 flex items-center gap-1">
+                      <span className="w-1 h-1 bg-red-500 rounded-full"></span>
+                      {errors.patientId.message}
+                    </p>
+                  )}
+                </div>
+              </ModernFormSection>
 
               {/* Staff Selection */}
-              <div className="space-y-2">
-                <Label htmlFor="staffId">Staff Member</Label>
-                <SearchableDropdown
-                  placeholder="Search and select a staff member..."
-                  options={staffOptions}
-                  value={watch("staffId")}
-                  onValueChange={(value) => setValue("staffId", value)}
-                  onSearch={setStaffSearchQuery}
-                  searchPlaceholder="Search by name, email, or specialization..."
-                  noOptionsText="No staff members found"
-                  minSearchLength={2}
-                />
-                {errors.staffId && (
-                  <p className="text-sm text-red-500">
-                    {errors.staffId.message}
-                  </p>
-                )}
-              </div>
+              <ModernFormSection title="Staff Assignment" icon={UserCheck}>
+                <div className="space-y-2">
+                  <Label htmlFor="staffId" className="text-sm font-medium text-gray-700">
+                    Assign Staff Member
+                  </Label>
+                  <SearchableDropdown
+                    placeholder="Search and select a staff member..."
+                    options={staffOptions}
+                    value={watch("staffId")}
+                    onValueChange={(value) => setValue("staffId", value)}
+                    onSearch={setStaffSearchQuery}
+                    searchPlaceholder="Search by name, email, or specialization..."
+                    noOptionsText="No staff members found"
+                    minSearchLength={2}
+                  />
+                  {errors.staffId && (
+                    <p className="text-sm text-red-500 flex items-center gap-1">
+                      <span className="w-1 h-1 bg-red-500 rounded-full"></span>
+                      {errors.staffId.message}
+                    </p>
+                  )}
+                </div>
+              </ModernFormSection>
 
-              {/* Date Selection */}
-              <div className="space-y-2">
-                <Label htmlFor="date">Date</Label>
-                <Input
-                  type="date"
-                  value={selectedDate}
-                  onChange={(e) => handleDateChange(e.target.value)}
-                  min={moment().format("YYYY-MM-DD")}
-                />
-              </div>
+              {/* Date & Time Selection */}
+              <ModernFormSection title="Appointment Schedule" icon={CalendarDays}>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="date" className="text-sm font-medium text-gray-700">
+                      Date
+                    </Label>
+                    <Input
+                      type="date"
+                      value={selectedDate}
+                      onChange={(e) => handleDateChange(e.target.value)}
+                      min={moment().format("YYYY-MM-DD")}
+                      className="h-11"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="appointmentDate" className="text-sm font-medium text-gray-700">
+                      Time
+                    </Label>
+                    <Input
+                      type="datetime-local"
+                      {...register("appointmentDate")}
+                      min={moment().format("YYYY-MM-DDTHH:mm")}
+                      className="h-11"
+                    />
+                    {errors.appointmentDate && (
+                      <p className="text-sm text-red-500 flex items-center gap-1">
+                        <span className="w-1 h-1 bg-red-500 rounded-full"></span>
+                        {errors.appointmentDate.message}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="duration" className="text-sm font-medium text-gray-700">
+                    Duration
+                  </Label>
+                  <Select
+                    value={watch("duration").toString()}
+                    onValueChange={(value) =>
+                      setValue("duration", parseInt(value))
+                    }
+                  >
+                    <SelectTrigger className="h-11">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="15">15 minutes</SelectItem>
+                      <SelectItem value="30">30 minutes</SelectItem>
+                      <SelectItem value="45">45 minutes</SelectItem>
+                      <SelectItem value="60">1 hour</SelectItem>
+                      <SelectItem value="90">1.5 hours</SelectItem>
+                      <SelectItem value="120">2 hours</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {errors.duration && (
+                    <p className="text-sm text-red-500 flex items-center gap-1">
+                      <span className="w-1 h-1 bg-red-500 rounded-full"></span>
+                      {errors.duration.message}
+                    </p>
+                  )}
+                </div>
+              </ModernFormSection>
 
-              {/* Time Selection */}
-              <div className="space-y-2">
-                <Label htmlFor="appointmentDate">Time</Label>
-                <Input
-                  type="datetime-local"
-                  {...register("appointmentDate")}
-                  min={moment().format("YYYY-MM-DDTHH:mm")}
-                />
-                {errors.appointmentDate && (
-                  <p className="text-sm text-red-500">
-                    {errors.appointmentDate.message}
-                  </p>
-                )}
-              </div>
+              {/* Appointment Details */}
+              <ModernFormSection title="Appointment Details" icon={Activity}>
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="type" className="text-sm font-medium text-gray-700">
+                      Appointment Type
+                    </Label>
+                    <Select
+                      value={watch("type")}
+                      onValueChange={(value: any) => setValue("type", value)}
+                    >
+                      <SelectTrigger className="h-11">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="consultation">Consultation</SelectItem>
+                        <SelectItem value="checkup">Checkup</SelectItem>
+                        <SelectItem value="procedure">Procedure</SelectItem>
+                        <SelectItem value="follow-up">Follow-up</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {errors.type && (
+                      <p className="text-sm text-red-500 flex items-center gap-1">
+                        <span className="w-1 h-1 bg-red-500 rounded-full"></span>
+                        {errors.type.message}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="notes" className="text-sm font-medium text-gray-700">
+                      Notes (Optional)
+                    </Label>
+                    <textarea
+                      {...register("notes")}
+                      className="w-full min-h-[100px] px-4 py-3 border border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200 resize-none"
+                      placeholder="Add any additional notes or special instructions..."
+                    />
+                  </div>
+                </div>
+              </ModernFormSection>
 
-              {/* Duration */}
-              <div className="space-y-2">
-                <Label htmlFor="duration">Duration (minutes)</Label>
-                <Select
-                  value={watch("duration").toString()}
-                  onValueChange={(value) =>
-                    setValue("duration", parseInt(value))
-                  }
+              <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-gray-200">
+                <Button 
+                  type="submit" 
+                  disabled={isCreating}
+                  className="h-11 px-8 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
                 >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="15">15 minutes</SelectItem>
-                    <SelectItem value="30">30 minutes</SelectItem>
-                    <SelectItem value="45">45 minutes</SelectItem>
-                    <SelectItem value="60">1 hour</SelectItem>
-                    <SelectItem value="90">1.5 hours</SelectItem>
-                    <SelectItem value="120">2 hours</SelectItem>
-                  </SelectContent>
-                </Select>
-                {errors.duration && (
-                  <p className="text-sm text-red-500">
-                    {errors.duration.message}
-                  </p>
-                )}
-              </div>
-
-              {/* Appointment Type */}
-              <div className="space-y-2">
-                <Label htmlFor="type">Appointment Type</Label>
-                <Select
-                  value={watch("type")}
-                  onValueChange={(value: any) => setValue("type", value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="consultation">Consultation</SelectItem>
-                    <SelectItem value="checkup">Checkup</SelectItem>
-                    <SelectItem value="procedure">Procedure</SelectItem>
-                    <SelectItem value="follow-up">Follow-up</SelectItem>
-                  </SelectContent>
-                </Select>
-                {errors.type && (
-                  <p className="text-sm text-red-500">{errors.type.message}</p>
-                )}
-              </div>
-
-              {/* Notes */}
-              <div className="space-y-2">
-                <Label htmlFor="notes">Notes (Optional)</Label>
-                <textarea
-                  {...register("notes")}
-                  className="w-full min-h-[80px] px-3 py-2 border border-input rounded-md text-sm"
-                  placeholder="Add any additional notes..."
-                />
-              </div>
-
-              <div className="flex space-x-2">
-                <Button type="submit" disabled={isCreating}>
                   {isCreating ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Creating...
+                      Creating Appointment...
                     </>
                   ) : (
                     <>
@@ -460,28 +499,39 @@ export default function NewAppointmentPage() {
                   type="button"
                   variant="outline"
                   onClick={() => router.back()}
+                  className="h-11 px-6 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 text-gray-700 font-semibold rounded-lg transition-all duration-200"
                 >
                   Cancel
                 </Button>
               </div>
             </form>
-          </CardContent>
-        </Card>
+          </div>
+        </ModernSectionCard>
 
-        {/* Daily Staff Availability Overview */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <Calendar className="h-5 w-5" />
-                <span>Daily Staff Overview</span>
-              </div>
+        {/* Modern Daily Staff Availability Overview */}
+        <ModernSectionCard 
+          title="Daily Staff Overview"
+          description={selectedDate ? 
+            `Staff availability for ${moment(selectedDate).format("dddd, MMMM Do, YYYY")}${
+              dailyOverviewData ? ` • ${dailyOverviewData.totalWithAvailability} of ${dailyOverviewData.totalStaff} staff have availability set` : ''
+            }` : 
+            "Select a date to view all staff availability"
+          }
+          icon={Users}
+          className="h-fit"
+        >
+          <div className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                <Calendar className="h-5 w-5 text-blue-600" />
+                Available Staff
+              </h3>
               {selectedDate && !isLoadingOverview && (
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => refetchDailyOverview()}
-                  className="h-8"
+                  className="h-8 px-3 border border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200"
                 >
                   <svg
                     className="h-3 w-3 mr-1"
@@ -499,45 +549,27 @@ export default function NewAppointmentPage() {
                   Refresh
                 </Button>
               )}
-            </CardTitle>
-            <CardDescription>
-              {selectedDate ? (
-                <>
-                  Staff availability for{" "}
-                  {moment(selectedDate).format("dddd, MMMM Do, YYYY")}
-                  {dailyOverviewData && (
-                    <div className="mt-1 text-sm">
-                      {dailyOverviewData.totalWithAvailability} of{" "}
-                      {dailyOverviewData.totalStaff} staff have availability set
-                    </div>
-                  )}
-                </>
-              ) : (
-                "Select a date to view all staff availability"
-              )}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+            </div>
             {selectedDate ? (
               <div className="space-y-4">
                 {isLoadingOverview ? (
-                  <div className="flex items-center justify-center py-8">
-                    <div className="flex items-center space-x-2">
-                      <Loader2 className="h-6 w-6 animate-spin" />
-                      <span className="text-sm text-muted-foreground">
+                  <div className="flex items-center justify-center py-12">
+                    <div className="flex flex-col items-center space-y-3">
+                      <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
+                      <span className="text-sm text-gray-600 font-medium">
                         Loading staff availability...
                       </span>
                     </div>
                   </div>
                 ) : isOverviewError ? (
-                  <div className="text-center py-8">
-                    <div className="text-red-600 mb-2">
-                      <Calendar className="mx-auto h-8 w-8" />
+                  <div className="text-center py-12">
+                    <div className="w-16 h-16 mx-auto mb-4 bg-red-50 rounded-full flex items-center justify-center">
+                      <Calendar className="h-8 w-8 text-red-500" />
                     </div>
-                    <p className="text-sm text-red-600 font-medium">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">
                       Failed to load staff overview
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">
+                    </h3>
+                    <p className="text-sm text-gray-600 mb-4">
                       {overviewError && "data" in overviewError
                         ? (overviewError.data as any)?.error ||
                           "Unknown error occurred"
@@ -547,63 +579,66 @@ export default function NewAppointmentPage() {
                       variant="outline"
                       size="sm"
                       onClick={() => refetchDailyOverview()}
-                      className="mt-3"
+                      className="px-4 py-2 border border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200"
                     >
                       Try Again
                     </Button>
                   </div>
                 ) : dailyOverviewData?.staffOverview?.length ? (
                   <>
-                    <div className="max-h-64 overflow-y-auto space-y-3">
+                    <div className="max-h-80 overflow-y-auto space-y-4 custom-scrollbar">
                       {dailyOverviewData.staffOverview.map((staff) => (
                         <div
                           key={staff.staffId}
-                          className={`border rounded-lg p-3 transition-all ${
+                          className={`rounded-xl p-4 transition-all duration-200 cursor-pointer ${
                             selectedStaff === staff.staffId
-                              ? "border-primary bg-primary/5"
-                              : "border-border hover:border-primary/50"
+                              ? "border-2 border-blue-500 bg-blue-50 shadow-md"
+                              : "border border-gray-200 hover:border-blue-300 hover:shadow-md bg-white"
                           }`}
+                          onClick={() => {
+                            setSelectedStaff(staff.staffId);
+                            setValue("staffId", staff.staffId);
+                          }}
                         >
-                          <div className="flex items-center justify-between mb-2">
-                            <div className="flex items-center space-x-2">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => {
-                                  setSelectedStaff(staff.staffId);
-                                  setValue("staffId", staff.staffId);
-                                }}
-                                className="p-0 h-auto hover:bg-transparent"
-                              >
-                                <h4 className="font-medium text-sm hover:text-primary">
+                          <div className="flex items-center justify-between mb-3">
+                            <div className="flex items-center space-x-3">
+                              <div className="flex-shrink-0 w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white font-semibold text-sm">
+                                {staff.staffName.split(' ').map(n => n[0]).join('').slice(0, 2)}
+                              </div>
+                              <div>
+                                <h4 className="font-semibold text-gray-900 text-sm">
                                   {staff.staffName}
                                 </h4>
-                              </Button>
-                              {staff.specialization && (
-                                <span className="text-xs bg-muted px-2 py-1 rounded">
-                                  {staff.specialization}
-                                </span>
-                              )}
+                                {staff.specialization && (
+                                  <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full font-medium">
+                                    {staff.specialization}
+                                  </span>
+                                )}
+                              </div>
                             </div>
-                            <div className="flex items-center space-x-2">
+                            <div className="flex items-center space-x-3">
                               {staff.totalAppointments > 0 && (
-                                <span className="text-xs text-muted-foreground">
-                                  {staff.totalAppointments} appts
+                                <span className="text-xs text-gray-600 bg-gray-100 px-2 py-1 rounded-full font-medium">
+                                  {staff.totalAppointments} appointments
                                 </span>
                               )}
                               <div
-                                className={`w-3 h-3 rounded-full ${
+                                className={`w-4 h-4 rounded-full flex items-center justify-center ${
                                   staff.hasAvailabilitySet
                                     ? "bg-green-500"
                                     : "bg-gray-300"
                                 }`}
-                              />
+                              >
+                                {staff.hasAvailabilitySet && (
+                                  <div className="w-2 h-2 bg-white rounded-full"></div>
+                                )}
+                              </div>
                             </div>
                           </div>
 
                           {staff.hasAvailabilitySet ? (
-                            <div className="space-y-2">
-                              <div className="grid grid-cols-6 gap-1 text-xs">
+                            <div className="space-y-3">
+                              <div className="grid grid-cols-6 sm:grid-cols-8 gap-2 text-xs">
                                 {staff.hourlySchedule.map((slot, idx) => {
                                   const hour = parseInt(
                                     slot.hour.split(":")[0]
@@ -619,14 +654,15 @@ export default function NewAppointmentPage() {
                                   return (
                                     <div
                                       key={idx}
-                                      className={`p-1 text-center rounded text-xs font-medium ${
+                                      className={`p-2 text-center rounded-lg text-xs font-semibold transition-all duration-200 ${
                                         slot.isBooked
-                                          ? "bg-red-100 text-red-800"
+                                          ? "bg-red-100 text-red-800 border border-red-200"
                                           : slot.isAvailable
-                                          ? "bg-green-100 text-green-800 cursor-pointer hover:bg-green-200"
-                                          : "bg-gray-100 text-gray-500"
+                                          ? "bg-green-100 text-green-800 border border-green-200 cursor-pointer hover:bg-green-200 hover:shadow-sm"
+                                          : "bg-gray-100 text-gray-500 border border-gray-200"
                                       }`}
-                                      onClick={() => {
+                                      onClick={(e) => {
+                                        e.stopPropagation();
                                         if (
                                           slot.isAvailable &&
                                           !slot.isBooked
@@ -647,81 +683,108 @@ export default function NewAppointmentPage() {
                                           : `Not available at ${displayHour}${ampm}`
                                       }
                                     >
-                                      {displayHour}
-                                      {ampm.charAt(0)}
+                                      <div className="flex flex-col items-center">
+                                        <span>{displayHour}</span>
+                                        <span className="text-[10px] opacity-75">{ampm}</span>
+                                      </div>
                                     </div>
                                   );
                                 })}
                               </div>
                               {staff.availabilityNotes && (
-                                <p className="text-xs text-muted-foreground italic">
-                                  Note: {staff.availabilityNotes}
-                                </p>
+                                <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+                                  <p className="text-xs text-amber-800 font-medium">
+                                    📝 Note: {staff.availabilityNotes}
+                                  </p>
+                                </div>
                               )}
                             </div>
                           ) : (
-                            <p className="text-xs text-muted-foreground">
-                              No availability set for this date
-                            </p>
+                            <div className="text-center py-4">
+                              <div className="w-12 h-12 mx-auto mb-2 bg-gray-100 rounded-full flex items-center justify-center">
+                                <Calendar className="h-6 w-6 text-gray-400" />
+                              </div>
+                              <p className="text-xs text-gray-600 font-medium">
+                                No availability set for this date
+                              </p>
+                            </div>
                           )}
                         </div>
                       ))}
                     </div>
-                    <div className="text-xs text-muted-foreground border-t pt-3 space-y-1">
-                      <p>
-                        <strong>Legend:</strong>
-                      </p>
-                      <div className="flex items-center space-x-4">
-                        <div className="flex items-center space-x-1">
-                          <div className="w-3 h-3 bg-green-100 rounded"></div>
-                          <span>Available</span>
+                    <div className="border-t border-gray-200 pt-4 mt-6">
+                      <div className="bg-gray-50 rounded-lg p-4">
+                        <h4 className="text-sm font-semibold text-gray-900 mb-3">Legend & Instructions</h4>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+                          <div className="flex items-center space-x-2">
+                            <div className="w-4 h-4 bg-green-100 border border-green-200 rounded"></div>
+                            <span className="text-xs font-medium text-gray-700">Available</span>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <div className="w-4 h-4 bg-red-100 border border-red-200 rounded"></div>
+                            <span className="text-xs font-medium text-gray-700">Booked</span>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <div className="w-4 h-4 bg-gray-100 border border-gray-200 rounded"></div>
+                            <span className="text-xs font-medium text-gray-700">Not Available</span>
+                          </div>
                         </div>
-                        <div className="flex items-center space-x-1">
-                          <div className="w-3 h-3 bg-red-100 rounded"></div>
-                          <span>Booked</span>
-                        </div>
-                        <div className="flex items-center space-x-1">
-                          <div className="w-3 h-3 bg-gray-100 rounded"></div>
-                          <span>Not Available</span>
-                        </div>
+                        <p className="text-xs text-gray-600 italic">
+                          💡 Click on staff cards to select them, then click available time slots to schedule appointments
+                        </p>
                       </div>
-                      <p className="italic">
-                        Click on available time slots to select them
-                      </p>
                     </div>
                   </>
                 ) : (
-                  <div className="text-center py-8">
-                    <User className="mx-auto h-8 w-8 text-muted-foreground" />
-                    <p className="mt-2 text-sm text-muted-foreground">
+                  <div className="text-center py-12">
+                    <div className="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center">
+                      <User className="h-8 w-8 text-gray-400" />
+                    </div>
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">
                       No staff found for this clinic
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Please check if staff members exist and have been assigned
-                      to this clinic
+                    </h3>
+                    <p className="text-sm text-gray-600">
+                      Please check if staff members exist and have been assigned to this clinic
                     </p>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="text-center py-8">
-                <Calendar className="mx-auto h-8 w-8 text-muted-foreground" />
-                <p className="mt-2 text-sm text-muted-foreground">
+              <div className="text-center py-12">
+                <div className="w-16 h-16 mx-auto mb-4 bg-blue-50 rounded-full flex items-center justify-center">
+                  <Calendar className="h-8 w-8 text-blue-500" />
+                </div>
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">
                   Select a date to view staff availability
+                </h3>
+                <p className="text-sm text-gray-600 mb-6">
+                  Choose a date from the form to see real-time staff availability and schedule appointments
                 </p>
-                <div className="mt-4 text-xs text-muted-foreground">
-                  <p className="font-medium">This overview shows:</p>
-                  <ul className="list-disc list-inside mt-2 space-y-1 text-left inline-block">
-                    <li>All staff members in your clinic</li>
-                    <li>Their availability for the selected date</li>
-                    <li>Existing appointments and conflicts</li>
-                    <li>Quick booking by clicking time slots</li>
+                <div className="bg-blue-50 rounded-lg p-6 text-left max-w-md mx-auto">
+                  <h4 className="text-sm font-semibold text-blue-900 mb-3">📊 This overview shows:</h4>
+                  <ul className="space-y-2 text-sm text-blue-800">
+                    <li className="flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
+                      All staff members in your clinic
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
+                      Their availability for the selected date
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
+                      Existing appointments and conflicts
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
+                      Quick booking by clicking time slots
+                    </li>
                   </ul>
                 </div>
               </div>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </ModernSectionCard>
       </div>
     </div>
   );

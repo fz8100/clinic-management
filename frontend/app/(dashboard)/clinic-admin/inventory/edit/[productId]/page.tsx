@@ -16,6 +16,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { ModernPageHeader, ModernSectionCard, ModernFormSection } from '@/components/ui/modern/ModernComponents';
+import { designSystem, getColorScheme, getStatusColor } from '@/lib/designSystem';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -151,16 +153,16 @@ export default function EditInventoryPage({ params }: EditInventoryPageProps) {
     }
   };
 
-  const getStatusColor = (status: string) => {
+  const getInventoryStatusColor = (status: string): 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'secondary' | 'neutral' => {
     switch (status) {
       case "active":
-        return "bg-green-100 text-green-800";
+        return "success";
       case "inactive":
-        return "bg-yellow-100 text-yellow-800";
+        return "warning";
       case "discontinued":
-        return "bg-red-100 text-red-800";
+        return "danger";
       default:
-        return "bg-gray-100 text-gray-800";
+        return "neutral";
     }
   };
 
@@ -208,46 +210,52 @@ export default function EditInventoryPage({ params }: EditInventoryPageProps) {
   const product = productData.product;
 
   return (
-    <div className="flex-1 space-y-6 p-6">
-      {/* Header */}
-      <div className="flex items-center space-x-4">
-        <Button
-          variant="ghost"
-          onClick={() => router.push("/clinic-admin/inventory")}
-        >
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Inventory
-        </Button>
-        <div className="flex-1">
-          <h1 className="text-3xl font-bold text-foreground">Edit Product</h1>
-          <div className="flex items-center space-x-2 mt-1">
-            <p className="text-muted-foreground">
-              Last updated: {formatDate(product.updatedAt)}
-            </p>
-            <Badge className={getStatusColor(product.status)}>
-              {product.status}
-            </Badge>
-            {isLowStock() && (
-              <Badge variant="outline" className="text-amber-600 border-amber-600">
-                <AlertTriangle className="h-3 w-3 mr-1" />
-                Low Stock
-              </Badge>
-            )}
+    <div className="h-full space-y-6 p-4 md:p-6 max-w-7xl mx-auto">
+      {/* Modern Header */}
+      <ModernPageHeader
+        title={`Edit Product: ${product.productName}`}
+        description="Update product information, pricing, stock levels, and manage inventory details"
+        icon={Package}
+        variant="primary"
+        breadcrumb={[
+          { label: "Inventory Management", href: "/clinic-admin/inventory" },
+          { label: "Edit Product" }
+        ]}
+        actions={
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
+              <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${getColorScheme(getInventoryStatusColor(product.status)).bg} ${getColorScheme(getInventoryStatusColor(product.status)).text} ${getColorScheme(getInventoryStatusColor(product.status)).border}`}>
+                <div className={`w-1.5 h-1.5 rounded-full mr-1 ${getColorScheme(getInventoryStatusColor(product.status)).bg.replace('bg-', 'bg-').replace('-50', '-500')}`}></div>
+                {product.status.charAt(0).toUpperCase() + product.status.slice(1)}
+              </span>
+              {isLowStock() && (
+                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300">
+                  <AlertTriangle className="h-3 w-3 mr-1" />
+                  Low Stock
+                </span>
+              )}
+            </div>
+            <Button
+              variant="outline"
+              onClick={() => router.push("/clinic-admin/inventory")}
+              className="h-11 px-6 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200"
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to Inventory
+            </Button>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Main Form */}
+        {/* Modern Main Form */}
         <div className="lg:col-span-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Product Information</CardTitle>
-              <CardDescription>
-                Update the information for this product
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
+          <ModernSectionCard 
+            title="Product Information"
+            description="Update product details including pricing, quantities, supplier information, and status"
+            icon={Package}
+          >
+            <div className="p-6">
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -379,20 +387,25 @@ export default function EditInventoryPage({ params }: EditInventoryPageProps) {
                   </div>
                 </div>
 
-                <div className="flex justify-end space-x-4">
+                <div className="flex flex-col sm:flex-row justify-end gap-3 pt-6 border-t border-gray-200">
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => router.push("/clinic-admin/inventory")}
                     disabled={isUpdating}
+                    className="w-full sm:w-auto h-11 px-6 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200"
                   >
                     Cancel
                   </Button>
-                  <Button type="submit" disabled={isUpdating}>
+                  <Button 
+                    type="submit" 
+                    disabled={isUpdating}
+                    className="w-full sm:w-auto h-11 px-8 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
                     {isUpdating ? (
                       <>
                         <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                        Updating...
+                        Updating Product...
                       </>
                     ) : (
                       <>
@@ -403,23 +416,18 @@ export default function EditInventoryPage({ params }: EditInventoryPageProps) {
                   </Button>
                 </div>
               </form>
-            </CardContent>
-          </Card>
+            </div>
+          </ModernSectionCard>
         </div>
 
-        {/* Image Upload Sidebar */}
+        {/* Modern Sidebar */}
         <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Upload className="h-5 w-5 mr-2" />
-                Product Image
-              </CardTitle>
-              <CardDescription>
-                Update the product image
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
+          <ModernSectionCard 
+            title="Product Image"
+            description="Update the product image to help with visual identification in inventory"
+            icon={Upload}
+          >
+            <div className="p-6">
               <ImageUpload
                 currentImageUrl={formData.imageUrl}
                 onImageUploaded={handleImageUploaded}
@@ -428,60 +436,62 @@ export default function EditInventoryPage({ params }: EditInventoryPageProps) {
                 label=""
                 placeholder="Upload product image"
               />
-            </CardContent>
-          </Card>
+            </div>
+          </ModernSectionCard>
 
-          {/* Summary Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Summary</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Quantity:</span>
-                  <span>{formData.quantity}</span>
+          <ModernSectionCard 
+            title="Inventory Summary"
+            description="Current stock levels and total value calculation"
+            icon={Package}
+          >
+            <div className="p-6">
+              <div className="space-y-4">
+                <div className="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
+                  <span className="text-sm font-medium text-blue-700">Current Quantity:</span>
+                  <span className="text-lg font-bold text-blue-900">{formData.quantity}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Unit Price:</span>
-                  <span>${formData.unitPrice.toFixed(2)}</span>
+                <div className="flex justify-between items-center p-3 bg-emerald-50 rounded-lg">
+                  <span className="text-sm font-medium text-emerald-700">Unit Price:</span>
+                  <span className="text-lg font-bold text-emerald-900">${formData.unitPrice.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between font-semibold pt-2 border-t">
-                  <span>Total Value:</span>
-                  <span>${(formData.quantity * formData.unitPrice).toFixed(2)}</span>
+                <div className="flex justify-between items-center p-4 bg-gradient-to-r from-purple-50 to-indigo-50 border border-purple-200 rounded-lg">
+                  <span className="text-sm font-semibold text-purple-700">Total Value:</span>
+                  <span className="text-xl font-bold text-purple-900">${(formData.quantity * formData.unitPrice).toFixed(2)}</span>
                 </div>
                 {isLowStock() && (
-                  <div className="flex items-center text-amber-600 text-xs mt-2 pt-2 border-t">
-                    <AlertTriangle className="h-3 w-3 mr-1" />
-                    Stock is below minimum level
+                  <div className="flex items-center justify-center p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                    <AlertTriangle className="h-4 w-4 text-amber-600 mr-2" />
+                    <span className="text-sm font-semibold text-amber-800">Stock is below minimum level</span>
                   </div>
                 )}
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </ModernSectionCard>
 
-          {/* Product History */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Product History</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Created:</span>
-                  <span>{formatDate(product.createdAt)}</span>
+          <ModernSectionCard 
+            title="Product History"
+            description="Track product creation and modification timeline"
+            icon={Package}
+          >
+            <div className="p-6">
+              <div className="space-y-4">
+                <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                  <span className="text-sm font-medium text-gray-700">Created:</span>
+                  <span className="text-sm font-semibold text-gray-900">{formatDate(product.createdAt)}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Last Updated:</span>
-                  <span>{formatDate(product.updatedAt)}</span>
+                <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                  <span className="text-sm font-medium text-gray-700">Last Updated:</span>
+                  <span className="text-sm font-semibold text-gray-900">{formatDate(product.updatedAt)}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Product ID:</span>
-                  <span className="text-xs font-mono">{product.productId}</span>
+                <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm font-medium text-blue-700">Product ID:</span>
+                    <span className="text-xs font-mono bg-blue-100 text-blue-900 px-2 py-1 rounded">{product.productId}</span>
+                  </div>
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </ModernSectionCard>
         </div>
       </div>
     </div>

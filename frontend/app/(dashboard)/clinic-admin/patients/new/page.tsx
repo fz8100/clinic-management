@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowLeft, UserPlus, Save, Heart } from 'lucide-react';
+import { ArrowLeft, UserPlus, Save, Heart, User, Phone, Shield, AlertCircle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,6 +14,8 @@ import { useRouter } from 'next/navigation';
 import { useAppSelector } from '@/hooks/redux';
 import { selectUserClinic } from '@/store/slices/authSlice';
 import Link from 'next/link';
+import { ModernPageHeader, ModernSectionCard, ModernFormSection } from '@/components/ui/modern/ModernComponents';
+import { designSystem, getColorScheme } from '@/lib/designSystem';
 
 export default function CreatePatientPage() {
   const router = useRouter();
@@ -66,211 +68,291 @@ export default function CreatePatientPage() {
   };
 
   return (
-    <div className="flex-1 space-y-6 p-6">
-      {/* Header */}
-      <div className="flex items-center space-x-4">
-        <Link href="/clinic-admin/patients">
-          <Button variant="outline" size="sm">
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Patients
-          </Button>
-        </Link>
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Register New Patient</h1>
-          <p className="text-muted-foreground">
-            Add a new patient to your clinic's patient registry.
-          </p>
-        </div>
-      </div>
+    <div className="flex-1 space-y-6 p-4 md:p-6">
+      {/* Modern Header */}
+      <ModernPageHeader
+        title="Register New Patient"
+        description="Add a new patient to your clinic's registry with complete medical and contact information"
+        icon={UserPlus}
+        variant="primary"
+        breadcrumb={[
+          { label: "Patient Management", href: "/clinic-admin/patients" },
+          { label: "New Patient" }
+        ]}
+        actions={
+          <Link href="/clinic-admin/patients">
+            <Button 
+              variant="outline"
+              className="h-11 px-6 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200"
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back to Patients
+            </Button>
+          </Link>
+        }
+      />
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Personal Information */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <UserPlus className="w-5 h-5" />
-              Personal Information
-            </CardTitle>
-            <CardDescription>
-              Basic demographic and contact information for the patient.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+        {/* Modern Personal Information */}
+        <ModernSectionCard 
+          title="Personal Information"
+          description="Basic demographic and contact information for the new patient"
+          icon={User}
+        >
+          <div className="p-6 space-y-6">
+            <ModernFormSection title="Full Name" icon={User}>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="firstName" className="text-sm font-medium text-gray-700">
+                    First Name *
+                  </Label>
+                  <Input
+                    id="firstName"
+                    type="text"
+                    value={formData.firstName}
+                    onChange={(e) => handleInputChange('firstName', e.target.value)}
+                    placeholder="Enter first name"
+                    className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="lastName" className="text-sm font-medium text-gray-700">
+                    Last Name *
+                  </Label>
+                  <Input
+                    id="lastName"
+                    type="text"
+                    value={formData.lastName}
+                    onChange={(e) => handleInputChange('lastName', e.target.value)}
+                    placeholder="Enter last name"
+                    className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
+                    required
+                  />
+                </div>
+              </div>
+            </ModernFormSection>
+            
+            <ModernFormSection title="Contact Information" icon={Phone}>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="email" className="text-sm font-medium text-gray-700">
+                    Email Address *
+                  </Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) => handleInputChange('email', e.target.value)}
+                    placeholder="patient@email.com"
+                    className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
+                    required
+                  />
+                  <p className="text-xs text-gray-600">This will be used for appointment notifications and communications</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="phoneNumber" className="text-sm font-medium text-gray-700">
+                    Phone Number
+                  </Label>
+                  <Input
+                    id="phoneNumber"
+                    type="tel"
+                    value={formData.phoneNumber}
+                    onChange={(e) => handleInputChange('phoneNumber', e.target.value)}
+                    placeholder="(555) 123-4567"
+                    className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
+                  />
+                  <p className="text-xs text-gray-600">Primary contact number for appointments and emergencies</p>
+                </div>
+              </div>
+            </ModernFormSection>
+            
+            <ModernFormSection title="Demographics" icon={User}>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="dateOfBirth" className="text-sm font-medium text-gray-700">
+                    Date of Birth *
+                  </Label>
+                  <Input
+                    id="dateOfBirth"
+                    type="date"
+                    value={formData.dateOfBirth}
+                    onChange={(e) => handleInputChange('dateOfBirth', e.target.value)}
+                    className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
+                    required
+                  />
+                  <p className="text-xs text-gray-600">Required for age calculations and medical records</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="gender" className="text-sm font-medium text-gray-700">
+                    Gender
+                  </Label>
+                  <Select onValueChange={(value) => handleInputChange('gender', value)}>
+                    <SelectTrigger className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200">
+                      <SelectValue placeholder="Select gender" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="male">👨 Male</SelectItem>
+                      <SelectItem value="female">👩 Female</SelectItem>
+                      <SelectItem value="other">📋 Other</SelectItem>
+                      <SelectItem value="prefer_not_to_say">😵 Prefer not to say</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-gray-600">Optional - helps with medical care considerations</p>
+                </div>
+              </div>
+            </ModernFormSection>
+            
+            <ModernFormSection title="Address Information" icon={User}>
               <div className="space-y-2">
-                <Label htmlFor="firstName">First Name *</Label>
+                <Label htmlFor="address" className="text-sm font-medium text-gray-700">
+                  Home Address
+                </Label>
                 <Input
-                  id="firstName"
+                  id="address"
                   type="text"
-                  value={formData.firstName}
-                  onChange={(e) => handleInputChange('firstName', e.target.value)}
-                  placeholder="Enter first name"
-                  required
+                  value={formData.address}
+                  onChange={(e) => handleInputChange('address', e.target.value)}
+                  placeholder="Street address, city, state, zip code"
+                  className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
                 />
+                <p className="text-xs text-gray-600">Optional - used for billing and emergency contact purposes</p>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="lastName">Last Name *</Label>
-                <Input
-                  id="lastName"
-                  type="text"
-                  value={formData.lastName}
-                  onChange={(e) => handleInputChange('lastName', e.target.value)}
-                  placeholder="Enter last name"
-                  required
-                />
-              </div>
-            </div>
-            
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="email">Email Address *</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => handleInputChange('email', e.target.value)}
-                  placeholder="patient@email.com"
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="phoneNumber">Phone Number</Label>
-                <Input
-                  id="phoneNumber"
-                  type="tel"
-                  value={formData.phoneNumber}
-                  onChange={(e) => handleInputChange('phoneNumber', e.target.value)}
-                  placeholder="(555) 123-4567"
-                />
-              </div>
-            </div>
-            
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="dateOfBirth">Date of Birth *</Label>
-                <Input
-                  id="dateOfBirth"
-                  type="date"
-                  value={formData.dateOfBirth}
-                  onChange={(e) => handleInputChange('dateOfBirth', e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="gender">Gender</Label>
-                <Select onValueChange={(value) => handleInputChange('gender', value)}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select gender" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="male">Male</SelectItem>
-                    <SelectItem value="female">Female</SelectItem>
-                    <SelectItem value="other">Other</SelectItem>
-                    <SelectItem value="prefer_not_to_say">Prefer not to say</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="address">Address</Label>
-              <Input
-                id="address"
-                type="text"
-                value={formData.address}
-                onChange={(e) => handleInputChange('address', e.target.value)}
-                placeholder="Street address, city, state, zip"
-              />
-            </div>
-          </CardContent>
-        </Card>
+            </ModernFormSection>
+          </div>
+        </ModernSectionCard>
 
-        {/* Emergency Contact */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Emergency Contact</CardTitle>
-            <CardDescription>
-              Person to contact in case of emergency situations.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="emergencyContact">Emergency Contact Name</Label>
-                <Input
-                  id="emergencyContact"
-                  type="text"
-                  value={formData.emergencyContact}
-                  onChange={(e) => handleInputChange('emergencyContact', e.target.value)}
-                  placeholder="Full name of emergency contact"
-                />
+        {/* Modern Emergency Contact */}
+        <ModernSectionCard 
+          title="Emergency Contact Information"
+          description="Designated person to contact in case of medical emergencies or urgent situations"
+          icon={Shield}
+        >
+          <div className="p-6 space-y-6">
+            <ModernFormSection title="Emergency Contact Details" icon={Shield}>
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4 text-amber-600" />
+                  <span className="text-sm font-medium text-amber-800">
+                    Important: Emergency Contact Information
+                  </span>
+                </div>
+                <p className="text-sm text-amber-700 mt-2">
+                  This person will be contacted in case of medical emergencies when the patient cannot be reached.
+                </p>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="emergencyPhone">Emergency Phone</Label>
-                <Input
-                  id="emergencyPhone"
-                  type="tel"
-                  value={formData.emergencyPhone}
-                  onChange={(e) => handleInputChange('emergencyPhone', e.target.value)}
-                  placeholder="(555) 123-4567"
-                />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="emergencyContact" className="text-sm font-medium text-gray-700">
+                    Emergency Contact Name
+                  </Label>
+                  <Input
+                    id="emergencyContact"
+                    type="text"
+                    value={formData.emergencyContact}
+                    onChange={(e) => handleInputChange('emergencyContact', e.target.value)}
+                    placeholder="Full name of emergency contact"
+                    className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
+                  />
+                  <p className="text-xs text-gray-600">Typically a family member or close friend</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="emergencyPhone" className="text-sm font-medium text-gray-700">
+                    Emergency Phone Number
+                  </Label>
+                  <Input
+                    id="emergencyPhone"
+                    type="tel"
+                    value={formData.emergencyPhone}
+                    onChange={(e) => handleInputChange('emergencyPhone', e.target.value)}
+                    placeholder="(555) 123-4567"
+                    className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
+                  />
+                  <p className="text-xs text-gray-600">Must be available 24/7 for emergencies</p>
+                </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
+            </ModernFormSection>
+          </div>
+        </ModernSectionCard>
 
-        {/* Medical Information */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Heart className="w-5 h-5" />
-              Medical Information
-            </CardTitle>
-            <CardDescription>
-              Medical history and allergy information for patient care.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="medicalHistory">Medical History</Label>
-              <Textarea
-                id="medicalHistory"
-                value={formData.medicalHistory}
-                onChange={(e) => handleInputChange('medicalHistory', e.target.value)}
-                placeholder="Previous medical conditions, surgeries, or significant health events..."
-                rows={4}
-              />
-            </div>
+        {/* Modern Medical Information */}
+        <ModernSectionCard 
+          title="Medical Information"
+          description="Medical history and allergy information critical for safe patient care"
+          icon={Heart}
+        >
+          <div className="p-6 space-y-6">
+            <ModernFormSection title="Medical History" icon={Heart}>
+              <div className="space-y-2">
+                <Label htmlFor="medicalHistory" className="text-sm font-medium text-gray-700">
+                  Previous Medical History
+                </Label>
+                <Textarea
+                  id="medicalHistory"
+                  value={formData.medicalHistory}
+                  onChange={(e) => handleInputChange('medicalHistory', e.target.value)}
+                  placeholder="Include previous medical conditions, surgeries, hospitalizations, chronic illnesses, or any significant health events..."
+                  rows={4}
+                  className="border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200 resize-none"
+                />
+                <p className="text-xs text-gray-600">Optional - Helps healthcare providers understand patient's medical background</p>
+              </div>
+            </ModernFormSection>
             
-            <div className="space-y-2">
-              <Label htmlFor="allergies">Known Allergies</Label>
-              <Textarea
-                id="allergies"
-                value={formData.allergies}
-                onChange={(e) => handleInputChange('allergies', e.target.value)}
-                placeholder="Food allergies, medication allergies, environmental allergies..."
-                rows={3}
-              />
-            </div>
-          </CardContent>
-        </Card>
+            <ModernFormSection title="Allergy Information" icon={AlertCircle}>
+              <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4 text-red-600" />
+                  <span className="text-sm font-medium text-red-800">
+                    ⚠️ Critical Safety Information
+                  </span>
+                </div>
+                <p className="text-sm text-red-700 mt-2">
+                  Please list all known allergies to prevent dangerous reactions during treatment.
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="allergies" className="text-sm font-medium text-gray-700">
+                  Known Allergies
+                </Label>
+                <Textarea
+                  id="allergies"
+                  value={formData.allergies}
+                  onChange={(e) => handleInputChange('allergies', e.target.value)}
+                  placeholder="List all known allergies including: food allergies (nuts, shellfish), medication allergies (penicillin, aspirin), environmental allergies (latex, pollen), and any adverse reactions..."
+                  rows={3}
+                  className="border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200 resize-none"
+                />
+                <p className="text-xs text-gray-600">If no known allergies, you can leave this field blank</p>
+              </div>
+            </ModernFormSection>
+          </div>
+        </ModernSectionCard>
 
-        {/* Actions */}
-        <div className="flex justify-end space-x-4">
+        {/* Modern Actions */}
+        <div className="flex flex-col sm:flex-row justify-end gap-3 pt-6 border-t border-gray-200">
           <Link href="/clinic-admin/patients">
-            <Button variant="outline" type="button">
+            <Button 
+              variant="outline" 
+              type="button"
+              className="w-full sm:w-auto h-11 px-6 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200"
+            >
               Cancel
             </Button>
           </Link>
-          <Button type="submit" disabled={isLoading}>
+          <Button 
+            type="submit" 
+            disabled={isLoading}
+            className="w-full sm:w-auto h-11 px-8 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
             {isLoading ? (
               <>
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
-                Registering...
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Registering Patient...
               </>
             ) : (
               <>
-                <Save className="w-4 h-4 mr-2" />
+                <UserPlus className="w-4 h-4 mr-2" />
                 Register Patient
               </>
             )}

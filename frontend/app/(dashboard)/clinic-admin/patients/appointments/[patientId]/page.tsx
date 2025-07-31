@@ -14,6 +14,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { ModernPageHeader, ModernSectionCard, ModernStatsCard } from '@/components/ui/modern/ModernComponents';
+import { designSystem, getColorScheme, getStatusColor } from '@/lib/designSystem';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -197,22 +199,13 @@ export default function PatientAppointmentHistoryPage() {
   );
 
   const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'scheduled':
-        return <Badge variant="secondary">Scheduled</Badge>;
-      case 'confirmed':
-        return <Badge className="bg-blue-100 text-blue-700">Confirmed</Badge>;
-      case 'in-progress':
-        return <Badge className="bg-purple-100 text-purple-700">In Progress</Badge>;
-      case 'completed':
-        return <Badge className="bg-green-100 text-green-700">Completed</Badge>;
-      case 'cancelled':
-        return <Badge variant="destructive">Cancelled</Badge>;
-      case 'no-show':
-        return <Badge className="bg-orange-100 text-orange-700">No Show</Badge>;
-      default:
-        return <Badge variant="outline">{status}</Badge>;
-    }
+    const colorScheme = getColorScheme(status as any);
+    return (
+      <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${colorScheme.bg} ${colorScheme.text} ${colorScheme.border}`}>
+        <div className={`w-2 h-2 rounded-full mr-2 ${colorScheme.bg.replace('bg-', 'bg-').replace('-50', '-500')}`}></div>
+        {status.charAt(0).toUpperCase() + status.slice(1).replace('-', ' ')}
+      </span>
+    );
   };
 
   const handleViewAppointment = (appointment: any) => {
@@ -240,8 +233,15 @@ export default function PatientAppointmentHistoryPage() {
     return (
       <div className="flex items-center justify-center h-96">
         <div className="text-center">
-          <Activity className="mx-auto h-8 w-8 text-muted-foreground animate-spin" />
-          <p className="mt-2 text-sm text-muted-foreground">Loading appointment history...</p>
+          <div className="w-16 h-16 mx-auto mb-4 bg-blue-50 rounded-full flex items-center justify-center">
+            <Activity className="h-8 w-8 animate-spin text-blue-600" />
+          </div>
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">
+            Loading Appointment History
+          </h3>
+          <p className="text-sm text-gray-600">
+            Please wait while we fetch the patient's appointment data...
+          </p>
         </div>
       </div>
     );
@@ -267,96 +267,149 @@ export default function PatientAppointmentHistoryPage() {
     );
   }
 
-  return (
-    <div className="flex-1 space-y-6 p-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-4">
-          <Button
-            variant="ghost"
-            onClick={() => router.push("/clinic-admin/patients")}
-          >
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Patients
-          </Button>
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">
-              Appointment History
-            </h1>
-            <p className="text-muted-foreground">
-              {patient.firstName} {patient.lastName} • {filteredAppointments.length} appointments
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center space-x-2">
-          <Button
-            variant="outline"
-            onClick={exportAppointments}
-          >
-            <Download className="mr-2 h-4 w-4" />
-            Export
-          </Button>
-          <Button
-            onClick={() => router.push(`/clinic-admin/appointments/new?patientId=${patientId}`)}
-          >
-            <CalendarPlus className="mr-2 h-4 w-4" />
-            New Appointment
-          </Button>
-        </div>
-      </div>
+  const getAppointmentStats = () => {
+    const total = appointments.length;
+    const completed = appointments.filter(apt => apt.status === 'completed').length;
+    const upcoming = appointments.filter(apt => {
+      const appointmentDate = new Date(apt.appointmentDate);
+      const now = new Date();
+      return appointmentDate > now && ['scheduled', 'confirmed'].includes(apt.status);
+    }).length;
+    const cancelled = appointments.filter(apt => apt.status === 'cancelled').length;
+    
+    return { total, completed, upcoming, cancelled };
+  };
 
-      {/* Patient Info Card */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex items-center space-x-4">
-            <div className="w-12 h-12 bg-medical-500 rounded-full flex items-center justify-center">
-              <span className="text-lg font-medium text-white">
+  const stats = getAppointmentStats();
+
+  return (
+    <div className="h-full space-y-6 p-4 md:p-6 max-w-7xl mx-auto">
+      {/* Modern Header with Stats */}
+      <ModernPageHeader
+        title={`${patient.firstName} ${patient.lastName}'s Appointments`}
+        description="Complete appointment history with filtering, search capabilities, and detailed medical records"
+        icon={Calendar}
+        variant="primary"
+        breadcrumb={[
+          { label: "Patient Management", href: "/clinic-admin/patients" },
+          { label: "Appointment History" }
+        ]}
+        stats={[
+          { label: "Total Appointments", value: stats.total.toString(), icon: Calendar, color: "blue" },
+          { label: "Completed", value: stats.completed.toString(), icon: Activity, color: "green" },
+          { label: "Upcoming", value: stats.upcoming.toString(), icon: Clock, color: "purple" },
+          { label: "Cancelled", value: stats.cancelled.toString(), icon: AlertTriangle, color: "red" }
+        ]}
+        actions={
+          <div className="flex flex-col sm:flex-row items-center gap-3">
+            <Button
+              variant="outline"
+              onClick={() => router.push("/clinic-admin/patients")}
+              className="h-11 px-6 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200"
+            >
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back to Patients
+            </Button>
+            <Button
+              variant="outline"
+              onClick={exportAppointments}
+              className="h-11 px-6 border-2 border-emerald-300 hover:border-emerald-400 bg-white hover:bg-emerald-50 text-emerald-700 hover:text-emerald-800 transition-all duration-200"
+            >
+              <Download className="mr-2 h-4 w-4" />
+              Export History
+            </Button>
+            <Button
+              onClick={() => router.push(`/clinic-admin/appointments/new?patientId=${patientId}`)}
+              className="h-11 px-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
+            >
+              <CalendarPlus className="mr-2 h-4 w-4" />
+              Schedule New Appointment
+            </Button>
+          </div>
+        }
+      />
+
+      {/* Modern Patient Overview */}
+      <ModernSectionCard 
+        title="Patient Overview"
+        description="Patient information and appointment summary for comprehensive medical care tracking"
+        icon={User}
+        actions={
+          <div className="flex items-center space-x-2">
+            <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${getColorScheme(getStatusColor(patient.status || "active") as any).bg} ${getColorScheme(getStatusColor(patient.status || "active") as any).text} ${getColorScheme(getStatusColor(patient.status || "active") as any).border}`}>
+              <div className={`w-2 h-2 rounded-full mr-2 ${getColorScheme(getStatusColor(patient.status || "active") as any).bg.replace('bg-', 'bg-').replace('-50', '-500')}`}></div>
+              {(patient.status || "active").charAt(0).toUpperCase() + (patient.status || "active").slice(1)}
+            </span>
+          </div>
+        }
+      >
+        <div className="p-6">
+          <div className="flex items-center space-x-6">
+            <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center shadow-lg">
+              <span className="text-xl font-bold text-white">
                 {patient.firstName?.charAt(0)}{patient.lastName?.charAt(0)}
               </span>
             </div>
-            <div>
-              <h3 className="font-semibold text-foreground">
+            <div className="flex-1">
+              <h3 className="text-xl font-bold text-gray-900 mb-2">
                 {patient.firstName} {patient.lastName}
               </h3>
-              <p className="text-sm text-muted-foreground">
-                Patient ID: {patient.patientId.slice(0, 8)} • {patient.email}
-              </p>
+              <div className="space-y-1">
+                <div className="flex items-center gap-4">
+                  <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-800 font-mono">
+                    🆔 ID: {patient.patientId.slice(0, 8)}
+                  </span>
+                  <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
+                    📧 {patient.email}
+                  </span>
+                </div>
+                <p className="text-sm text-gray-600 font-medium">
+                  📅 Patient since: {new Date(patient.createdAt).toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                  })}
+                </p>
+              </div>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </ModernSectionCard>
 
-      {/* Filters and Search */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Filter className="h-5 w-5" />
-            Filters & Search
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+      {/* Modern Filters and Search */}
+      <ModernSectionCard 
+        title="Advanced Search & Filters"
+        description="Filter appointments by status, staff member, type, and date range for precise appointment tracking"
+        icon={Filter}
+        actions={
+          <span className="text-sm font-medium text-gray-600">
+            {filteredAppointments.length} of {appointments.length} appointments
+          </span>
+        }
+      >
+        <div className="p-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
             <div>
-              <Label htmlFor="search">Search</Label>
-              <div className="relative">
+              <Label htmlFor="search" className="text-sm font-medium text-gray-700">Search</Label>
+              <div className="relative mt-1">
                 <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="search"
                   placeholder="Search appointments..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
+                  className="pl-10 h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
                 />
               </div>
             </div>
 
             <div>
-              <Label>Status</Label>
+              <Label className="text-sm font-medium text-gray-700">Status</Label>
               <Select
                 value={filters.status}
                 onValueChange={(value) => setFilters({...filters, status: value})}
               >
-                <SelectTrigger>
+                <SelectTrigger className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 mt-1">
                   <SelectValue placeholder="All statuses" />
                 </SelectTrigger>
                 <SelectContent>
@@ -372,12 +425,12 @@ export default function PatientAppointmentHistoryPage() {
             </div>
 
             <div>
-              <Label>Staff Member</Label>
+              <Label className="text-sm font-medium text-gray-700">Staff Member</Label>
               <Select
                 value={filters.staffId}
                 onValueChange={(value) => setFilters({...filters, staffId: value})}
               >
-                <SelectTrigger>
+                <SelectTrigger className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 mt-1">
                   <SelectValue placeholder="All staff" />
                 </SelectTrigger>
                 <SelectContent>
@@ -392,12 +445,12 @@ export default function PatientAppointmentHistoryPage() {
             </div>
 
             <div>
-              <Label>Date Range</Label>
+              <Label className="text-sm font-medium text-gray-700">Date Range</Label>
               <Select
                 value={filters.dateRange}
                 onValueChange={(value) => setFilters({...filters, dateRange: value})}
               >
-                <SelectTrigger>
+                <SelectTrigger className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 mt-1">
                   <SelectValue placeholder="All dates" />
                 </SelectTrigger>
                 <SelectContent>
@@ -414,37 +467,49 @@ export default function PatientAppointmentHistoryPage() {
               <Button
                 variant="outline"
                 onClick={clearFilters}
-                className="w-full"
+                className="w-full h-11 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200"
               >
                 Clear Filters
               </Button>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </ModernSectionCard>
 
-      {/* Appointments Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Appointments</CardTitle>
-          <CardDescription>
-            Showing {paginatedAppointments.length} of {filteredAppointments.length} appointments
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+      {/* Modern Appointments Table */}
+      <ModernSectionCard 
+        title="Appointment History"
+        description={`Comprehensive appointment records with detailed medical information and session notes`}
+        icon={FileText}
+        actions={
+          <div className="flex items-center space-x-2">
+            <span className="text-sm font-medium text-gray-600">
+              Showing {paginatedAppointments.length} of {filteredAppointments.length} appointments
+            </span>
+            {filteredAppointments.length !== appointments.length && (
+              <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                Filtered
+              </span>
+            )}
+          </div>
+        }
+      >
+        <div className="p-6">
           {paginatedAppointments.length === 0 ? (
-            <div className="text-center py-12">
-              <Calendar className="mx-auto h-12 w-12 text-muted-foreground" />
-              <h3 className="mt-4 text-lg font-medium">No appointments found</h3>
-              <p className="text-muted-foreground">
+            <div className="text-center py-12 bg-gray-50 rounded-lg border border-gray-200">
+              <div className="w-16 h-16 mx-auto mb-4 bg-blue-100 rounded-full flex items-center justify-center">
+                <Calendar className="h-8 w-8 text-blue-600" />
+              </div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">No appointments found</h3>
+              <p className="text-sm text-gray-600 mb-6">
                 {filteredAppointments.length === 0 && appointments.length > 0
-                  ? "Try adjusting your search or filters."
+                  ? "Try adjusting your search or filters to find the appointments you're looking for."
                   : "This patient has no appointment history yet."}
               </p>
               {filteredAppointments.length === 0 && appointments.length === 0 && (
                 <Button
-                  className="mt-4"
                   onClick={() => router.push(`/clinic-admin/appointments/new?patientId=${patientId}`)}
+                  className="h-11 px-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
                 >
                   <CalendarPlus className="mr-2 h-4 w-4" />
                   Schedule First Appointment
@@ -453,18 +518,19 @@ export default function PatientAppointmentHistoryPage() {
             </div>
           ) : (
             <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date & Time</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Staff</TableHead>
-                    <TableHead>Duration</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Notes</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
+              <div className="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm">
+                <Table>
+                  <TableHeader className="bg-gray-50">
+                    <TableRow className="border-b border-gray-200">
+                      <TableHead className="font-semibold text-gray-900">Date & Time</TableHead>
+                      <TableHead className="font-semibold text-gray-900">Type</TableHead>
+                      <TableHead className="font-semibold text-gray-900">Staff</TableHead>
+                      <TableHead className="font-semibold text-gray-900">Duration</TableHead>
+                      <TableHead className="font-semibold text-gray-900">Status</TableHead>
+                      <TableHead className="font-semibold text-gray-900">Notes</TableHead>
+                      <TableHead className="text-right font-semibold text-gray-900">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
                 <TableBody>
                   {paginatedAppointments.map((appointment) => {
                     const staff = staffMembers.find(s => s.userId === appointment.staffId);
@@ -505,20 +571,22 @@ export default function PatientAppointmentHistoryPage() {
                             {appointment.notes || "No notes"}
                           </div>
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-right py-4">
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => handleViewAppointment(appointment)}
+                            className="h-10 w-10 p-0 hover:bg-gradient-to-br hover:from-blue-100 hover:to-blue-200 rounded-lg transition-all duration-200 hover:shadow-md"
                           >
-                            <Eye className="h-4 w-4" />
+                            <Eye className="h-4 w-4 text-blue-600" />
                           </Button>
                         </TableCell>
                       </TableRow>
                     );
                   })}
-                </TableBody>
-              </Table>
+                  </TableBody>
+                </Table>
+              </div>
 
               {/* Pagination */}
               {totalPages > 1 && (
@@ -565,101 +633,120 @@ export default function PatientAppointmentHistoryPage() {
               )}
             </>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </ModernSectionCard>
 
-      {/* Appointment Details Dialog */}
+      {/* Modern Appointment Details Dialog */}
       <Dialog open={showAppointmentDialog} onOpenChange={setShowAppointmentDialog}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Appointment Details</DialogTitle>
-            <DialogDescription>
-              Complete information about this appointment
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader className="pb-4 border-b border-gray-200">
+            <DialogTitle className="text-xl font-bold text-gray-900 flex items-center gap-2">
+              <Calendar className="h-5 w-5 text-blue-600" />
+              Appointment Details
+            </DialogTitle>
+            <DialogDescription className="text-sm text-gray-600">
+              Complete information about this appointment session including medical records and notes
             </DialogDescription>
           </DialogHeader>
           {selectedAppointment && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label className="text-sm font-medium text-muted-foreground">Date & Time</Label>
-                  <p className="text-sm">
-                    {new Date(selectedAppointment.appointmentDate).toLocaleDateString('en-US', {
-                      weekday: 'long',
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric'
-                    })} at {new Date(selectedAppointment.appointmentDate).toLocaleTimeString('en-US', {
-                      hour: '2-digit',
-                      minute: '2-digit'
-                    })}
-                  </p>
-                </div>
-                <div>
-                  <Label className="text-sm font-medium text-muted-foreground">Type</Label>
-                  <p className="text-sm capitalize">{selectedAppointment.type}</p>
-                </div>
-                <div>
-                  <Label className="text-sm font-medium text-muted-foreground">Duration</Label>
-                  <p className="text-sm">{selectedAppointment.duration} minutes</p>
-                </div>
-                <div>
-                  <Label className="text-sm font-medium text-muted-foreground">Status</Label>
-                  <div className="mt-1">
-                    {getStatusBadge(selectedAppointment.status)}
+            <div className="space-y-6 pt-4">
+              {/* Basic Info Section */}
+              <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-4">
+                <h4 className="text-sm font-semibold text-blue-900 mb-3 flex items-center gap-2">
+                  <Clock className="h-4 w-4" />
+                  Appointment Information
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-xs font-medium text-blue-700 uppercase tracking-wide">Date & Time</Label>
+                    <p className="text-sm font-medium text-blue-900 mt-1">
+                      {new Date(selectedAppointment.appointmentDate).toLocaleDateString('en-US', {
+                        weekday: 'long',
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric'
+                      })} at {new Date(selectedAppointment.appointmentDate).toLocaleTimeString('en-US', {
+                        hour: '2-digit',
+                        minute: '2-digit'
+                      })}
+                    </p>
                   </div>
-                </div>
-                <div>
-                  <Label className="text-sm font-medium text-muted-foreground">Staff Member</Label>
-                  <p className="text-sm">
-                    {(() => {
-                      const staff = staffMembers.find(s => s.userId === selectedAppointment.staffId);
-                      return staff ? `${staff.firstName} ${staff.lastName}` : 'Unknown';
-                    })()}
-                  </p>
-                </div>
-                <div>
-                  <Label className="text-sm font-medium text-muted-foreground">Created</Label>
-                  <p className="text-sm">
-                    {new Date(selectedAppointment.createdAt).toLocaleDateString()}
-                  </p>
+                  <div>
+                    <Label className="text-xs font-medium text-blue-700 uppercase tracking-wide">Type</Label>
+                    <p className="text-sm font-medium text-blue-900 mt-1 capitalize">{selectedAppointment.type}</p>
+                  </div>
+                  <div>
+                    <Label className="text-xs font-medium text-blue-700 uppercase tracking-wide">Duration</Label>
+                    <p className="text-sm font-medium text-blue-900 mt-1">{selectedAppointment.duration} minutes</p>
+                  </div>
+                  <div>
+                    <Label className="text-xs font-medium text-blue-700 uppercase tracking-wide">Status</Label>
+                    <div className="mt-1">
+                      {getStatusBadge(selectedAppointment.status)}
+                    </div>
+                  </div>
+                  <div>
+                    <Label className="text-xs font-medium text-blue-700 uppercase tracking-wide">Staff Member</Label>
+                    <p className="text-sm font-medium text-blue-900 mt-1">
+                      {(() => {
+                        const staff = staffMembers.find(s => s.userId === selectedAppointment.staffId);
+                        return staff ? `${staff.firstName} ${staff.lastName}` : 'Unknown';
+                      })()}
+                    </p>
+                  </div>
+                  <div>
+                    <Label className="text-xs font-medium text-blue-700 uppercase tracking-wide">Created</Label>
+                    <p className="text-sm font-medium text-blue-900 mt-1">
+                      {new Date(selectedAppointment.createdAt).toLocaleDateString()}
+                    </p>
+                  </div>
                 </div>
               </div>
               
               {selectedAppointment.notes && (
-                <div>
-                  <Label className="text-sm font-medium text-muted-foreground">Notes</Label>
-                  <div className="mt-1 p-3 bg-muted/50 rounded-lg">
-                    <p className="text-sm">{selectedAppointment.notes}</p>
+                <div className="bg-gradient-to-br from-gray-50 to-slate-50 border border-gray-200 rounded-lg p-4">
+                  <h4 className="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                    <FileText className="h-4 w-4" />
+                    Appointment Notes
+                  </h4>
+                  <div className="bg-white border border-gray-200 rounded-lg p-4">
+                    <p className="text-sm text-gray-700 leading-relaxed">{selectedAppointment.notes}</p>
                   </div>
                 </div>
               )}
 
               {(selectedAppointment.diagnosis || selectedAppointment.medications) && (
-                <div className="space-y-3">
-                  <h4 className="font-medium">Session Details</h4>
-                  {selectedAppointment.diagnosis && (
-                    <div>
-                      <Label className="text-sm font-medium text-muted-foreground">Diagnosis</Label>
-                      <div className="mt-1 p-3 bg-muted/50 rounded-lg">
-                        <p className="text-sm">{selectedAppointment.diagnosis}</p>
+                <div className="bg-gradient-to-br from-emerald-50 to-green-50 border border-emerald-200 rounded-lg p-4">
+                  <h4 className="text-sm font-semibold text-emerald-900 mb-4 flex items-center gap-2">
+                    <Heart className="h-4 w-4" />
+                    Medical Session Details
+                  </h4>
+                  <div className="space-y-4">
+                    {selectedAppointment.diagnosis && (
+                      <div>
+                        <Label className="text-xs font-medium text-emerald-700 uppercase tracking-wide">Diagnosis</Label>
+                        <div className="mt-2 bg-white border border-emerald-200 rounded-lg p-4">
+                          <p className="text-sm text-emerald-900 leading-relaxed">{selectedAppointment.diagnosis}</p>
+                        </div>
                       </div>
-                    </div>
-                  )}
-                  {selectedAppointment.medications && (
-                    <div>
-                      <Label className="text-sm font-medium text-muted-foreground">Medications</Label>
-                      <div className="mt-1 p-3 bg-muted/50 rounded-lg">
-                        <p className="text-sm">{selectedAppointment.medications}</p>
+                    )}
+                    {selectedAppointment.medications && (
+                      <div>
+                        <Label className="text-xs font-medium text-emerald-700 uppercase tracking-wide">Medications</Label>
+                        <div className="mt-2 bg-white border border-emerald-200 rounded-lg p-4">
+                          <p className="text-sm text-emerald-900 leading-relaxed">{selectedAppointment.medications}</p>
+                        </div>
                       </div>
-                    </div>
-                  )}
-                  {selectedAppointment.followUpRequired && (
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="bg-yellow-100 text-yellow-700">
-                        Follow-up Required
-                      </Badge>
-                    </div>
-                  )}
+                    )}
+                    {selectedAppointment.followUpRequired && (
+                      <div className="flex items-center gap-2 pt-2">
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-800 border border-yellow-300">
+                          <AlertTriangle className="h-3 w-3 mr-1" />
+                          Follow-up Required
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </div>

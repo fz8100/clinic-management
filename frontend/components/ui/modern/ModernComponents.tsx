@@ -16,6 +16,8 @@ interface ModernPageHeaderProps {
   stats?: {
     label: string;
     value: string | number;
+    trend?: 'up' | 'down' | 'neutral';
+    icon?: LucideIcon;
   }[];
 }
 

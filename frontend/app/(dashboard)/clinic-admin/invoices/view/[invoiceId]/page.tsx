@@ -15,6 +15,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { ModernPageHeader, ModernSectionCard } from '@/components/ui/modern/ModernComponents';
+import { designSystem, getColorScheme, getStatusColor } from '@/lib/designSystem';
 import {
   Table,
   TableBody,
@@ -35,7 +37,10 @@ import {
   Calendar,
   User,
   DollarSign,
-  Hash
+  Hash,
+  AlertTriangle,
+  Building,
+  Receipt
 } from "lucide-react";
 import { useToast } from "@/hooks/useToast";
 
@@ -98,20 +103,20 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
     }
   };
 
-  const getStatusColor = (status: string) => {
+  const getInvoiceStatusColor = (status: string) => {
     switch (status) {
       case "pending":
-        return "bg-yellow-100 text-yellow-800";
+        return "pending";
       case "sent":
-        return "bg-blue-100 text-blue-800";
+        return "scheduled";
       case "paid":
-        return "bg-green-100 text-green-800";
+        return "completed";
       case "overdue":
-        return "bg-red-100 text-red-800";
+        return "overdue";
       case "cancelled":
-        return "bg-gray-100 text-gray-800";
+        return "cancelled";
       default:
-        return "bg-gray-100 text-gray-800";
+        return "pending";
     }
   };
 
@@ -168,209 +173,321 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
   const invoice = invoiceData.invoice;
 
   return (
-    <div className="flex-1 space-y-6 p-6 print:p-4">
-      {/* Header - Hidden in print */}
-      <div className="flex items-center justify-between print:hidden">
-        <div className="flex items-center space-x-4">
-          <Button
-            variant="ghost"
-            onClick={() => router.push("/clinic-admin/invoices")}
+    <div className="h-full bg-gray-50 print:bg-white">
+      <div className="flex-1 space-y-6 p-4 md:p-6 max-w-7xl mx-auto print:p-4">
+        {/* Modern Header - Hidden in print */}
+        <div className="print:hidden">
+          <ModernPageHeader
+            title={`📄 Invoice ${invoice.invoiceNumber}`}
+            description="Professional invoice preview with comprehensive billing details and payment tracking"
+            icon={FileText}
+            variant="primary"
+            actions={
+              <div className="flex items-center space-x-3">
+                <Button
+                  variant="outline"
+                  onClick={() => router.push("/clinic-admin/invoices")}
+                  className="h-11 px-6 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200"
+                >
+                  <ArrowLeft className="h-4 w-4 mr-2" />
+                  Back to Invoices
+                </Button>
+                <Button 
+                  variant="outline" 
+                  onClick={handleEditInvoice}
+                  className="h-11 px-6 border-2 border-emerald-300 hover:border-emerald-400 bg-white hover:bg-emerald-50 text-emerald-700 hover:text-emerald-800 transition-all duration-200"
+                >
+                  <Edit className="h-4 w-4 mr-2" />
+                  Edit Invoice
+                </Button>
+                {invoice.status === 'pending' && (
+                  <Button 
+                    onClick={handleSendInvoice} 
+                    disabled={isSending}
+                    className="h-11 px-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5 disabled:opacity-50"
+                  >
+                    {isSending ? (
+                      <>
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                        Sending...
+                      </>
+                    ) : (
+                      <>
+                        <Send className="h-4 w-4 mr-2" />
+                        Send Invoice
+                      </>
+                    )}
+                  </Button>
+                )}
+                <Button 
+                  variant="outline" 
+                  onClick={handlePrintInvoice}
+                  className="h-11 px-6 border-2 border-purple-300 hover:border-purple-400 bg-white hover:bg-purple-50 text-purple-700 hover:text-purple-800 transition-all duration-200"
+                >
+                  <Printer className="h-4 w-4 mr-2" />
+                  Print
+                </Button>
+              </div>
+            }
+          />
+        </div>
+
+        {/* Modern Invoice Content */}
+        <div className="space-y-6">
+          {/* Modern Invoice Header */}
+          <ModernSectionCard
+            title="📄 Invoice Header"
+            description="Professional invoice document with comprehensive billing information and clinic branding"
+            icon={Receipt}
+            variant="primary"
           >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Invoices
-          </Button>
-          <div>
-            <h1 className="text-3xl font-bold text-foreground">Invoice Details</h1>
-            <p className="text-muted-foreground">
-              View and manage invoice information
-            </p>
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="flex space-x-2">
-          <Button variant="outline" onClick={handleEditInvoice}>
-            <Edit className="h-4 w-4 mr-2" />
-            Edit
-          </Button>
-          {invoice.status === 'pending' && (
-            <Button onClick={handleSendInvoice} disabled={isSending}>
-              {isSending ? (
-                <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                  Sending...
-                </>
-              ) : (
-                <>
-                  <Send className="h-4 w-4 mr-2" />
-                  Send Invoice
-                </>
-              )}
-            </Button>
-          )}
-          <Button variant="outline" onClick={handlePrintInvoice}>
-            <Printer className="h-4 w-4 mr-2" />
-            Print
-          </Button>
-        </div>
-      </div>
-
-      {/* Invoice Content */}
-      <div className="space-y-6">
-        {/* Invoice Header */}
-        <Card>
-          <CardContent className="p-8">
-            <div className="flex justify-between items-start mb-8">
-              <div>
-                <h1 className="text-4xl font-bold text-foreground mb-2">INVOICE</h1>
-                <div className="flex items-center space-x-4 text-muted-foreground">
-                  <div className="flex items-center">
-                    <Hash className="h-4 w-4 mr-1" />
-                    <span>{invoice.invoiceNumber}</span>
-                  </div>
-                  <Badge className={getStatusColor(invoice.status)}>
-                    {invoice.status.toUpperCase()}
-                  </Badge>
-                  {isOverdue(invoice) && (
-                    <Badge variant="destructive">OVERDUE</Badge>
-                  )}
-                </div>
-              </div>
-              
-              <div className="text-right">
-                <h2 className="text-2xl font-bold text-foreground mb-1">Your Clinic</h2>
-                <p className="text-muted-foreground">Healthcare Services</p>
-              </div>
-            </div>
-
-            {/* Invoice Details */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
-              <div>
-                <h3 className="font-semibold text-foreground mb-3 flex items-center">
-                  <User className="h-4 w-4 mr-2" />
-                  Bill To
-                </h3>
-                <div className="text-muted-foreground">
-                  <p className="font-medium text-foreground">{invoice.patientName}</p>
-                </div>
-              </div>
-
-              <div>
-                <h3 className="font-semibold text-foreground mb-3 flex items-center">
-                  <Calendar className="h-4 w-4 mr-2" />
-                  Invoice Details
-                </h3>
-                <div className="space-y-1 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Issue Date:</span>
-                    <span>{formatDate(invoice.issueDate)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Due Date:</span>
-                    <span className={isOverdue(invoice) ? "text-red-600 font-medium" : ""}>
-                      {formatDate(invoice.dueDate)}
-                    </span>
-                  </div>
-                  {invoice.sentDate && (
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Sent Date:</span>
-                      <span>{formatDate(invoice.sentDate)}</span>
+            <div className="p-8">
+              <div className="flex justify-between items-start mb-8">
+                <div className="space-y-4">
+                  <div className="flex items-center gap-4">
+                    <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg">
+                      <Receipt className="h-8 w-8 text-white" />
                     </div>
-                  )}
+                    <div>
+                      <h1 className="text-4xl font-bold text-gray-900 mb-2">INVOICE</h1>
+                      <div className="flex items-center space-x-4 text-muted-foreground">
+                        <div className="flex items-center bg-blue-50 px-3 py-1 rounded-lg">
+                          <Hash className="h-4 w-4 mr-2 text-blue-600" />
+                          <span className="font-mono font-semibold text-blue-800">{invoice.invoiceNumber}</span>
+                        </div>
+                        <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${getColorScheme(getInvoiceStatusColor(invoice.status) as any).bg} ${getColorScheme(getInvoiceStatusColor(invoice.status) as any).text} ${getColorScheme(getInvoiceStatusColor(invoice.status) as any).border}`}>
+                          <div className={`w-2 h-2 rounded-full mr-2 ${getColorScheme(getInvoiceStatusColor(invoice.status) as any).bg.replace('bg-', 'bg-').replace('-50', '-500')}`}></div>
+                          {invoice.status.toUpperCase()}
+                        </span>
+                        {isOverdue(invoice) && (
+                          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800 border border-red-200">
+                            <AlertTriangle className="w-3 h-3 mr-1" />
+                            OVERDUE
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="text-right bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-xl border border-blue-200">
+                  <div className="flex items-center justify-end gap-3 mb-2">
+                    <Building className="h-6 w-6 text-blue-600" />
+                    <h2 className="text-2xl font-bold text-blue-900">Your Clinic</h2>
+                  </div>
+                  <p className="text-blue-700 font-medium">🏥 Healthcare Services</p>
+                  <p className="text-sm text-blue-600 mt-2">Professional Medical Care</p>
                 </div>
               </div>
 
-              <div>
-                <h3 className="font-semibold text-foreground mb-3 flex items-center">
-                  <DollarSign className="h-4 w-4 mr-2" />
-                  Amount Summary
-                </h3>
-                <div className="space-y-1 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Subtotal:</span>
-                    <span>{formatCurrency(invoice.subtotal)}</span>
+              {/* Modern Invoice Details Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                {/* Bill To Section */}
+                <div className="bg-gradient-to-br from-emerald-50 to-green-50 p-6 rounded-xl border border-emerald-200">
+                  <h3 className="font-bold text-emerald-900 mb-4 flex items-center">
+                    <User className="h-5 w-5 mr-2 text-emerald-600" />
+                    👤 Bill To
+                  </h3>
+                  <div className="space-y-3">
+                    <div className="bg-white p-3 rounded-lg border border-emerald-100">
+                      <p className="font-bold text-emerald-800 text-lg">{invoice.patientName}</p>
+                      <p className="text-sm text-emerald-600 font-medium">Patient</p>
+                    </div>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Tax:</span>
-                    <span>{formatCurrency(invoice.taxAmount)}</span>
+                </div>
+
+                {/* Invoice Details Section */}
+                <div className="bg-gradient-to-br from-amber-50 to-yellow-50 p-6 rounded-xl border border-amber-200">
+                  <h3 className="font-bold text-amber-900 mb-4 flex items-center">
+                    <Calendar className="h-5 w-5 mr-2 text-amber-600" />
+                    📅 Invoice Details
+                  </h3>
+                  <div className="space-y-3 text-sm">
+                    <div className="bg-white p-3 rounded-lg border border-amber-100">
+                      <div className="flex justify-between items-center">
+                        <span className="text-amber-700 font-medium">Issue Date:</span>
+                        <span className="font-semibold text-amber-800">{formatDate(invoice.issueDate)}</span>
+                      </div>
+                    </div>
+                    <div className="bg-white p-3 rounded-lg border border-amber-100">
+                      <div className="flex justify-between items-center">
+                        <span className="text-amber-700 font-medium">Due Date:</span>
+                        <span className={`font-semibold ${isOverdue(invoice) ? "text-red-600" : "text-amber-800"}`}>
+                          {formatDate(invoice.dueDate)}
+                          {isOverdue(invoice) && <span className="ml-1">⚠️</span>}
+                        </span>
+                      </div>
+                    </div>
+                    {invoice.sentDate && (
+                      <div className="bg-white p-3 rounded-lg border border-amber-100">
+                        <div className="flex justify-between items-center">
+                          <span className="text-amber-700 font-medium">Sent Date:</span>
+                          <span className="font-semibold text-amber-800">{formatDate(invoice.sentDate)}</span>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  <div className="flex justify-between font-semibold text-lg border-t pt-1">
-                    <span>Total:</span>
-                    <span>{formatCurrency(invoice.total)}</span>
+                </div>
+
+                {/* Amount Summary Section */}
+                <div className="bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-xl border border-blue-200">
+                  <h3 className="font-bold text-blue-900 mb-4 flex items-center">
+                    <DollarSign className="h-5 w-5 mr-2 text-blue-600" />
+                    💰 Amount Summary
+                  </h3>
+                  <div className="space-y-3">
+                    <div className="bg-white p-3 rounded-lg border border-blue-100">
+                      <div className="flex justify-between items-center">
+                        <span className="text-blue-700 font-medium">Subtotal:</span>
+                        <span className="font-semibold text-blue-800">{formatCurrency(invoice.subtotal)}</span>
+                      </div>
+                    </div>
+                    <div className="bg-white p-3 rounded-lg border border-blue-100">
+                      <div className="flex justify-between items-center">
+                        <span className="text-blue-700 font-medium">Tax:</span>
+                        <span className="font-semibold text-blue-800">{formatCurrency(invoice.taxAmount)}</span>
+                      </div>
+                    </div>
+                    <div className="bg-gradient-to-r from-blue-500 to-blue-600 p-4 rounded-lg text-white">
+                      <div className="flex justify-between items-center">
+                        <span className="font-bold text-lg">Total:</span>
+                        <span className="font-bold text-2xl">{formatCurrency(invoice.total)}</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </ModernSectionCard>
 
-        {/* Invoice Items */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Items & Services</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Description</TableHead>
-                  <TableHead className="w-20">Quantity</TableHead>
-                  <TableHead className="w-24">Unit Price</TableHead>
-                  <TableHead className="w-24 text-right">Amount</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {invoice.items.map((item, index) => (
-                  <TableRow key={index}>
-                    <TableCell className="font-medium">{item.description}</TableCell>
-                    <TableCell>{item.quantity}</TableCell>
-                    <TableCell>{formatCurrency(item.unitPrice)}</TableCell>
-                    <TableCell className="text-right font-medium">
-                      {formatCurrency(item.quantity * item.unitPrice)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+          {/* Modern Invoice Items */}
+          <ModernSectionCard
+            title="🛍️ Items & Services"
+            description="Detailed breakdown of services provided, quantities, rates, and comprehensive billing calculations"
+            icon={FileText}
+            variant="success"
+          >
+            <div className="p-6">
+              {/* Modern Table with Enhanced Styling */}
+              <div className="overflow-x-auto bg-white rounded-lg border border-gray-200 shadow-sm">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-gradient-to-r from-gray-50 to-gray-100">
+                      <TableHead className="font-bold text-gray-800 py-4 px-6">📝 Description</TableHead>
+                      <TableHead className="w-20 font-bold text-gray-800 py-4 px-6 text-center">📊 Qty</TableHead>
+                      <TableHead className="w-24 font-bold text-gray-800 py-4 px-6 text-center">💵 Unit Price</TableHead>
+                      <TableHead className="w-24 font-bold text-gray-800 py-4 px-6 text-right">💰 Amount</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {invoice.items.map((item, index) => (
+                      <TableRow key={index} className="hover:bg-blue-50 transition-colors duration-200 border-b border-gray-100">
+                        <TableCell className="font-semibold text-gray-900 py-4 px-6">
+                          <div className="flex items-center gap-3">
+                            <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                            {item.description}
+                          </div>
+                        </TableCell>
+                        <TableCell className="py-4 px-6 text-center">
+                          <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
+                            {item.quantity}
+                          </span>
+                        </TableCell>
+                        <TableCell className="py-4 px-6 text-center font-semibold text-gray-800">
+                          {formatCurrency(item.unitPrice)}
+                        </TableCell>
+                        <TableCell className="text-right font-bold text-gray-900 py-4 px-6">
+                          <span className="bg-green-100 text-green-800 px-3 py-1 rounded-lg">
+                            {formatCurrency(item.quantity * item.unitPrice)}
+                          </span>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
 
-            {/* Invoice Totals */}
-            <div className="flex justify-end mt-6">
-              <div className="w-64 space-y-2">
-                <div className="flex justify-between text-muted-foreground">
-                  <span>Subtotal:</span>
-                  <span>{formatCurrency(invoice.subtotal)}</span>
-                </div>
-                <div className="flex justify-between text-muted-foreground">
-                  <span>{invoice.taxName} ({(invoice.taxRate * 100).toFixed(1)}%):</span>
-                  <span>{formatCurrency(invoice.taxAmount)}</span>
-                </div>
-                <div className="flex justify-between text-lg font-bold border-t pt-2">
-                  <span>Total:</span>
-                  <span>{formatCurrency(invoice.total)}</span>
+              {/* Modern Invoice Totals */}
+              <div className="flex justify-end mt-8">
+                <div className="w-80 bg-gradient-to-br from-gray-50 to-gray-100 p-6 rounded-xl border border-gray-200 shadow-sm">
+                  <h4 className="font-bold text-gray-900 mb-4 flex items-center">
+                    <DollarSign className="h-5 w-5 mr-2 text-green-600" />
+                    💳 Invoice Summary
+                  </h4>
+                  <div className="space-y-3">
+                    <div className="flex justify-between items-center py-2 px-3 bg-white rounded-lg">
+                      <span className="text-gray-600 font-medium">Subtotal:</span>
+                      <span className="font-semibold text-gray-800">{formatCurrency(invoice.subtotal)}</span>
+                    </div>
+                    <div className="flex justify-between items-center py-2 px-3 bg-white rounded-lg">
+                      <span className="text-gray-600 font-medium">{invoice.taxName} ({(invoice.taxRate * 100).toFixed(1)}%):</span>
+                      <span className="font-semibold text-gray-800">{formatCurrency(invoice.taxAmount)}</span>
+                    </div>
+                    <div className="bg-gradient-to-r from-green-500 to-green-600 p-4 rounded-lg text-white">
+                      <div className="flex justify-between items-center">
+                        <span className="font-bold text-xl">💰 Total:</span>
+                        <span className="font-bold text-2xl">{formatCurrency(invoice.total)}</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </ModernSectionCard>
 
-        {/* Notes */}
-        {invoice.notes && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Notes</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground whitespace-pre-wrap">{invoice.notes}</p>
-            </CardContent>
-          </Card>
-        )}
+          {/* Modern Notes Section */}
+          {invoice.notes && (
+            <ModernSectionCard
+              title="📝 Additional Notes"
+              description="Special instructions, payment terms, and additional information related to this invoice"
+              icon={FileText}
+              variant="info"
+            >
+              <div className="p-6">
+                <div className="bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-xl border border-blue-200">
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center flex-shrink-0 mt-1">
+                      <FileText className="h-4 w-4 text-white" />
+                    </div>
+                    <div className="flex-1">
+                      <h4 className="font-semibold text-blue-900 mb-2">💬 Invoice Notes</h4>
+                      <p className="text-blue-800 whitespace-pre-wrap leading-relaxed font-medium">
+                        {invoice.notes}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </ModernSectionCard>
+          )}
 
-        {/* Invoice Footer - Print Only */}
-        <div className="hidden print:block mt-8 pt-4 border-t text-center text-sm text-muted-foreground">
-          <p>Thank you for your business!</p>
-          <p className="mt-2">
-            Invoice generated on {new Date().toLocaleDateString()}
-          </p>
+          {/* Modern Thank You Section - Print Only */}
+          <div className="hidden print:block">
+            <ModernSectionCard
+              title="Thank You"
+              description="We appreciate your business and trust in our healthcare services"
+              icon={Building}
+              variant="success"
+            >
+              <div className="p-8 text-center">
+                <div className="w-16 h-16 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Building className="h-8 w-8 text-white" />
+                </div>
+                <h3 className="text-2xl font-bold text-emerald-900 mb-2">🙏 Thank You for Your Business!</h3>
+                <p className="text-emerald-700 mb-4">
+                  We appreciate your trust in our healthcare services and prompt payment of this invoice.
+                </p>
+                <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 inline-block">
+                  <p className="text-sm text-emerald-800 font-medium">
+                    📅 Invoice generated on {new Date().toLocaleDateString()}
+                  </p>
+                  <p className="text-xs text-emerald-600 mt-1">
+                    For questions, please contact our billing department
+                  </p>
+                </div>
+              </div>
+            </ModernSectionCard>
+          </div>
         </div>
       </div>
     </div>

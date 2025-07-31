@@ -15,6 +15,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { ModernPageHeader, ModernSectionCard, ModernFormSection } from '@/components/ui/modern/ModernComponents';
+import { designSystem, getColorScheme } from '@/lib/designSystem';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -124,35 +126,38 @@ export default function AddInventoryPage() {
   };
 
   return (
-    <div className="flex-1 space-y-6 p-6">
-      {/* Header */}
-      <div className="flex items-center space-x-4">
-        <Button
-          variant="ghost"
-          onClick={() => router.push("/clinic-admin/inventory")}
-        >
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Inventory
-        </Button>
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Add New Product</h1>
-          <p className="text-muted-foreground">
-            Add a new item to your inventory
-          </p>
-        </div>
-      </div>
+    <div className="h-full space-y-6 p-4 md:p-6 max-w-7xl mx-auto">
+      {/* Modern Header */}
+      <ModernPageHeader
+        title="Add New Product"
+        description="Add a new medical supply, equipment, or medication to your inventory system"
+        icon={Package}
+        variant="primary"
+        breadcrumb={[
+          { label: "Inventory Management", href: "/clinic-admin/inventory" },
+          { label: "Add Product" }
+        ]}
+        actions={
+          <Button
+            variant="outline"
+            onClick={() => router.push("/clinic-admin/inventory")}
+            className="h-11 px-6 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200"
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Inventory
+          </Button>
+        }
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Main Form */}
+        {/* Modern Main Form */}
         <div className="lg:col-span-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Product Information</CardTitle>
-              <CardDescription>
-                Enter the basic information for the new product
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
+          <ModernSectionCard 
+            title="Product Information"
+            description="Complete product details including pricing, quantities, and supplier information"
+            icon={Package}
+          >
+            <div className="p-6">
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -263,26 +268,35 @@ export default function AddInventoryPage() {
                   />
                 </div>
 
-                <div className="flex justify-end space-x-4">
+                <div className="flex flex-col sm:flex-row justify-end gap-3 pt-6 border-t border-gray-200">
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => router.push("/clinic-admin/inventory")}
                     disabled={isCreating}
+                    className="w-full sm:w-auto h-11 px-6 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200"
                   >
                     Cancel
                   </Button>
                   {createdProductId ? (
-                    <Button type="button" onClick={handleFinish}>
+                    <Button 
+                      type="button" 
+                      onClick={handleFinish}
+                      className="w-full sm:w-auto h-11 px-8 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
+                    >
                       <Save className="h-4 w-4 mr-2" />
                       Finish & Go to Inventory
                     </Button>
                   ) : (
-                    <Button type="submit" disabled={isCreating}>
+                    <Button 
+                      type="submit" 
+                      disabled={isCreating}
+                      className="w-full sm:w-auto h-11 px-8 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
                       {isCreating ? (
                         <>
                           <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                          Adding...
+                          Adding Product...
                         </>
                       ) : (
                         <>
@@ -294,23 +308,18 @@ export default function AddInventoryPage() {
                   )}
                 </div>
               </form>
-            </CardContent>
-          </Card>
+            </div>
+          </ModernSectionCard>
         </div>
 
-        {/* Image Upload Sidebar */}
+        {/* Modern Image Upload Sidebar */}
         <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Upload className="h-5 w-5 mr-2" />
-                Product Image
-              </CardTitle>
-              <CardDescription>
-                Upload an image for this product (optional)
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
+          <ModernSectionCard 
+            title="Product Image"
+            description="Upload a high-quality image to help identify this product in your inventory"
+            icon={Upload}
+          >
+            <div className="p-6">
               {createdProductId ? (
                 <ImageUpload
                   currentImageUrl={formData.imageUrl}
@@ -322,63 +331,68 @@ export default function AddInventoryPage() {
                 />
               ) : (
                 <div className="space-y-4">
-                  {/* Image Preview */}
-                  <div className="aspect-square rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center bg-gray-50">
+                  {/* Modern Image Preview */}
+                  <div className="aspect-square rounded-xl border-2 border-dashed border-gray-300 flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 hover:border-blue-400 transition-colors duration-200">
                     {formData.imageUrl ? (
                       <img
                         src={formData.imageUrl}
                         alt="Product preview"
-                        className="w-full h-full object-cover rounded-lg"
+                        className="w-full h-full object-cover rounded-xl shadow-sm"
                       />
                     ) : (
                       <div className="text-center">
-                        <Upload className="mx-auto h-8 w-8 text-gray-400" />
-                        <p className="mt-2 text-sm text-gray-500">No image selected</p>
+                        <div className="w-12 h-12 mx-auto mb-3 bg-gray-200 rounded-full flex items-center justify-center">
+                          <Upload className="h-6 w-6 text-gray-500" />
+                        </div>
+                        <p className="text-sm font-medium text-gray-700 mb-1">No image selected</p>
+                        <p className="text-xs text-gray-500">Upload after creating product</p>
                       </div>
                     )}
                   </div>
 
-                  {/* Image URL Input */}
+                  {/* Modern Image URL Input */}
                   <div className="space-y-2">
-                    <Label htmlFor="imageUrl">Image URL (Optional)</Label>
+                    <Label htmlFor="imageUrl" className="text-sm font-medium text-gray-700">Image URL (Optional)</Label>
                     <Input
                       id="imageUrl"
                       type="url"
                       value={formData.imageUrl}
                       onChange={(e) => handleInputChange("imageUrl", e.target.value)}
                       placeholder="https://example.com/image.jpg"
+                      className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
                     />
-                    <p className="text-xs text-muted-foreground">
-                      You can add an image URL now, or upload an image after creating the product
+                    <p className="text-xs text-gray-600">
+                      📝 You can add an image URL now, or upload an image file after creating the product
                     </p>
                   </div>
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </ModernSectionCard>
 
-          {/* Summary Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Summary</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Quantity:</span>
-                  <span>{formData.quantity}</span>
+          {/* Modern Summary Card */}
+          <ModernSectionCard 
+            title="Inventory Summary"
+            description="Quick overview of the product value and quantities"
+            icon={Package}
+          >
+            <div className="p-6">
+              <div className="space-y-4">
+                <div className="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
+                  <span className="text-sm font-medium text-blue-700">Quantity:</span>
+                  <span className="text-lg font-bold text-blue-900">{formData.quantity}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Unit Price:</span>
-                  <span>${formData.unitPrice.toFixed(2)}</span>
+                <div className="flex justify-between items-center p-3 bg-emerald-50 rounded-lg">
+                  <span className="text-sm font-medium text-emerald-700">Unit Price:</span>
+                  <span className="text-lg font-bold text-emerald-900">${formData.unitPrice.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between font-semibold pt-2 border-t">
-                  <span>Total Value:</span>
-                  <span>${(formData.quantity * formData.unitPrice).toFixed(2)}</span>
+                <div className="flex justify-between items-center p-4 bg-gradient-to-r from-purple-50 to-indigo-50 border border-purple-200 rounded-lg">
+                  <span className="text-sm font-semibold text-purple-700">Total Value:</span>
+                  <span className="text-xl font-bold text-purple-900">${(formData.quantity * formData.unitPrice).toFixed(2)}</span>
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </ModernSectionCard>
         </div>
       </div>
     </div>

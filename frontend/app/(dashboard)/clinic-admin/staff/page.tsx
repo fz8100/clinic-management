@@ -66,6 +66,8 @@ import {
 import { useToast } from "@/hooks/useToast";
 import BlockCard from "@/components/ui/block-card";
 import { ClipboardDocumentCheckIcon } from "@heroicons/react/24/outline";
+import { ModernPageHeader, ModernSectionCard, ModernStatsCard } from '@/components/ui/modern/ModernComponents';
+import { designSystem, getColorScheme, getStatusColor } from '@/lib/designSystem';
 
 export default function StaffManagement() {
   const router = useRouter();
@@ -148,255 +150,289 @@ export default function StaffManagement() {
     }
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "active":
-        return (
-          <Badge variant="default" className="bg-success-100 text-success-700">
-            Active
-          </Badge>
-        );
-      case "inactive":
-        return <Badge variant="secondary">Inactive</Badge>;
-      case "suspended":
-        return <Badge variant="destructive">Suspended</Badge>;
-      default:
-        return <Badge variant="outline">Unknown</Badge>;
-    }
-  };
+  // Removed local getStatusBadge function - now using the design system's color scheme approach
 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-96">
         <div className="text-center">
-          <Activity className="mx-auto h-8 w-8 text-muted-foreground animate-spin" />
-          <p className="mt-2 text-sm text-muted-foreground">Loading staff...</p>
+          <div className="w-16 h-16 mx-auto mb-4 bg-blue-50 rounded-full flex items-center justify-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-4 border-blue-200 border-t-blue-600"></div>
+          </div>
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">
+            Loading Staff Members
+          </h3>
+          <p className="text-sm text-gray-600">
+            Please wait while we fetch your staff data...
+          </p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 space-y-6 p-6">
-      {/* Header */}
-      <div className="flex justify-between items-start">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">
-            Staff Management
-          </h1>
-          <p className="text-muted-foreground">
-            Manage your clinic staff members, roles, and permissions.
-          </p>
-        </div>
-        <Button onClick={() => router.push("/clinic-admin/staff/new")}>
-          <Plus className="mr-2 h-4 w-4" />
-          Add Staff Member
-        </Button>
-      </div>
+    <div className="flex-1 space-y-6 p-4 md:p-6">
+      {/* Modern Header */}
+      <ModernPageHeader
+        title="Staff Management"
+        description="Manage your clinic staff members, roles, permissions, and schedules with comprehensive tools"
+        icon={UserCheck}
+        variant="primary"
+        actions={
+          <Button 
+            onClick={() => router.push("/clinic-admin/staff/new")}
+            className="h-11 px-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            Add Staff Member
+          </Button>
+        }
+        stats={[
+          { 
+            label: "Total Staff", 
+            value: staff.length,
+            trend: staff.length > 0 ? "up" : "neutral",
+            icon: UserCheck
+          },
+          { 
+            label: "Active Today", 
+            value: staff.filter((s) => s.status === "active").length,
+            trend: "up",
+            icon: Activity
+          },
+          { 
+            label: "Doctors", 
+            value: staff.filter((s) => s.specialization === "doctor").length,
+            icon: BriefcaseIcon
+          },
+          { 
+            label: "Support Staff", 
+            value: staff.filter((s) => s.specialization !== "doctor").length,
+            icon: ClipboardDocumentCheckIcon
+          }
+        ]}
+      />
 
-      {/* Stats Cards */}
-      <div className="grid gap-6 md:grid-cols-4">
-        <BlockCard
-          heading="Total Staff"
-          value={staff.length}
-          icon={UserCheck}
-          iconColor="h-6 w-6 text-blue-600"
-          textColor="text-gray-800"
-          color="bg-gray-50"
-          subText="Active members"
-        />
+      {/* Modern Stats Cards - removed as they're now in the header */}
 
-        <BlockCard
-          heading="On Duty Today"
-          value={staff.filter((s) => s.status === "active").length}
-          icon={Activity}
-          iconColor="h-6 w-6 text-green-600"
-          textColor="text-gray-800"
-          color="bg-gray-50"
-          subText="Currently available"
-        />
-
-        <BlockCard
-          heading="Doctors"
-          value={staff.filter((s) => s.specialization === "doctor").length}
-          icon={BriefcaseIcon}
-          iconColor="h-6 w-6 text-indigo-600"
-          textColor="text-gray-800"
-          color="bg-gray-50"
-          subText="Medical professionals"
-        />
-
-        <BlockCard
-          heading="Support Staff"
-          value={staff.filter((s) => s.specialization !== "doctor").length}
-          icon={ClipboardDocumentCheckIcon}
-          iconColor="h-6 w-6 text-yellow-600"
-          textColor="text-gray-800"
-          color="bg-gray-50"
-          subText="Nurses & admin"
-        />
-      </div>
-
-      {/* Search and Filters */}
-      <div className="flex gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search staff members..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10"
-          />
-        </div>
-        <Button variant="outline">
-          <Filter className="mr-2 h-4 w-4" />
-          Filter
-        </Button>
-      </div>
-
-      {/* Staff Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Staff Members</CardTitle>
-          <CardDescription>
-            A list of all staff members in your clinic including their roles and
-            contact information.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Role/Specialization</TableHead>
-                <TableHead>Contact</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Last Active</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredStaff.map((member) => (
-                <TableRow key={member.userId}>
-                  <TableCell>
-                    <div className="flex items-center space-x-3">
-                      <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
-                        <span className="text-xs font-medium text-primary-foreground">
-                          {member.firstName.charAt(0)}
-                          {member.lastName.charAt(0)}
-                        </span>
-                      </div>
-                      <div>
-                        <div className="font-medium">
-                          {member.firstName} {member.lastName}
-                        </div>
-                        <div className="text-sm text-muted-foreground">
-                          {member.email}
-                        </div>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="font-medium">General Staff</div>
-                    <div className="text-sm text-muted-foreground capitalize">
-                      {member.role.replace("_", " ")}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 text-sm">
-                        <Mail className="h-3 w-3" />
-                        <span className="truncate">{member.email}</span>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    {getStatusBadge(member.status || "active")}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Calendar className="h-3 w-3" />
-                      <span>
-                        {new Date(
-                          member.lastActivity || member.createdAt
-                        ).toLocaleDateString()}
-                      </span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
-                          <span className="sr-only">Open menu</span>
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem
-                          onClick={() => handleViewStaff(member)}
-                        >
-                          <Eye className="mr-2 h-4 w-4" />
-                          View Profile
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => handleEditStaff(member)}
-                        >
-                          <Edit className="mr-2 h-4 w-4" />
-                          Edit Details
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => handleViewSchedule(member)}
-                        >
-                          <Calendar className="mr-2 h-4 w-4" />
-                          View Schedule
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          onClick={() => handleManagePermissions(member)}
-                        >
-                          <Shield className="mr-2 h-4 w-4" />
-                          Manage Permissions
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          className="text-destructive"
-                          onClick={() => handleDeactivateStaff(member)}
-                        >
-                          <Ban className="mr-2 h-4 w-4" />
-                          Deactivate
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-
-          {filteredStaff.length === 0 && (
-            <div className="text-center py-12">
-              <UserCheck className="mx-auto h-12 w-12 text-muted-foreground" />
-              <h3 className="mt-2 text-sm font-medium text-foreground">
-                No staff members found
-              </h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {searchTerm
-                  ? "Try adjusting your search terms."
-                  : "Get started by adding your first staff member."}
+      {/* Modern Search and Filters */}
+      <ModernSectionCard 
+        title="Search & Filter"
+        description="Find and filter staff members by name, email, or role"
+        icon={Search}
+      >
+        <div className="p-6">
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="Search by name, email, or role..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-12 h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg transition-all duration-200"
+              />
+            </div>
+            <Button 
+              variant="outline"
+              className="h-11 px-6 border-2 border-gray-300 hover:border-blue-400 bg-white hover:bg-blue-50 transition-all duration-200"
+            >
+              <Filter className="mr-2 h-4 w-4" />
+              Advanced Filter
+            </Button>
+          </div>
+          {searchTerm && (
+            <div className="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
+              <p className="text-sm text-blue-800">
+                🔍 Showing {filteredStaff.length} result{filteredStaff.length !== 1 ? 's' : ''} for "<strong>{searchTerm}</strong>"
               </p>
-              {!searchTerm && (
-                <Button
-                  className="mt-4"
-                  onClick={() => router.push("/clinic-admin/staff/new")}
-                >
-                  <Plus className="mr-2 h-4 w-4" />
-                  Add Staff Member
-                </Button>
-              )}
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </ModernSectionCard>
+
+      {/* Modern Staff Table */}
+      <ModernSectionCard 
+        title="Staff Directory"
+        description={`Complete list of ${staff.length} staff members with their roles, contact information, and status`}
+        icon={User}
+      >
+        <div className="p-6">
+          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-gray-50 border-b border-gray-200">
+                  <TableHead className="font-semibold text-gray-900">Staff Member</TableHead>
+                  <TableHead className="font-semibold text-gray-900">Role & Specialization</TableHead>
+                  <TableHead className="font-semibold text-gray-900">Contact Info</TableHead>
+                  <TableHead className="font-semibold text-gray-900">Status</TableHead>
+                  <TableHead className="font-semibold text-gray-900">Last Active</TableHead>
+                  <TableHead className="text-right font-semibold text-gray-900">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredStaff.map((member, index) => {
+                  const statusColorScheme = getColorScheme(getStatusColor(member.status || "active") as any);
+                  return (
+                    <TableRow 
+                      key={member.userId}
+                      className={`hover:bg-gray-50 transition-colors duration-200 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-25'}`}
+                    >
+                      <TableCell className="py-4">
+                        <div className="flex items-center space-x-4">
+                          <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center shadow-lg">
+                            <span className="text-sm font-bold text-white">
+                              {member.firstName.charAt(0)}
+                              {member.lastName.charAt(0)}
+                            </span>
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="font-semibold text-gray-900 truncate">
+                              {member.firstName} {member.lastName}
+                            </div>
+                            <div className="text-sm text-gray-600 truncate">
+                              ID: {member.userId.slice(0, 8)}...
+                            </div>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="py-4">
+                        <div className="space-y-1">
+                          <div className="font-medium text-gray-900">
+                            {member.specialization || "General Staff"}
+                          </div>
+                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                            {member.role.replace("_", " ").toUpperCase()}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="py-4">
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2 text-sm text-gray-700">
+                            <Mail className="h-4 w-4 text-gray-400" />
+                            <span className="truncate font-medium">{member.email}</span>
+                          </div>
+                          {member.phoneNumber && (
+                            <div className="flex items-center gap-2 text-sm text-gray-600">
+                              <Phone className="h-4 w-4 text-gray-400" />
+                              <span>{member.phoneNumber}</span>
+                            </div>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="py-4">
+                        <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${statusColorScheme.bg} ${statusColorScheme.text} ${statusColorScheme.border}`}>
+                          <div className={`w-2 h-2 rounded-full mr-2 ${statusColorScheme.bg.replace('bg-', 'bg-').replace('-50', '-500')}`}></div>
+                          {(member.status || "active").charAt(0).toUpperCase() + (member.status || "active").slice(1)}
+                        </span>
+                      </TableCell>
+                      <TableCell className="py-4">
+                        <div className="flex items-center gap-2 text-sm text-gray-600">
+                          <Calendar className="h-4 w-4 text-gray-400" />
+                          <span className="font-medium">
+                            {new Date(
+                              member.lastActivity || member.createdAt
+                            ).toLocaleDateString('en-US', {
+                              month: 'short',
+                              day: 'numeric',
+                              year: 'numeric'
+                            })}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right py-4">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button 
+                              variant="ghost" 
+                              className="h-10 w-10 p-0 hover:bg-gray-100 rounded-lg transition-colors duration-200"
+                            >
+                              <span className="sr-only">Open menu</span>
+                              <MoreHorizontal className="h-5 w-5 text-gray-500" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-48">
+                            <DropdownMenuLabel className="font-semibold text-gray-900">Staff Actions</DropdownMenuLabel>
+                            <DropdownMenuItem
+                              onClick={() => handleViewStaff(member)}
+                              className="hover:bg-blue-50 hover:text-blue-900 transition-colors"
+                            >
+                              <Eye className="mr-2 h-4 w-4" />
+                              View Profile
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => handleEditStaff(member)}
+                              className="hover:bg-emerald-50 hover:text-emerald-900 transition-colors"
+                            >
+                              <Edit className="mr-2 h-4 w-4" />
+                              Edit Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => handleViewSchedule(member)}
+                              className="hover:bg-purple-50 hover:text-purple-900 transition-colors"
+                            >
+                              <Calendar className="mr-2 h-4 w-4" />
+                              View Schedule
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              onClick={() => handleManagePermissions(member)}
+                              className="hover:bg-amber-50 hover:text-amber-900 transition-colors"
+                            >
+                              <Shield className="mr-2 h-4 w-4" />
+                              Manage Permissions
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              className="text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors"
+                              onClick={() => handleDeactivateStaff(member)}
+                            >
+                              <Ban className="mr-2 h-4 w-4" />
+                              Deactivate
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+
+            {filteredStaff.length === 0 && (
+              <div className="text-center py-16">
+                <div className="w-20 h-20 mx-auto mb-6 bg-gray-100 rounded-full flex items-center justify-center">
+                  <UserCheck className="h-10 w-10 text-gray-400" />
+                </div>
+                <h3 className="text-xl font-semibold text-gray-900 mb-3">
+                  {searchTerm ? 'No staff members found' : 'No staff members yet'}
+                </h3>
+                <p className="text-gray-600 mb-6 max-w-md mx-auto">
+                  {searchTerm
+                    ? `No staff members match "${searchTerm}". Try adjusting your search terms or check the spelling.`
+                    : "Get started by adding your first staff member to begin managing your clinic team."}
+                </p>
+                {!searchTerm && (
+                  <Button
+                    onClick={() => router.push("/clinic-admin/staff/new")}
+                    className="h-11 px-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
+                  >
+                    <Plus className="mr-2 h-4 w-4" />
+                    Add Your First Staff Member
+                  </Button>
+                )}
+                {searchTerm && (
+                  <Button
+                    onClick={() => setSearchTerm('')}
+                    variant="outline"
+                    className="h-11 px-6 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200"
+                  >
+                    Clear Search
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </ModernSectionCard>
 
       {/* View Staff Dialog */}
       <Dialog open={showViewDialog} onOpenChange={setShowViewDialog}>
@@ -436,7 +472,10 @@ export default function StaffManagement() {
                 <div>
                   <Label className="text-sm font-medium">Status</Label>
                   <div className="mt-1">
-                    {getStatusBadge(selectedStaff.status || "active")}
+                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${getColorScheme(getStatusColor(selectedStaff.status || "active") as any).bg} ${getColorScheme(getStatusColor(selectedStaff.status || "active") as any).text} ${getColorScheme(getStatusColor(selectedStaff.status || "active") as any).border}`}>
+                      <div className={`w-2 h-2 rounded-full mr-2 ${getColorScheme(getStatusColor(selectedStaff.status || "active") as any).bg.replace('bg-', 'bg-').replace('-50', '-500')}`}></div>
+                      {(selectedStaff.status || "active").charAt(0).toUpperCase() + (selectedStaff.status || "active").slice(1)}
+                    </span>
                   </div>
                 </div>
                 <div>

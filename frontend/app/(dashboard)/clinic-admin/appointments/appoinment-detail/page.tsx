@@ -40,12 +40,13 @@ const AppointmentDetail = ({
   setViewSidebarOpen,
   appointment,
 }: AppointmentDetailProps) => {
-  const [updateAppointment] = useUpdateAppointmentMutation();
+  const [updateAppointment, { isLoading: isUpdating }] = useUpdateAppointmentMutation();
   const { toast } = useToast();
   const router = useRouter();
 
   const [selectedDate, setSelectedDate] = useState("");
   const [isRescheduling, setIsRescheduling] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
 
   const getTimeFromDate = (dateString: string) => {
     if (!dateString) return "";
@@ -128,6 +129,7 @@ const AppointmentDetail = ({
 
   const cancelAppointment = async () => {
     if (!appointment) return;
+    setIsCancelling(true);
     try {
       await updateAppointment({
         appointmentId: appointment?.appointmentId ?? "",
@@ -136,9 +138,12 @@ const AppointmentDetail = ({
         },
       }).unwrap();
       toast.success("Appointment cancelled successfully");
+      setViewSidebarOpen(false);
     } catch (error) {
-      toast.success("Appointment could not be cancelled");
+      toast.error("Appointment could not be cancelled");
       console.error("Failed to cancel appointment:", error);
+    } finally {
+      setIsCancelling(false);
     }
   };
 
