@@ -79,10 +79,16 @@ interface AvailabilityEvent extends Event {
   isAvailable: boolean;
 }
 
+// Enhanced calendar CSS injected once
+let calendarStylesInjected = false;
+
 export default function AppointmentsPage() {
-  // Add custom CSS for enhanced calendar styling
+  // Add custom CSS for enhanced calendar styling (optimized to run only once)
   React.useEffect(() => {
+    if (calendarStylesInjected) return;
+    
     const style = document.createElement('style');
+    style.id = 'rbc-calendar-styles';
     style.textContent = `
       /* Enhanced calendar styling */
       .rbc-calendar {
@@ -186,9 +192,15 @@ export default function AppointmentsPage() {
     `;
     
     document.head.appendChild(style);
+    calendarStylesInjected = true;
     
     return () => {
-      document.head.removeChild(style);
+      // Only remove if this component injected it
+      const existingStyle = document.getElementById('rbc-calendar-styles');
+      if (existingStyle) {
+        document.head.removeChild(existingStyle);
+        calendarStylesInjected = false;
+      }
     };
   }, []);
   const router = useRouter();

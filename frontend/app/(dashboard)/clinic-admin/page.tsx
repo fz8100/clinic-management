@@ -38,10 +38,10 @@ import {
 } from "lucide-react";
 import type { DashboardStats, InventoryAlert } from "./dashboard/types";
 
-// Lazy load dashboard components
-const StatsCards = lazy(() => import("./dashboard/StatsCards").then(m => ({ default: m.StatsCards })));
-const InventoryAlerts = lazy(() => import("./dashboard/InventoryAlerts").then(m => ({ default: m.InventoryAlerts })));
-const FinancialOverview = lazy(() => import("./dashboard/FinancialOverview").then(m => ({ default: m.FinancialOverview })));
+// Lazy load dashboard components with memoization
+const StatsCards = React.memo(lazy(() => import("./dashboard/StatsCards").then(m => ({ default: m.StatsCards }))));
+const InventoryAlerts = React.memo(lazy(() => import("./dashboard/InventoryAlerts").then(m => ({ default: m.InventoryAlerts }))));
+const FinancialOverview = React.memo(lazy(() => import("./dashboard/FinancialOverview").then(m => ({ default: m.FinancialOverview }))));
 
 // Import modern chart components
 import {
@@ -82,17 +82,25 @@ export default function ClinicAdminDashboard() {
 
   const { data: staffData, isLoading: isLoadingStaff } = useGetClinicUsersQuery(
     clinicId ? { clinicId } : { clinicId: "" },
-    { skip: !clinicId }
+    { 
+      skip: !clinicId,
+      // Increase cache time to reduce redundant requests
+      keepUnusedDataFor: 300, // 5 minutes
+    }
   );
   const { data: appointmentsData, isLoading: isLoadingAppointments } =
     useGetAppointmentsQuery(clinicId ? { clinicId } : undefined, {
       skip: !clinicId,
+      // Cache appointments for 2 minutes
+      keepUnusedDataFor: 120,
     });
   const { data: patientsData, isLoading: isLoadingPatients } =
     useGetPatientsQuery(
       { clinicId: clinicId || "" },
       {
         skip: !clinicId,
+        // Cache patient data for 5 minutes (relatively stable)
+        keepUnusedDataFor: 300,
       }
     );
   const { data: paymentsData, isLoading: isLoadingPayments } =
@@ -100,6 +108,8 @@ export default function ClinicAdminDashboard() {
       { clinicId: clinicId || "" },
       {
         skip: !clinicId,
+        // Cache payment data for 10 minutes (less frequently changing)
+        keepUnusedDataFor: 600,
       }
     );
   const { data: inventoryData, isLoading: isLoadingInventory } =
@@ -107,13 +117,16 @@ export default function ClinicAdminDashboard() {
       { clinicId: clinicId || "" },
       {
         skip: !clinicId,
+        // Cache inventory for 2 minutes (stock levels change)
+        keepUnusedDataFor: 120,
       }
     );
   const { data: alertsData, isLoading: isLoadingAlerts } = useGetAlertsQuery(
     { clinicId: clinicId || "" },
     {
       skip: !clinicId,
-      // Use 5-minute cache, will auto-refresh when inventory is updated
+      // Cache alerts for 5 minutes
+      keepUnusedDataFor: 300,
     }
   );
 
@@ -124,7 +137,11 @@ export default function ClinicAdminDashboard() {
         clinicId: clinicId || "",
         date: new Date().toISOString().split("T")[0],
       },
-      { skip: !clinicId }
+      { 
+        skip: !clinicId,
+        // Cache daily overview for 1 minute (frequently changing)
+        keepUnusedDataFor: 60,
+      }
     );
 
   // Calculate real metrics from data

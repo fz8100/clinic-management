@@ -14,6 +14,9 @@ import { useToast } from '@/hooks/useToast';
 import { useRouter, useParams } from 'next/navigation';
 import { useAppSelector } from '@/hooks/redux';
 import { selectUserClinic } from '@/store/slices/authSlice';
+import { useGetUserQuery, useUpdateUserMutation } from '@/store/api/usersApi';
+import { useGetStaffImageQuery } from '@/store/api/staffImagesApi';
+import { useGetStaffByIdQuery, useUpdateStaffMutation } from '@/store/api/staffApi';
 import ImageUpload from '@/components/ImageUpload';
 import Link from 'next/link';
 
@@ -37,31 +40,63 @@ export default function EditStaffPage() {
   });
   
   const [currentProfileImageUrl, setCurrentProfileImageUrl] = useState<string>('');
-  const [isLoading, setIsLoading] = useState(false);
+  
+  // RTK Query hooks
+  const { data: staffData, isLoading: isLoadingStaff, error: staffError } = useGetStaffByIdQuery(userId, {
+    skip: !userId,
+  });
+  const { data: imageData } = useGetStaffImageQuery(userId, {
+    skip: !userId,
+  });
+  const [updateStaff, { isLoading: isUpdatingStaff }] = useUpdateStaffMutation();
+  const isLoading = isLoadingStaff || isUpdatingStaff;
 
-  // Mock data loading - in real app this would be an API call
+  // Load staff data from API
   useEffect(() => {
-    // Simulate loading staff data
-    const loadStaffData = () => {
+    if (staffData?.staff) {
+      const staff = staffData.staff;
       setFormData({
-        firstName: 'John',
-        lastName: 'Doe',
-        email: 'john.doe@example.com',
-        phoneNumber: '(555) 123-4567',
-        role: 'staff',
-        department: 'general',
-        specialization: 'General Practitioner',
-        bio: 'Experienced healthcare professional with 10+ years in family medicine.',
-        status: 'active',
+        firstName: staff.firstName || '',
+        lastName: staff.lastName || '',
+        email: staff.email || '',
+        phoneNumber: staff.phoneNumber || '',
+        role: staff.role || 'staff',
+        department: staff.department || '',
+        specialization: staff.specialization || '',
+        bio: staff.bio || '',
+        status: staff.status || 'active',
       });
-    };
-    
-    if (userId) {
-      loadStaffData();
     }
-  }, [userId]);
+  }, [staffData]);
+  
+  // Load image URL from API
+  useEffect(() => {
+    if (imageData?.signedUrl) {
+      setCurrentProfileImageUrl(imageData.signedUrl);
+    }
+  }, [imageData]);
 
   const handleInputChange = (field: string, value: string) => {
+    // Format phone number as user types
+    if (field === 'phoneNumber') {
+      // Remove all non-digits
+      const digitsOnly = value.replace(/\D/g, '');
+      
+      // Format as (XXX) XXX-XXXX for US numbers
+      if (digitsOnly.length <= 10) {
+        let formatted = digitsOnly;
+        if (digitsOnly.length >= 6) {
+          formatted = `(${digitsOnly.slice(0, 3)}) ${digitsOnly.slice(3, 6)}-${digitsOnly.slice(6)}`;
+        } else if (digitsOnly.length >= 3) {
+          formatted = `(${digitsOnly.slice(0, 3)}) ${digitsOnly.slice(3)}`;
+        }
+        value = formatted;
+      } else {
+        // For international numbers, just limit length
+        value = digitsOnly.slice(0, 15);
+      }
+    }
+    
     setFormData(prev => ({
       ...prev,
       [field]: value
@@ -80,21 +115,72 @@ export default function EditStaffPage() {
       toast.error('Please fill in all required fields');
       return;
     }
-
-    setIsLoading(true);
     
+    // Prepare update data, excluding empty optional fields
+    const updateData: any = {
+      firstName: formData.firstName,
+      lastName: formData.lastName,
+      email: formData.email,
+      status: formData.status as "active" | "inactive" | "suspended",
+    };
+
+    // Only include optional fields if they have values
+    if (formData.phoneNumber && formData.phoneNumber.trim()) {
+      // Send only digits to backend for validation
+      const phoneDigits = formData.phoneNumber.replace(/\D/g, '');
+      if (phoneDigits.length >= 10) {
+        updateData.phoneNumber = phoneDigits;
+      }
+    }
+    if (formData.specialization && formData.specialization.trim()) {
+      updateData.specialization = formData.specialization.trim();
+    }
+    if (formData.department && formData.department.trim()) {
+      updateData.department = formData.department.trim();
+    }
+
     try {
-      // TODO: Add API call to update staff
-      await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate API call
+      await updateStaff({
+        staffId: userId,
+        data: updateData
+      }).unwrap();
       
       toast.success('Staff member updated successfully');
       router.push('/clinic-admin/staff');
     } catch (error: any) {
-      toast.error('Failed to update staff member');
-    } finally {
-      setIsLoading(false);
+      console.error('Update error:', error);
+      toast.error(error?.data?.message || 'Failed to update staff member');
     }
   };
+
+  // Show loading state while fetching staff data
+  if (isLoadingStaff) {
+    return (
+      <div className="flex-1 flex items-center justify-center p-8">
+        <div className="text-center">
+          <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-gray-600">Loading staff member details...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show error state if staff not found
+  if (staffError) {
+    return (
+      <div className="flex-1 flex items-center justify-center p-8">
+        <div className="text-center">
+          <p className="text-red-600 mb-4">Failed to load staff member details</p>
+          <Link href="/clinic-admin/staff">
+            <Button variant="outline">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back to Staff
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex-1 space-y-6 p-4 md:p-6">
@@ -131,9 +217,9 @@ export default function EditStaffPage() {
           <div className="p-6 space-y-6">
             <ModernFormSection title="Profile Image" icon={Upload}>
               <ImageUpload
+                userId={userId}
                 currentImageUrl={currentProfileImageUrl}
                 onImageUploaded={handleImageUploaded}
-                uploadEndpoint={`/api/staff-images/upload/${userId}`}
                 maxSizeMB={5}
                 label="Profile Image"
               />
@@ -306,7 +392,7 @@ export default function EditStaffPage() {
             disabled={isLoading}
             className="w-full sm:w-auto h-11 px-8 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isLoading ? (
+            {isUpdatingStaff ? (
               <>
                 <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
                 Updating Staff Member...

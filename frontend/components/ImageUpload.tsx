@@ -6,11 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Upload, X, User } from "lucide-react";
 import { useToast } from "@/hooks/useToast";
+import { useUploadStaffImageMutation, useGetStaffImageQuery, useDeleteStaffImageMutation } from "@/store/api/staffImagesApi";
 
 interface ImageUploadProps {
+  userId: string;
   currentImageUrl?: string;
   onImageUploaded: (imageUrl: string) => void;
-  uploadEndpoint: string;
   maxSizeMB?: number;
   className?: string;
   label?: string;
@@ -18,18 +19,24 @@ interface ImageUploadProps {
 }
 
 export default function ImageUpload({
+  userId,
   currentImageUrl,
   onImageUploaded,
-  uploadEndpoint,
   maxSizeMB = 5,
   className = "",
   label = "Profile Image",
   placeholder = "No image selected"
 }: ImageUploadProps) {
-  const [isUploading, setIsUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(currentImageUrl || null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  
+  // RTK Query hooks
+  const [uploadStaffImage, { isLoading: isUploading }] = useUploadStaffImageMutation();
+  const [deleteStaffImage, { isLoading: isDeleting }] = useDeleteStaffImageMutation();
+  const { data: imageData, refetch: refetchImage } = useGetStaffImageQuery(userId, {
+    skip: !userId,
+  });
 
   const handleImageSelect = () => {
     fileInputRef.current?.click();
@@ -59,68 +66,27 @@ export default function ImageUpload({
     };
     reader.readAsDataURL(file);
 
-    // Upload to server
-    setIsUploading(true);
-
+    // Upload to server using RTK Query
     try {
-      const formData = new FormData();
-      formData.append('profileImage', file);
-
-      const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4379/api";
-      const cleanEndpoint = uploadEndpoint.startsWith('/api') ? uploadEndpoint.substring(4) : uploadEndpoint;
-      const fullUploadUrl = uploadEndpoint.startsWith('http') ? uploadEndpoint : `${apiBaseUrl}${cleanEndpoint}`;
+      const result = await uploadStaffImage({ userId, file }).unwrap();
       
-      const response = await fetch(fullUploadUrl, {
-        method: 'POST',
-        body: formData,
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
-      });
-
-      if (!response.ok) {
-        let errorMessage = 'Upload failed';
-        try {
-          if (response.headers.get('content-type')?.includes('application/json')) {
-            const errorData = await response.json();
-            errorMessage = errorData.error || errorMessage;
-          } else {
-            errorMessage = `Server error: ${response.status} ${response.statusText}`;
-          }
-        } catch (parseError) {
-          console.error('Error parsing error response:', parseError);
-        }
-        throw new Error(errorMessage);
+      // Refetch the image to get the new signed URL
+      const imageResult = await refetchImage();
+      
+      if (imageResult.data?.signedUrl) {
+        onImageUploaded(imageResult.data.signedUrl);
+        toast.success("Profile image uploaded successfully!");
+      } else {
+        // Fallback: use preview URL if signed URL not available immediately
+        onImageUploaded(previewUrl || '');
+        toast.success("Profile image uploaded successfully!");
       }
-
-      const result = await response.json();
-      
-      // Get the actual image URL for display
-      const imageEndpoint = uploadEndpoint.replace('/upload/', '/').replace('/upload', '') + '/image';
-      const cleanImageEndpoint = imageEndpoint.startsWith('/api') ? imageEndpoint.substring(4) : imageEndpoint;
-      const fullImageUrl = imageEndpoint.startsWith('http') ? imageEndpoint : `${apiBaseUrl}${cleanImageEndpoint}`;
-      
-      const imageUrlResponse = await fetch(fullImageUrl, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
-      });
-
-      if (imageUrlResponse.ok) {
-        const imageData = await imageUrlResponse.json();
-        onImageUploaded(imageData.imageUrl);
-        setPreviewUrl(imageData.imageUrl);
-      }
-
-      toast.success("Image uploaded successfully");
-
     } catch (error) {
       console.error('Upload error:', error);
       toast.error(error instanceof Error ? error.message : "Failed to upload image");
       // Revert preview on error
       setPreviewUrl(currentImageUrl || null);
     } finally {
-      setIsUploading(false);
       // Clear file input
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
@@ -129,39 +95,19 @@ export default function ImageUpload({
   };
 
   const handleRemoveImage = async () => {
-    if (!previewUrl || isUploading) return;
+    if (!previewUrl || isUploading || isDeleting) return;
 
     if (!confirm("Are you sure you want to remove this image?")) return;
 
     try {
-      setIsUploading(true);
+      await deleteStaffImage(userId).unwrap();
       
-      const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4379/api";
-      const deleteEndpoint = uploadEndpoint.replace('/upload/', '/').replace('/upload', '') + '/image';
-      const cleanDeleteEndpoint = deleteEndpoint.startsWith('/api') ? deleteEndpoint.substring(4) : deleteEndpoint;
-      const fullDeleteUrl = deleteEndpoint.startsWith('http') ? deleteEndpoint : `${apiBaseUrl}${cleanDeleteEndpoint}`;
-
-      const response = await fetch(fullDeleteUrl, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Delete failed');
-      }
-
       setPreviewUrl(null);
       onImageUploaded('');
       toast.success("Image removed successfully");
-
     } catch (error) {
       console.error('Delete error:', error);
       toast.error(error instanceof Error ? error.message : "Failed to remove image");
-    } finally {
-      setIsUploading(false);
     }
   };
 
@@ -179,7 +125,7 @@ export default function ImageUpload({
                 alt="Preview"
                 className="w-32 h-32 rounded-full object-cover border-2 border-border"
               />
-              {!isUploading && (
+              {!isUploading && !isDeleting && (
                 <Button
                   type="button"
                   variant="destructive"
@@ -209,7 +155,7 @@ export default function ImageUpload({
           type="button"
           variant="outline"
           onClick={handleImageSelect}
-          disabled={isUploading}
+          disabled={isUploading || isDeleting}
           className="w-full"
         >
           <Upload className="h-4 w-4 mr-2" />
