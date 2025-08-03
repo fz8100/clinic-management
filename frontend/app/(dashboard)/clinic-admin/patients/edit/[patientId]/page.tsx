@@ -3,8 +3,15 @@
 import React, { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { useAppSelector } from "@/hooks/redux";
-import { selectUserRole, selectCurrentUser, selectUserClinic } from "@/store/slices/authSlice";
-import { useGetPatientByIdQuery, useUpdatePatientMutation } from "@/store/api/patientsApi";
+import {
+  selectUserRole,
+  selectCurrentUser,
+  selectUserClinic,
+} from "@/store/slices/authSlice";
+import {
+  useGetPatientByIdQuery,
+  useUpdatePatientMutation,
+} from "@/store/api/patientsApi";
 import { useForm } from "react-hook-form";
 import {
   Card,
@@ -36,12 +43,24 @@ import {
   Check,
   Activity,
   AlertTriangle,
+  AlertCircle,
+  User,
+  Shield,
+  Heart,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/useToast";
 import { Separator } from "@/components/ui/separator";
-import { ModernPageHeader, ModernSectionCard, ModernFormSection } from '@/components/ui/modern/ModernComponents';
-import { designSystem, getColorScheme, getStatusColor } from '@/lib/designSystem';
+import {
+  ModernPageHeader,
+  ModernSectionCard,
+  ModernFormSection,
+} from "@/components/ui/modern/ModernComponents";
+import {
+  designSystem,
+  getColorScheme,
+  getStatusColor,
+} from "@/lib/designSystem";
 
 interface PatientFormData {
   firstName: string;
@@ -68,23 +87,22 @@ export default function EditPatientPage() {
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
-  
+
   const userRole = useAppSelector(selectUserRole);
   const user = useAppSelector(selectCurrentUser);
   const clinicId = useAppSelector(selectUserClinic);
-  
+
   const patientId = params.patientId as string;
   const [showPassword, setShowPassword] = useState(false);
-  const [generatedCredentials, setGeneratedCredentials] = useState<GeneratedCredentials | null>(null);
+  const [generatedCredentials, setGeneratedCredentials] =
+    useState<GeneratedCredentials | null>(null);
   const [isGeneratingCredentials, setIsGeneratingCredentials] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
   // Queries and mutations
-  const { data: patientData, isLoading: isLoadingPatient } = useGetPatientByIdQuery(
-    patientId,
-    { skip: !patientId }
-  );
-  
+  const { data: patientData, isLoading: isLoadingPatient } =
+    useGetPatientByIdQuery(patientId, { skip: !patientId });
+
   const [updatePatient, { isLoading: isUpdating }] = useUpdatePatientMutation();
 
   // Form setup
@@ -94,7 +112,7 @@ export default function EditPatientPage() {
     formState: { errors, isDirty },
     setValue,
     watch,
-    reset
+    reset,
   } = useForm<PatientFormData>();
 
   const patient = patientData?.patient;
@@ -105,7 +123,9 @@ export default function EditPatientPage() {
       <div className="flex items-center justify-center h-96">
         <div className="text-center">
           <Users className="mx-auto h-12 w-12 text-muted-foreground" />
-          <h3 className="mt-2 text-sm font-medium text-foreground">Access Denied</h3>
+          <h3 className="mt-2 text-sm font-medium text-foreground">
+            Access Denied
+          </h3>
           <p className="mt-1 text-sm text-muted-foreground">
             You don't have permission to edit patients.
           </p>
@@ -140,11 +160,11 @@ export default function EditPatientPage() {
     setIsGeneratingCredentials(true);
     try {
       // Simulate API call to generate credentials
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
       const username = generateUsername(watch("firstName"), watch("lastName"));
       const password = generatePassword();
-      
+
       setGeneratedCredentials({ username, password });
       toast.success("Credentials generated successfully");
     } catch (error) {
@@ -155,15 +175,16 @@ export default function EditPatientPage() {
   };
 
   const generateUsername = (firstName: string, lastName: string): string => {
-    const cleanFirst = firstName.toLowerCase().replace(/[^a-z]/g, '');
-    const cleanLast = lastName.toLowerCase().replace(/[^a-z]/g, '');
+    const cleanFirst = firstName.toLowerCase().replace(/[^a-z]/g, "");
+    const cleanLast = lastName.toLowerCase().replace(/[^a-z]/g, "");
     const randomNum = Math.floor(Math.random() * 1000);
     return `${cleanFirst}.${cleanLast}${randomNum}`;
   };
 
   const generatePassword = (): string => {
     const length = 12;
-    const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*";
+    const charset =
+      "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*";
     let password = "";
     for (let i = 0; i < length; i++) {
       password += charset.charAt(Math.floor(Math.random() * charset.length));
@@ -188,7 +209,10 @@ export default function EditPatientPage() {
     const birthDate = new Date(dateOfBirth);
     let age = today.getFullYear() - birthDate.getFullYear();
     const monthDiff = today.getMonth() - birthDate.getMonth();
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+    if (
+      monthDiff < 0 ||
+      (monthDiff === 0 && today.getDate() < birthDate.getDate())
+    ) {
       age--;
     }
     return age;
@@ -203,11 +227,11 @@ export default function EditPatientPage() {
           // Include generated credentials if they exist
           ...(generatedCredentials && {
             generateCredentials: true,
-            credentials: generatedCredentials
-          })
-        }
+            credentials: generatedCredentials,
+          }),
+        },
       }).unwrap();
-      
+
       toast.success("Patient updated successfully");
       router.push("/clinic-admin/patients");
     } catch (error: any) {
@@ -238,12 +262,15 @@ export default function EditPatientPage() {
       <div className="flex items-center justify-center h-96">
         <div className="text-center">
           <AlertTriangle className="mx-auto h-12 w-12 text-muted-foreground" />
-          <h3 className="mt-2 text-sm font-medium text-foreground">Patient Not Found</h3>
+          <h3 className="mt-2 text-sm font-medium text-foreground">
+            Patient Not Found
+          </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            The patient you're trying to edit doesn't exist or you don't have permission.
+            The patient you're trying to edit doesn't exist or you don't have
+            permission.
           </p>
-          <Button 
-            className="mt-4" 
+          <Button
+            className="mt-4"
             onClick={() => router.push("/clinic-admin/patients")}
           >
             Back to Patients
@@ -263,7 +290,7 @@ export default function EditPatientPage() {
         variant="primary"
         breadcrumb={[
           { label: "Patient Management", href: "/clinic-admin/patients" },
-          { label: "Edit Patient" }
+          { label: "Edit Patient" },
         ]}
         actions={
           <Button
@@ -279,18 +306,42 @@ export default function EditPatientPage() {
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {/* Modern Patient Overview */}
-        <ModernSectionCard 
+        <ModernSectionCard
           title="Patient Overview"
           description="Current patient information and account status"
           icon={Users}
           actions={
             <div className="flex items-center space-x-2">
-              <Badge variant="outline" className="bg-gray-100 text-gray-800 font-mono">
+              <Badge
+                variant="outline"
+                className="bg-gray-100 text-gray-800 font-mono"
+              >
                 ID: {patient.patientId.slice(0, 8)}
               </Badge>
-              <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${getColorScheme(getStatusColor(patient.status || "active") as any).bg} ${getColorScheme(getStatusColor(patient.status || "active") as any).text} ${getColorScheme(getStatusColor(patient.status || "active") as any).border}`}>
-                <div className={`w-2 h-2 rounded-full mr-2 ${getColorScheme(getStatusColor(patient.status || "active") as any).bg.replace('bg-', 'bg-').replace('-50', '-500')}`}></div>
-                {(patient.status || "active").charAt(0).toUpperCase() + (patient.status || "active").slice(1)}
+              <span
+                className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${
+                  getColorScheme(
+                    getStatusColor(patient.status || "active") as any
+                  ).bg
+                } ${
+                  getColorScheme(
+                    getStatusColor(patient.status || "active") as any
+                  ).text
+                } ${
+                  getColorScheme(
+                    getStatusColor(patient.status || "active") as any
+                  ).border
+                }`}
+              >
+                <div
+                  className={`w-2 h-2 rounded-full mr-2 ${getColorScheme(
+                    getStatusColor(patient.status || "active") as any
+                  )
+                    .bg.replace("bg-", "bg-")
+                    .replace("-50", "-500")}`}
+                ></div>
+                {(patient.status || "active").charAt(0).toUpperCase() +
+                  (patient.status || "active").slice(1)}
               </span>
             </div>
           }
@@ -299,7 +350,8 @@ export default function EditPatientPage() {
             <div className="flex items-center space-x-6">
               <div className="w-20 h-20 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-full flex items-center justify-center shadow-lg">
                 <span className="text-2xl font-bold text-white">
-                  {patient.firstName?.charAt(0)}{patient.lastName?.charAt(0)}
+                  {patient.firstName?.charAt(0)}
+                  {patient.lastName?.charAt(0)}
                 </span>
               </div>
               <div className="flex-1">
@@ -316,10 +368,11 @@ export default function EditPatientPage() {
                     </span>
                   </div>
                   <p className="text-sm text-gray-600 font-medium">
-                    📅 Registered: {new Date(patient.createdAt).toLocaleDateString('en-US', {
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric'
+                    📅 Registered:{" "}
+                    {new Date(patient.createdAt).toLocaleDateString("en-US", {
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
                     })}
                   </p>
                 </div>
@@ -329,7 +382,7 @@ export default function EditPatientPage() {
         </ModernSectionCard>
 
         {/* Modern Basic Information */}
-        <ModernSectionCard 
+        <ModernSectionCard
           title="Basic Information"
           description="Patient demographic and contact details for identification and communication"
           icon={User}
@@ -339,12 +392,20 @@ export default function EditPatientPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
                   <div>
-                    <Label htmlFor="firstName" className="text-sm font-medium text-gray-700">First Name *</Label>
+                    <Label
+                      htmlFor="firstName"
+                      className="text-sm font-medium text-gray-700"
+                    >
+                      First Name *
+                    </Label>
                     <Input
                       id="firstName"
-                      {...register("firstName", { 
+                      {...register("firstName", {
                         required: "First name is required",
-                        minLength: { value: 1, message: "First name cannot be empty" }
+                        minLength: {
+                          value: 1,
+                          message: "First name cannot be empty",
+                        },
                       })}
                       className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
                       error={errors.firstName?.message}
@@ -352,12 +413,20 @@ export default function EditPatientPage() {
                   </div>
 
                   <div>
-                    <Label htmlFor="lastName" className="text-sm font-medium text-gray-700">Last Name *</Label>
+                    <Label
+                      htmlFor="lastName"
+                      className="text-sm font-medium text-gray-700"
+                    >
+                      Last Name *
+                    </Label>
                     <Input
                       id="lastName"
-                      {...register("lastName", { 
+                      {...register("lastName", {
                         required: "Last name is required",
-                        minLength: { value: 1, message: "Last name cannot be empty" }
+                        minLength: {
+                          value: 1,
+                          message: "Last name cannot be empty",
+                        },
                       })}
                       className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
                       error={errors.lastName?.message}
@@ -365,15 +434,20 @@ export default function EditPatientPage() {
                   </div>
 
                   <div>
-                    <Label htmlFor="email" className="text-sm font-medium text-gray-700">Email Address</Label>
+                    <Label
+                      htmlFor="email"
+                      className="text-sm font-medium text-gray-700"
+                    >
+                      Email Address
+                    </Label>
                     <Input
                       id="email"
                       type="email"
                       {...register("email", {
                         pattern: {
                           value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                          message: "Invalid email format"
-                        }
+                          message: "Invalid email format",
+                        },
                       })}
                       className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
                       error={errors.email?.message}
@@ -381,7 +455,12 @@ export default function EditPatientPage() {
                   </div>
 
                   <div>
-                    <Label htmlFor="phoneNumber" className="text-sm font-medium text-gray-700">Phone Number</Label>
+                    <Label
+                      htmlFor="phoneNumber"
+                      className="text-sm font-medium text-gray-700"
+                    >
+                      Phone Number
+                    </Label>
                     <Input
                       id="phoneNumber"
                       type="tel"
@@ -392,7 +471,12 @@ export default function EditPatientPage() {
                   </div>
 
                   <div>
-                    <Label htmlFor="dateOfBirth" className="text-sm font-medium text-gray-700">Date of Birth</Label>
+                    <Label
+                      htmlFor="dateOfBirth"
+                      className="text-sm font-medium text-gray-700"
+                    >
+                      Date of Birth
+                    </Label>
                     <Input
                       id="dateOfBirth"
                       type="date"
@@ -405,7 +489,12 @@ export default function EditPatientPage() {
 
                 <div className="space-y-4">
                   <div>
-                    <Label htmlFor="gender" className="text-sm font-medium text-gray-700">Gender</Label>
+                    <Label
+                      htmlFor="gender"
+                      className="text-sm font-medium text-gray-700"
+                    >
+                      Gender
+                    </Label>
                     <Select
                       value={watch("gender")}
                       onValueChange={(value) => setValue("gender", value)}
@@ -414,7 +503,9 @@ export default function EditPatientPage() {
                         <SelectValue placeholder="Select gender" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="not_specified">📝 Not specified</SelectItem>
+                        <SelectItem value="not_specified">
+                          📝 Not specified
+                        </SelectItem>
                         <SelectItem value="male">👨 Male</SelectItem>
                         <SelectItem value="female">👩 Female</SelectItem>
                         <SelectItem value="other">📋 Other</SelectItem>
@@ -423,7 +514,12 @@ export default function EditPatientPage() {
                   </div>
 
                   <div>
-                    <Label htmlFor="bloodType" className="text-sm font-medium text-gray-700">Blood Type</Label>
+                    <Label
+                      htmlFor="bloodType"
+                      className="text-sm font-medium text-gray-700"
+                    >
+                      Blood Type
+                    </Label>
                     <Select
                       value={watch("bloodType")}
                       onValueChange={(value) => setValue("bloodType", value)}
@@ -446,7 +542,12 @@ export default function EditPatientPage() {
                   </div>
 
                   <div>
-                    <Label htmlFor="status" className="text-sm font-medium text-gray-700">Account Status</Label>
+                    <Label
+                      htmlFor="status"
+                      className="text-sm font-medium text-gray-700"
+                    >
+                      Account Status
+                    </Label>
                     <Select
                       value={watch("status")}
                       onValueChange={(value) => setValue("status", value)}
@@ -462,7 +563,12 @@ export default function EditPatientPage() {
                   </div>
 
                   <div>
-                    <Label htmlFor="address" className="text-sm font-medium text-gray-700">Home Address</Label>
+                    <Label
+                      htmlFor="address"
+                      className="text-sm font-medium text-gray-700"
+                    >
+                      Home Address
+                    </Label>
                     <Textarea
                       id="address"
                       {...register("address")}
@@ -478,7 +584,7 @@ export default function EditPatientPage() {
         </ModernSectionCard>
 
         {/* Modern Emergency Contact */}
-        <ModernSectionCard 
+        <ModernSectionCard
           title="Emergency Contact Information"
           description="Primary emergency contact person for medical emergencies and urgent situations"
           icon={Shield}
@@ -493,12 +599,18 @@ export default function EditPatientPage() {
                   </span>
                 </div>
                 <p className="text-sm text-amber-700 mt-2">
-                  This person will be contacted in case of medical emergencies when the patient cannot be reached.
+                  This person will be contacted in case of medical emergencies
+                  when the patient cannot be reached.
                 </p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <Label htmlFor="emergencyContact" className="text-sm font-medium text-gray-700">Emergency Contact Name</Label>
+                  <Label
+                    htmlFor="emergencyContact"
+                    className="text-sm font-medium text-gray-700"
+                  >
+                    Emergency Contact Name
+                  </Label>
                   <Input
                     id="emergencyContact"
                     {...register("emergencyContact")}
@@ -507,7 +619,12 @@ export default function EditPatientPage() {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="emergencyPhone" className="text-sm font-medium text-gray-700">Emergency Contact Phone</Label>
+                  <Label
+                    htmlFor="emergencyPhone"
+                    className="text-sm font-medium text-gray-700"
+                  >
+                    Emergency Contact Phone
+                  </Label>
                   <Input
                     id="emergencyPhone"
                     type="tel"
@@ -522,7 +639,7 @@ export default function EditPatientPage() {
         </ModernSectionCard>
 
         {/* Modern Medical Information */}
-        <ModernSectionCard 
+        <ModernSectionCard
           title="Medical Information"
           description="Patient medical history and allergy information critical for safe healthcare delivery"
           icon={Heart}
@@ -530,7 +647,12 @@ export default function EditPatientPage() {
           <div className="p-6 space-y-6">
             <ModernFormSection title="Medical History" icon={Heart}>
               <div className="space-y-2">
-                <Label htmlFor="medicalHistory" className="text-sm font-medium text-gray-700">Previous Medical History</Label>
+                <Label
+                  htmlFor="medicalHistory"
+                  className="text-sm font-medium text-gray-700"
+                >
+                  Previous Medical History
+                </Label>
                 <Textarea
                   id="medicalHistory"
                   {...register("medicalHistory")}
@@ -538,10 +660,13 @@ export default function EditPatientPage() {
                   className="border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200 resize-none"
                   placeholder="Include previous medical conditions, surgeries, hospitalizations, chronic illnesses, medications, or any significant health events..."
                 />
-                <p className="text-xs text-gray-600">This information helps healthcare providers understand the patient's medical background</p>
+                <p className="text-xs text-gray-600">
+                  This information helps healthcare providers understand the
+                  patient's medical background
+                </p>
               </div>
             </ModernFormSection>
-            
+
             <ModernFormSection title="Allergy Information" icon={AlertTriangle}>
               <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
                 <div className="flex items-center gap-2">
@@ -551,11 +676,17 @@ export default function EditPatientPage() {
                   </span>
                 </div>
                 <p className="text-sm text-red-700 mt-2">
-                  Please update all known allergies to prevent dangerous reactions during treatment.
+                  Please update all known allergies to prevent dangerous
+                  reactions during treatment.
                 </p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="allergies" className="text-sm font-medium text-gray-700">Known Allergies</Label>
+                <Label
+                  htmlFor="allergies"
+                  className="text-sm font-medium text-gray-700"
+                >
+                  Known Allergies
+                </Label>
                 <Textarea
                   id="allergies"
                   {...register("allergies")}
@@ -563,14 +694,16 @@ export default function EditPatientPage() {
                   className="border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200 resize-none"
                   placeholder="List all known allergies including: food allergies (nuts, shellfish), medication allergies (penicillin, aspirin), environmental allergies (latex, pollen), and any adverse reactions..."
                 />
-                <p className="text-xs text-gray-600">If no known allergies, you can leave this field blank</p>
+                <p className="text-xs text-gray-600">
+                  If no known allergies, you can leave this field blank
+                </p>
               </div>
             </ModernFormSection>
           </div>
         </ModernSectionCard>
 
         {/* Modern Account Access */}
-        <ModernSectionCard 
+        <ModernSectionCard
           title="Patient Portal Access"
           description="Generate and manage login credentials for patient portal access and account management"
           icon={UserPlus}
@@ -582,9 +715,13 @@ export default function EditPatientPage() {
                   <div className="w-16 h-16 mx-auto mb-4 bg-blue-100 rounded-full flex items-center justify-center">
                     <UserPlus className="h-8 w-8 text-blue-600" />
                   </div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">No Portal Credentials Generated</h3>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                    No Portal Credentials Generated
+                  </h3>
                   <p className="text-sm text-gray-600 mb-6 max-w-md mx-auto">
-                    Generate secure login credentials to give this patient access to the patient portal for viewing appointments, medical records, and communications.
+                    Generate secure login credentials to give this patient
+                    access to the patient portal for viewing appointments,
+                    medical records, and communications.
                   </p>
                   <Button
                     type="button"
@@ -615,15 +752,22 @@ export default function EditPatientPage() {
               ) : (
                 <div className="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-200 rounded-lg p-6 space-y-4">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-lg font-bold text-green-900">✅ Generated Portal Credentials</h4>
-                    <Badge variant="outline" className="bg-green-100 text-green-700 border-green-300">
+                    <h4 className="text-lg font-bold text-green-900">
+                      ✅ Generated Portal Credentials
+                    </h4>
+                    <Badge
+                      variant="outline"
+                      className="bg-green-100 text-green-700 border-green-300"
+                    >
                       Ready to Use
                     </Badge>
                   </div>
-                  
+
                   <div className="space-y-4">
                     <div>
-                      <Label className="text-sm font-medium text-gray-700">Username</Label>
+                      <Label className="text-sm font-medium text-gray-700">
+                        Username
+                      </Label>
                       <div className="flex items-center space-x-2 mt-1">
                         <Input
                           value={generatedCredentials.username}
@@ -634,7 +778,12 @@ export default function EditPatientPage() {
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => copyToClipboard(generatedCredentials.username, "Username")}
+                          onClick={() =>
+                            copyToClipboard(
+                              generatedCredentials.username,
+                              "Username"
+                            )
+                          }
                           className="h-11 px-4 border-2 border-gray-300 hover:border-blue-400 bg-white hover:bg-blue-50 transition-all duration-200"
                         >
                           {copiedField === "Username" ? (
@@ -647,7 +796,9 @@ export default function EditPatientPage() {
                     </div>
 
                     <div>
-                      <Label className="text-sm font-medium text-gray-700">Temporary Password</Label>
+                      <Label className="text-sm font-medium text-gray-700">
+                        Temporary Password
+                      </Label>
                       <div className="flex items-center space-x-2 mt-1">
                         <div className="relative flex-1">
                           <Input
@@ -674,7 +825,12 @@ export default function EditPatientPage() {
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => copyToClipboard(generatedCredentials.password, "Password")}
+                          onClick={() =>
+                            copyToClipboard(
+                              generatedCredentials.password,
+                              "Password"
+                            )
+                          }
                           className="h-11 px-4 border-2 border-gray-300 hover:border-blue-400 bg-white hover:bg-blue-50 transition-all duration-200"
                         >
                           {copiedField === "Password" ? (
@@ -690,7 +846,8 @@ export default function EditPatientPage() {
                   <div className="pt-4 border-t border-green-200">
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                       <p className="text-sm text-green-800 font-medium">
-                        🔒 Patient will be required to change password on first login
+                        🔒 Patient will be required to change password on first
+                        login
                       </p>
                       <Button
                         type="button"
@@ -719,7 +876,7 @@ export default function EditPatientPage() {
           >
             Cancel
           </Button>
-          
+
           <div className="flex flex-col sm:flex-row items-center gap-3">
             {isDirty && (
               <div className="flex items-center gap-2 text-sm text-amber-600 bg-amber-50 px-3 py-1 rounded-full border border-amber-200">

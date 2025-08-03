@@ -1,9 +1,21 @@
 "use client";
 
 import React from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { designSystem, getColorScheme, getCardClasses, getButtonClasses, getHeaderClasses } from "@/lib/designSystem";
+import {
+  designSystem,
+  getColorScheme,
+  getCardClasses,
+  getButtonClasses,
+  getHeaderClasses,
+} from "@/lib/designSystem";
 import { LucideIcon } from "lucide-react";
 
 // Modern Page Header Component
@@ -11,13 +23,22 @@ interface ModernPageHeaderProps {
   title: string;
   description?: string;
   icon?: LucideIcon;
-  variant?: 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'secondary' | 'neutral';
+  breadcrumb?: any;
+  variant?:
+    | "primary"
+    | "success"
+    | "warning"
+    | "danger"
+    | "info"
+    | "secondary"
+    | "neutral";
   actions?: React.ReactNode;
   stats?: {
     label: string;
     value: string | number;
-    trend?: 'up' | 'down' | 'neutral';
+    trend?: "up" | "down" | "neutral";
     icon?: LucideIcon;
+    color?: "green" | "red" | "yellow" | "blue";
   }[];
 }
 
@@ -25,15 +46,17 @@ export const ModernPageHeader: React.FC<ModernPageHeaderProps> = ({
   title,
   description,
   icon: Icon,
-  variant = 'primary',
+  variant = "primary",
   actions,
-  stats = []
+  stats = [],
 }) => {
   const colorScheme = getColorScheme(variant);
-  
+
   return (
-    <Card className={`${getCardClasses('base')} mb-6`}>
-      <CardHeader className={`${getHeaderClasses(variant)} ${colorScheme.gradient}`}>
+    <Card className={`${getCardClasses("base")} mb-6`}>
+      <CardHeader
+        className={`${getHeaderClasses(variant)} ${colorScheme.gradient}`}
+      >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             {Icon && (
@@ -52,7 +75,7 @@ export const ModernPageHeader: React.FC<ModernPageHeaderProps> = ({
               )}
             </div>
           </div>
-          
+
           {(actions || stats.length > 0) && (
             <div className="flex items-center gap-4">
               {stats.map((stat, index) => (
@@ -60,9 +83,7 @@ export const ModernPageHeader: React.FC<ModernPageHeaderProps> = ({
                   <div className="text-2xl font-bold text-white">
                     {stat.value}
                   </div>
-                  <div className="text-sm text-white/70">
-                    {stat.label}
-                  </div>
+                  <div className="text-sm text-white/70">{stat.label}</div>
                 </div>
               ))}
               {actions}
@@ -79,7 +100,14 @@ interface ModernSectionCardProps {
   title: string;
   description?: string;
   icon?: LucideIcon;
-  variant?: 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'secondary' | 'neutral';
+  variant?:
+    | "primary"
+    | "success"
+    | "warning"
+    | "danger"
+    | "info"
+    | "secondary"
+    | "neutral";
   children: React.ReactNode;
   actions?: React.ReactNode;
   loading?: boolean;
@@ -90,17 +118,17 @@ export const ModernSectionCard: React.FC<ModernSectionCardProps> = ({
   title,
   description,
   icon: Icon,
-  variant = 'primary',
+  variant = "primary",
   children,
   actions,
   loading = false,
-  className = ""
+  className = "",
 }) => {
-  const colorScheme = getColorScheme(variant);
-  
+  const colorScheme = getColorScheme(variant) || getColorScheme("primary");
+
   if (loading) {
     return (
-      <Card className={`${getCardClasses('base')} ${className}`}>
+      <Card className={`${getCardClasses("base")} ${className}`}>
         <CardHeader className="animate-pulse">
           <div className="h-6 bg-gray-300 rounded w-1/3 mb-2"></div>
           <div className="h-4 bg-gray-300 rounded w-1/2"></div>
@@ -115,10 +143,12 @@ export const ModernSectionCard: React.FC<ModernSectionCardProps> = ({
       </Card>
     );
   }
-  
+
   return (
-    <Card className={`${getCardClasses('elevated')} ${className}`}>
-      <CardHeader className={`${getHeaderClasses(variant)} ${colorScheme.gradient}`}>
+    <Card className={`${getCardClasses("elevated")} ${className}`}>
+      <CardHeader
+        className={`${getHeaderClasses(variant)} ${colorScheme.gradient}`}
+      >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             {Icon && (
@@ -140,9 +170,7 @@ export const ModernSectionCard: React.FC<ModernSectionCardProps> = ({
           {actions}
         </div>
       </CardHeader>
-      <CardContent className="p-6">
-        {children}
-      </CardContent>
+      <CardContent className="p-6">{children}</CardContent>
     </Card>
   );
 };
@@ -153,7 +181,14 @@ interface ModernStatsCardProps {
   value: string | number;
   description?: string;
   icon?: LucideIcon;
-  variant?: 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'secondary' | 'neutral';
+  variant?:
+    | "primary"
+    | "success"
+    | "warning"
+    | "danger"
+    | "info"
+    | "secondary"
+    | "neutral";
   trend?: {
     value: string;
     isPositive: boolean;
@@ -166,43 +201,43 @@ export const ModernStatsCard: React.FC<ModernStatsCardProps> = ({
   value,
   description,
   icon: Icon,
-  variant = 'primary',
+  variant = "primary",
   trend,
-  onClick
+  onClick,
 }) => {
   const colorScheme = getColorScheme(variant);
   const isClickable = !!onClick;
-  
+
   return (
-    <Card 
-      className={`${getCardClasses(isClickable ? 'interactive' : 'elevated')} bg-gradient-to-br ${colorScheme.bg}/30`}
+    <Card
+      className={`${getCardClasses(
+        isClickable ? "interactive" : "elevated"
+      )} bg-gradient-to-br ${colorScheme.bg}/30`}
       onClick={onClick}
     >
       <CardContent className="p-6">
         <div className="flex items-center justify-between">
           <div className="space-y-2">
-            <p className="text-sm font-medium text-gray-600">
-              {title}
-            </p>
-            <p className="text-3xl font-bold text-gray-900">
-              {value}
-            </p>
+            <p className="text-sm font-medium text-gray-600">{title}</p>
+            <p className="text-3xl font-bold text-gray-900">{value}</p>
             {description && (
-              <p className="text-sm text-gray-500">
-                {description}
-              </p>
+              <p className="text-sm text-gray-500">{description}</p>
             )}
             {trend && (
-              <div className={`flex items-center gap-1 text-sm font-medium ${
-                trend.isPositive ? 'text-emerald-600' : 'text-red-600'
-              }`}>
+              <div
+                className={`flex items-center gap-1 text-sm font-medium ${
+                  trend.isPositive ? "text-emerald-600" : "text-red-600"
+                }`}
+              >
                 <span>{trend.value}</span>
               </div>
             )}
           </div>
-          
+
           {Icon && (
-            <div className={`p-4 rounded-2xl ${colorScheme.gradient} shadow-lg`}>
+            <div
+              className={`p-4 rounded-2xl ${colorScheme.gradient} shadow-lg`}
+            >
               <Icon className="h-8 w-8 text-white" />
             </div>
           )}
@@ -217,7 +252,14 @@ interface ModernActionCardProps {
   title: string;
   description?: string;
   icon?: LucideIcon;
-  variant?: 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'secondary' | 'neutral';
+  variant?:
+    | "primary"
+    | "success"
+    | "warning"
+    | "danger"
+    | "info"
+    | "secondary"
+    | "neutral";
   onClick?: () => void;
   disabled?: boolean;
 }
@@ -226,31 +268,29 @@ export const ModernActionCard: React.FC<ModernActionCardProps> = ({
   title,
   description,
   icon: Icon,
-  variant = 'primary',
+  variant = "primary",
   onClick,
-  disabled = false
+  disabled = false,
 }) => {
   const colorScheme = getColorScheme(variant);
-  
+
   return (
-    <Card 
-      className={`${getCardClasses('interactive')} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+    <Card
+      className={`${getCardClasses("interactive")} ${
+        disabled ? "opacity-50 cursor-not-allowed" : ""
+      }`}
       onClick={disabled ? undefined : onClick}
     >
       <CardContent className="p-6 text-center">
         {Icon && (
-          <div className={`inline-flex p-4 rounded-2xl ${colorScheme.gradient} shadow-lg mb-4`}>
+          <div
+            className={`inline-flex p-4 rounded-2xl ${colorScheme.gradient} shadow-lg mb-4`}
+          >
             <Icon className="h-8 w-8 text-white" />
           </div>
         )}
-        <h3 className="text-lg font-semibold text-gray-900 mb-2">
-          {title}
-        </h3>
-        {description && (
-          <p className="text-sm text-gray-600">
-            {description}
-          </p>
-        )}
+        <h3 className="text-lg font-semibold text-gray-900 mb-2">{title}</h3>
+        {description && <p className="text-sm text-gray-600">{description}</p>}
       </CardContent>
     </Card>
   );
@@ -260,37 +300,39 @@ export const ModernActionCard: React.FC<ModernActionCardProps> = ({
 interface ModernButtonProps {
   children: React.ReactNode;
   variant?: keyof typeof designSystem.components.button;
-  size?: 'sm' | 'md' | 'lg';
+  size?: "sm" | "md" | "lg";
   icon?: LucideIcon;
   loading?: boolean;
   disabled?: boolean;
   onClick?: () => void;
   className?: string;
-  type?: 'button' | 'submit' | 'reset';
+  type?: "button" | "submit" | "reset";
 }
 
 export const ModernButton: React.FC<ModernButtonProps> = ({
   children,
-  variant = 'primary',
-  size = 'md',
+  variant = "primary",
+  size = "md",
   icon: Icon,
   loading = false,
   disabled = false,
   onClick,
-  className = '',
-  type = 'button'
+  className = "",
+  type = "button",
 }) => {
   const sizeClasses = {
-    sm: 'px-3 py-1.5 text-sm',
-    md: 'px-4 py-2 text-base',
-    lg: 'px-6 py-3 text-lg'
+    sm: "px-3 py-1.5 text-sm",
+    md: "px-4 py-2 text-base",
+    lg: "px-6 py-3 text-lg",
   };
-  
+
   return (
     <Button
       type={type}
-      className={`${getButtonClasses(variant)} ${sizeClasses[size]} ${className} ${
-        loading || disabled ? 'opacity-50 cursor-not-allowed' : ''
+      className={`${getButtonClasses(variant)} ${
+        sizeClasses[size]
+      } ${className} ${
+        loading || disabled ? "opacity-50 cursor-not-allowed" : ""
       }`}
       onClick={disabled || loading ? undefined : onClick}
       disabled={disabled || loading}
@@ -322,23 +364,17 @@ export const ModernFormSection: React.FC<ModernFormSectionProps> = ({
   title,
   description,
   children,
-  className = ""
+  className = "",
 }) => {
   return (
-    <div className={`${getCardClasses('base')} p-6 ${className}`}>
+    <div className={`${getCardClasses("base")} p-6 ${className}`}>
       <div className="mb-6">
-        <h3 className="text-lg font-semibold text-gray-900">
-          {title}
-        </h3>
+        <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
         {description && (
-          <p className="text-sm text-gray-600 mt-1">
-            {description}
-          </p>
+          <p className="text-sm text-gray-600 mt-1">{description}</p>
         )}
       </div>
-      <div className="space-y-4">
-        {children}
-      </div>
+      <div className="space-y-4">{children}</div>
     </div>
   );
 };
@@ -358,7 +394,7 @@ export const ModernEmptyState: React.FC<ModernEmptyStateProps> = ({
   title,
   description,
   icon: Icon,
-  action
+  action,
 }) => {
   return (
     <div className="text-center py-12">
@@ -367,18 +403,12 @@ export const ModernEmptyState: React.FC<ModernEmptyStateProps> = ({
           <Icon className="h-12 w-12 text-gray-400" />
         </div>
       )}
-      <h3 className="text-lg font-medium text-gray-900 mb-2">
-        {title}
-      </h3>
+      <h3 className="text-lg font-medium text-gray-900 mb-2">{title}</h3>
       {description && (
-        <p className="text-gray-600 mb-6 max-w-md mx-auto">
-          {description}
-        </p>
+        <p className="text-gray-600 mb-6 max-w-md mx-auto">{description}</p>
       )}
       {action && (
-        <ModernButton onClick={action.onClick}>
-          {action.label}
-        </ModernButton>
+        <ModernButton onClick={action.onClick}>{action.label}</ModernButton>
       )}
     </div>
   );
@@ -392,21 +422,15 @@ interface ModernLoadingStateProps {
 
 export const ModernLoadingState: React.FC<ModernLoadingStateProps> = ({
   title = "Loading...",
-  description
+  description,
 }) => {
   return (
     <div className="text-center py-12">
       <div className="inline-flex p-4 rounded-full bg-blue-100 mb-4">
         <div className="w-8 h-8 border-3 border-blue-300 border-t-blue-600 rounded-full animate-spin"></div>
       </div>
-      <h3 className="text-lg font-medium text-gray-900 mb-2">
-        {title}
-      </h3>
-      {description && (
-        <p className="text-gray-600">
-          {description}
-        </p>
-      )}
+      <h3 className="text-lg font-medium text-gray-900 mb-2">{title}</h3>
+      {description && <p className="text-gray-600">{description}</p>}
     </div>
   );
 };

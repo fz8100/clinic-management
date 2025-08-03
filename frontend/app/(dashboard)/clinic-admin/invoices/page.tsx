@@ -16,8 +16,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { ModernPageHeader, ModernSectionCard, ModernStatsCard } from '@/components/ui/modern/ModernComponents';
-import { designSystem, getColorScheme, getStatusColor } from '@/lib/designSystem';
+import {
+  ModernPageHeader,
+  ModernSectionCard,
+  ModernStatsCard,
+} from "@/components/ui/modern/ModernComponents";
+import {
+  designSystem,
+  getColorScheme,
+  getStatusColor,
+} from "@/lib/designSystem";
 import {
   Table,
   TableBody,
@@ -60,9 +68,11 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
+  AlertTriangle,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/useToast";
+import { getInvoiceStatusColor } from "./invoice-utils";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -132,35 +142,6 @@ export default function InvoicesPage() {
   const hasMore = invoicesData?.hasMore || false;
 
   // Helper functions
-  const getInvoiceStatusColor = (status: string) => {
-    switch (status) {
-      case "pending":
-        return "pending";
-      case "sent":
-        return "scheduled";
-      case "paid":
-        return "completed";
-      case "overdue":
-        return "overdue";
-      case "cancelled":
-        return "cancelled";
-      default:
-        return "pending";
-    }
-  };
-
-  const getInvoiceStats = () => {
-    const totalInvoices = invoices.length;
-    const pendingInvoices = invoices.filter(inv => inv.status === 'pending').length;
-    const overdueInvoices = invoices.filter(inv => isOverdue(inv)).length;
-    const totalAmount = invoices.reduce((sum, inv) => sum + inv.total, 0);
-    const paidAmount = invoices.filter(inv => inv.status === 'paid').reduce((sum, inv) => sum + inv.total, 0);
-    
-    return { totalInvoices, pendingInvoices, overdueInvoices, totalAmount, paidAmount };
-  };
-
-  const stats = getInvoiceStats();
-
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
@@ -181,6 +162,28 @@ export default function InvoicesPage() {
       invoice.status !== "cancelled"
     );
   };
+
+  const getInvoiceStats = () => {
+    const totalInvoices = invoices.length;
+    const pendingInvoices = invoices.filter(
+      (inv) => inv.status === "pending"
+    ).length;
+    const overdueInvoices = invoices.filter((inv) => isOverdue(inv)).length;
+    const totalAmount = invoices.reduce((sum, inv) => sum + inv.total, 0);
+    const paidAmount = invoices
+      .filter((inv) => inv.status === "paid")
+      .reduce((sum, inv) => sum + inv.total, 0);
+
+    return {
+      totalInvoices,
+      pendingInvoices,
+      overdueInvoices,
+      totalAmount,
+      paidAmount,
+    };
+  };
+
+  const stats = getInvoiceStats();
 
   // Event handlers
   const handleSearch = (value: string) => {
@@ -292,17 +295,35 @@ export default function InvoicesPage() {
         description="Create, track, and manage patient invoices with comprehensive billing and payment tracking"
         icon={FileText}
         variant="primary"
-        breadcrumb={[
-          { label: "Invoice Management" }
-        ]}
+        breadcrumb={[{ label: "Invoice Management" }]}
         stats={[
-          { label: "Total Invoices", value: stats.totalInvoices.toString(), icon: FileText, color: "blue" },
-          { label: "Pending", value: stats.pendingInvoices.toString(), icon: ArrowUpDown, color: "yellow" },
-          { label: "Overdue", value: stats.overdueInvoices.toString(), icon: ArrowDown, color: "red" },
-          { label: "Total Revenue", value: formatCurrency(stats.totalAmount), icon: ArrowUp, color: "green" }
+          {
+            label: "Total Invoices",
+            value: stats.totalInvoices.toString(),
+            icon: FileText,
+            color: "blue",
+          },
+          {
+            label: "Pending",
+            value: stats.pendingInvoices.toString(),
+            icon: ArrowUpDown,
+            color: "yellow",
+          },
+          {
+            label: "Overdue",
+            value: stats.overdueInvoices.toString(),
+            icon: ArrowDown,
+            color: "red",
+          },
+          {
+            label: "Total Revenue",
+            value: formatCurrency(stats.totalAmount),
+            icon: ArrowUp,
+            color: "green",
+          },
         ]}
         actions={
-          <Button 
+          <Button
             onClick={handleAddInvoice}
             className="h-11 px-6 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
           >
@@ -312,74 +333,60 @@ export default function InvoicesPage() {
         }
       />
 
-      {/* Modern Search and Filters */}
-      <ModernSectionCard 
-        title="Search & Filtering"
-        description="Find invoices by number, patient name, or use advanced sorting options for better organization"
-        icon={Search}
-        actions={
-          <span className="text-sm font-medium text-gray-600">
-            {invoicesData?.count || 0} invoices found
-          </span>
-        }
-      >
-        <div className="p-6">
-          <div className="flex flex-col md:flex-row gap-4">
-            {/* Modern Search */}
-            <div className="flex-1">
-              <div className="relative">
-                <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search invoices by number, patient name, or amount..."
-                  value={search}
-                  onChange={(e) => handleSearch(e.target.value)}
-                  className="pl-10 h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
-                />
-              </div>
-            </div>
-
-            {/* Modern Sort Options */}
-            <div className="w-full md:w-64">
-              <Select
-                value={`${sortBy}-${sortOrder}`}
-                onValueChange={(value) => {
-                  const [field, order] = value.split("-") as [
-                    SortField,
-                    SortOrder
-                  ];
-                  setSortBy(field);
-                  setSortOrder(order);
-                  setCurrentPage(1);
-                }}
-              >
-                <SelectTrigger className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200">
-                  <SelectValue placeholder="Sort by..." />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="createdAt-desc">📅 Newest First</SelectItem>
-                  <SelectItem value="createdAt-asc">📅 Oldest First</SelectItem>
-                  <SelectItem value="amount-desc">💰 Highest Amount</SelectItem>
-                  <SelectItem value="amount-asc">💰 Lowest Amount</SelectItem>
-                  <SelectItem value="patientName-asc">👤 Patient A-Z</SelectItem>
-                  <SelectItem value="patientName-desc">👤 Patient Z-A</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </div>
-      </ModernSectionCard>
-
       {/* Modern Invoices Table */}
-      <ModernSectionCard 
+      <ModernSectionCard
         title="Invoices"
         description="Manage patient invoices with comprehensive billing tracking and payment status monitoring"
         icon={FileText}
+        variant="primary"
         actions={
           <span className="text-sm font-medium text-gray-600">
             {invoicesData?.count || 0} invoices found
           </span>
         }
       >
+        <div className="flex flex-col md:flex-row gap-4">
+          {/* Modern Search */}
+          <div className="flex-1">
+            <div className="relative">
+              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search invoices by number, patient name, or amount..."
+                value={search}
+                onChange={(e) => handleSearch(e.target.value)}
+                className="pl-10 h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
+              />
+            </div>
+          </div>
+
+          {/* Modern Sort Options */}
+          <div className="w-full md:w-64">
+            <Select
+              value={`${sortBy}-${sortOrder}`}
+              onValueChange={(value) => {
+                const [field, order] = value.split("-") as [
+                  SortField,
+                  SortOrder
+                ];
+                setSortBy(field);
+                setSortOrder(order);
+                setCurrentPage(1);
+              }}
+            >
+              <SelectTrigger className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200">
+                <SelectValue placeholder="Sort by..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="createdAt-desc">📅 Newest First</SelectItem>
+                <SelectItem value="createdAt-asc">📅 Oldest First</SelectItem>
+                <SelectItem value="amount-desc">💰 Highest Amount</SelectItem>
+                <SelectItem value="amount-asc">💰 Lowest Amount</SelectItem>
+                <SelectItem value="patientName-asc">👤 Patient A-Z</SelectItem>
+                <SelectItem value="patientName-desc">👤 Patient Z-A</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
         <div className="p-6">
           <div className="overflow-x-auto">
             <Table>
@@ -431,10 +438,9 @@ export default function InvoicesPage() {
                         No invoices found
                       </h3>
                       <p className="text-sm text-gray-600 mb-6">
-                        {search ? 
-                          "Try adjusting your search terms to find the invoices you're looking for." :
-                          "Get started by creating your first invoice for a patient."
-                        }
+                        {search
+                          ? "Try adjusting your search terms to find the invoices you're looking for."
+                          : "Get started by creating your first invoice for a patient."}
                       </p>
                       {!search && (
                         <Button
@@ -449,7 +455,10 @@ export default function InvoicesPage() {
                   </TableRow>
                 ) : (
                   invoices.map((invoice) => (
-                    <TableRow key={invoice.invoiceId} className="hover:bg-gray-50 transition-colors">
+                    <TableRow
+                      key={invoice.invoiceId}
+                      className="hover:bg-gray-50 transition-colors"
+                    >
                       <TableCell>
                         <div className="flex flex-col">
                           <span className="font-semibold text-gray-900">
@@ -471,14 +480,19 @@ export default function InvoicesPage() {
                             {formatCurrency(invoice.total)}
                           </span>
                           <span className="text-sm text-gray-500">
-                            Tax: {formatCurrency(invoice.taxAmount)} ({invoice.taxName})
+                            Tax: {formatCurrency(invoice.taxAmount)} (
+                            {invoice.taxName})
                           </span>
                         </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col">
                           <span
-                            className={`font-medium ${isOverdue(invoice) ? "text-red-600" : "text-gray-900"}`}
+                            className={`font-medium ${
+                              isOverdue(invoice)
+                                ? "text-red-600"
+                                : "text-gray-900"
+                            }`}
                           >
                             {formatDate(invoice.dueDate)}
                           </span>
@@ -491,9 +505,30 @@ export default function InvoicesPage() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${getColorScheme(getInvoiceStatusColor(invoice.status) as any).bg} ${getColorScheme(getInvoiceStatusColor(invoice.status) as any).text} ${getColorScheme(getInvoiceStatusColor(invoice.status) as any).border}`}>
-                          <div className={`w-2 h-2 rounded-full mr-2 ${getColorScheme(getInvoiceStatusColor(invoice.status) as any).bg.replace('bg-', 'bg-').replace('-50', '-500')}`}></div>
-                          {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
+                        <span
+                          className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${
+                            getColorScheme(
+                              getInvoiceStatusColor(invoice.status) as any
+                            ).bg
+                          } ${
+                            getColorScheme(
+                              getInvoiceStatusColor(invoice.status) as any
+                            ).text
+                          } ${
+                            getColorScheme(
+                              getInvoiceStatusColor(invoice.status) as any
+                            ).border
+                          }`}
+                        >
+                          <div
+                            className={`w-2 h-2 rounded-full mr-2 ${getColorScheme(
+                              getInvoiceStatusColor(invoice.status) as any
+                            )
+                              .bg.replace("bg-", "bg-")
+                              .replace("-50", "-500")}`}
+                          ></div>
+                          {invoice.status.charAt(0).toUpperCase() +
+                            invoice.status.slice(1)}
                         </span>
                       </TableCell>
                       <TableCell className="text-right">
@@ -559,7 +594,8 @@ export default function InvoicesPage() {
           {totalPages > 1 && (
             <div className="flex items-center justify-between mt-6 pt-4 border-t border-gray-200">
               <div className="text-sm font-medium text-gray-600">
-                Showing page {currentPage} of {totalPages} ({invoicesData?.count || 0} total invoices)
+                Showing page {currentPage} of {totalPages} (
+                {invoicesData?.count || 0} total invoices)
               </div>
               <div className="flex items-center space-x-2">
                 <Button

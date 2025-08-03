@@ -15,8 +15,15 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { ModernPageHeader, ModernSectionCard } from '@/components/ui/modern/ModernComponents';
-import { designSystem, getColorScheme, getStatusColor } from '@/lib/designSystem';
+import {
+  ModernPageHeader,
+  ModernSectionCard,
+} from "@/components/ui/modern/ModernComponents";
+import {
+  designSystem,
+  getColorScheme,
+  getStatusColor,
+} from "@/lib/designSystem";
 import {
   Table,
   TableBody,
@@ -27,12 +34,12 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { 
-  FileText, 
-  ArrowLeft, 
-  Edit, 
-  Send, 
-  Printer, 
+import {
+  FileText,
+  ArrowLeft,
+  Edit,
+  Send,
+  Printer,
   Download,
   Calendar,
   User,
@@ -40,9 +47,10 @@ import {
   Hash,
   AlertTriangle,
   Building,
-  Receipt
+  Receipt,
 } from "lucide-react";
 import { useToast } from "@/hooks/useToast";
+import { getInvoiceStatusColor } from "../../invoice-utils";
 
 interface ViewInvoicePageProps {
   params: {
@@ -56,10 +64,10 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
   const userRole = useAppSelector(selectUserRole);
 
   const [sendInvoice, { isLoading: isSending }] = useSendInvoiceMutation();
-  const { 
-    data: invoiceData, 
-    isLoading: isLoadingInvoice, 
-    error: invoiceError 
+  const {
+    data: invoiceData,
+    isLoading: isLoadingInvoice,
+    error: invoiceError,
   } = useGetInvoiceQuery(params.invoiceId);
 
   // Access control
@@ -84,7 +92,10 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
 
     try {
       await sendInvoice(invoice.invoiceId).unwrap();
-      toast.success("Invoice sent", `Invoice ${invoice.invoiceNumber} has been sent successfully.`);
+      toast.success(
+        "Invoice sent",
+        `Invoice ${invoice.invoiceNumber} has been sent successfully.`
+      );
     } catch (error) {
       toast.error("Error", "Failed to send invoice. Please try again.");
     }
@@ -103,23 +114,6 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
     }
   };
 
-  const getInvoiceStatusColor = (status: string) => {
-    switch (status) {
-      case "pending":
-        return "pending";
-      case "sent":
-        return "scheduled";
-      case "paid":
-        return "completed";
-      case "overdue":
-        return "overdue";
-      case "cancelled":
-        return "cancelled";
-      default:
-        return "pending";
-    }
-  };
-
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
@@ -134,7 +128,11 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
   const isOverdue = (invoice: any) => {
     const dueDate = new Date(invoice.dueDate);
     const today = new Date();
-    return dueDate < today && invoice.status !== 'paid' && invoice.status !== 'cancelled';
+    return (
+      dueDate < today &&
+      invoice.status !== "paid" &&
+      invoice.status !== "cancelled"
+    );
   };
 
   if (isLoadingInvoice) {
@@ -142,7 +140,9 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
       <div className="flex items-center justify-center h-96">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-          <p className="mt-2 text-sm text-muted-foreground">Loading invoice...</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Loading invoice...
+          </p>
         </div>
       </div>
     );
@@ -192,17 +192,17 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
                   <ArrowLeft className="h-4 w-4 mr-2" />
                   Back to Invoices
                 </Button>
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   onClick={handleEditInvoice}
                   className="h-11 px-6 border-2 border-emerald-300 hover:border-emerald-400 bg-white hover:bg-emerald-50 text-emerald-700 hover:text-emerald-800 transition-all duration-200"
                 >
                   <Edit className="h-4 w-4 mr-2" />
                   Edit Invoice
                 </Button>
-                {invoice.status === 'pending' && (
-                  <Button 
-                    onClick={handleSendInvoice} 
+                {invoice.status === "pending" && (
+                  <Button
+                    onClick={handleSendInvoice}
                     disabled={isSending}
                     className="h-11 px-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5 disabled:opacity-50"
                   >
@@ -219,8 +219,8 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
                     )}
                   </Button>
                 )}
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   onClick={handlePrintInvoice}
                   className="h-11 px-6 border-2 border-purple-300 hover:border-purple-400 bg-white hover:bg-purple-50 text-purple-700 hover:text-purple-800 transition-all duration-200"
                 >
@@ -249,14 +249,38 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
                       <Receipt className="h-8 w-8 text-white" />
                     </div>
                     <div>
-                      <h1 className="text-4xl font-bold text-gray-900 mb-2">INVOICE</h1>
+                      <h1 className="text-4xl font-bold text-gray-900 mb-2">
+                        INVOICE
+                      </h1>
                       <div className="flex items-center space-x-4 text-muted-foreground">
                         <div className="flex items-center bg-blue-50 px-3 py-1 rounded-lg">
                           <Hash className="h-4 w-4 mr-2 text-blue-600" />
-                          <span className="font-mono font-semibold text-blue-800">{invoice.invoiceNumber}</span>
+                          <span className="font-mono font-semibold text-blue-800">
+                            {invoice.invoiceNumber}
+                          </span>
                         </div>
-                        <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${getColorScheme(getInvoiceStatusColor(invoice.status) as any).bg} ${getColorScheme(getInvoiceStatusColor(invoice.status) as any).text} ${getColorScheme(getInvoiceStatusColor(invoice.status) as any).border}`}>
-                          <div className={`w-2 h-2 rounded-full mr-2 ${getColorScheme(getInvoiceStatusColor(invoice.status) as any).bg.replace('bg-', 'bg-').replace('-50', '-500')}`}></div>
+                        <span
+                          className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${
+                            getColorScheme(
+                              getInvoiceStatusColor(invoice.status) as any
+                            ).bg
+                          } ${
+                            getColorScheme(
+                              getInvoiceStatusColor(invoice.status) as any
+                            ).text
+                          } ${
+                            getColorScheme(
+                              getInvoiceStatusColor(invoice.status) as any
+                            ).border
+                          }`}
+                        >
+                          <div
+                            className={`w-2 h-2 rounded-full mr-2 ${getColorScheme(
+                              getInvoiceStatusColor(invoice.status) as any
+                            )
+                              .bg.replace("bg-", "bg-")
+                              .replace("-50", "-500")}`}
+                          ></div>
                           {invoice.status.toUpperCase()}
                         </span>
                         {isOverdue(invoice) && (
@@ -269,14 +293,20 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
                     </div>
                   </div>
                 </div>
-                
+
                 <div className="text-right bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-xl border border-blue-200">
                   <div className="flex items-center justify-end gap-3 mb-2">
                     <Building className="h-6 w-6 text-blue-600" />
-                    <h2 className="text-2xl font-bold text-blue-900">Your Clinic</h2>
+                    <h2 className="text-2xl font-bold text-blue-900">
+                      Your Clinic
+                    </h2>
                   </div>
-                  <p className="text-blue-700 font-medium">🏥 Healthcare Services</p>
-                  <p className="text-sm text-blue-600 mt-2">Professional Medical Care</p>
+                  <p className="text-blue-700 font-medium">
+                    🏥 Healthcare Services
+                  </p>
+                  <p className="text-sm text-blue-600 mt-2">
+                    Professional Medical Care
+                  </p>
                 </div>
               </div>
 
@@ -290,8 +320,12 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
                   </h3>
                   <div className="space-y-3">
                     <div className="bg-white p-3 rounded-lg border border-emerald-100">
-                      <p className="font-bold text-emerald-800 text-lg">{invoice.patientName}</p>
-                      <p className="text-sm text-emerald-600 font-medium">Patient</p>
+                      <p className="font-bold text-emerald-800 text-lg">
+                        {invoice.patientName}
+                      </p>
+                      <p className="text-sm text-emerald-600 font-medium">
+                        Patient
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -305,24 +339,42 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
                   <div className="space-y-3 text-sm">
                     <div className="bg-white p-3 rounded-lg border border-amber-100">
                       <div className="flex justify-between items-center">
-                        <span className="text-amber-700 font-medium">Issue Date:</span>
-                        <span className="font-semibold text-amber-800">{formatDate(invoice.issueDate)}</span>
+                        <span className="text-amber-700 font-medium">
+                          Issue Date:
+                        </span>
+                        <span className="font-semibold text-amber-800">
+                          {formatDate(invoice.issueDate)}
+                        </span>
                       </div>
                     </div>
                     <div className="bg-white p-3 rounded-lg border border-amber-100">
                       <div className="flex justify-between items-center">
-                        <span className="text-amber-700 font-medium">Due Date:</span>
-                        <span className={`font-semibold ${isOverdue(invoice) ? "text-red-600" : "text-amber-800"}`}>
+                        <span className="text-amber-700 font-medium">
+                          Due Date:
+                        </span>
+                        <span
+                          className={`font-semibold ${
+                            isOverdue(invoice)
+                              ? "text-red-600"
+                              : "text-amber-800"
+                          }`}
+                        >
                           {formatDate(invoice.dueDate)}
-                          {isOverdue(invoice) && <span className="ml-1">⚠️</span>}
+                          {isOverdue(invoice) && (
+                            <span className="ml-1">⚠️</span>
+                          )}
                         </span>
                       </div>
                     </div>
                     {invoice.sentDate && (
                       <div className="bg-white p-3 rounded-lg border border-amber-100">
                         <div className="flex justify-between items-center">
-                          <span className="text-amber-700 font-medium">Sent Date:</span>
-                          <span className="font-semibold text-amber-800">{formatDate(invoice.sentDate)}</span>
+                          <span className="text-amber-700 font-medium">
+                            Sent Date:
+                          </span>
+                          <span className="font-semibold text-amber-800">
+                            {formatDate(invoice.sentDate)}
+                          </span>
                         </div>
                       </div>
                     )}
@@ -338,20 +390,28 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
                   <div className="space-y-3">
                     <div className="bg-white p-3 rounded-lg border border-blue-100">
                       <div className="flex justify-between items-center">
-                        <span className="text-blue-700 font-medium">Subtotal:</span>
-                        <span className="font-semibold text-blue-800">{formatCurrency(invoice.subtotal)}</span>
+                        <span className="text-blue-700 font-medium">
+                          Subtotal:
+                        </span>
+                        <span className="font-semibold text-blue-800">
+                          {formatCurrency(invoice.subtotal)}
+                        </span>
                       </div>
                     </div>
                     <div className="bg-white p-3 rounded-lg border border-blue-100">
                       <div className="flex justify-between items-center">
                         <span className="text-blue-700 font-medium">Tax:</span>
-                        <span className="font-semibold text-blue-800">{formatCurrency(invoice.taxAmount)}</span>
+                        <span className="font-semibold text-blue-800">
+                          {formatCurrency(invoice.taxAmount)}
+                        </span>
                       </div>
                     </div>
                     <div className="bg-gradient-to-r from-blue-500 to-blue-600 p-4 rounded-lg text-white">
                       <div className="flex justify-between items-center">
                         <span className="font-bold text-lg">Total:</span>
-                        <span className="font-bold text-2xl">{formatCurrency(invoice.total)}</span>
+                        <span className="font-bold text-2xl">
+                          {formatCurrency(invoice.total)}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -373,15 +433,26 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-gradient-to-r from-gray-50 to-gray-100">
-                      <TableHead className="font-bold text-gray-800 py-4 px-6">📝 Description</TableHead>
-                      <TableHead className="w-20 font-bold text-gray-800 py-4 px-6 text-center">📊 Qty</TableHead>
-                      <TableHead className="w-24 font-bold text-gray-800 py-4 px-6 text-center">💵 Unit Price</TableHead>
-                      <TableHead className="w-24 font-bold text-gray-800 py-4 px-6 text-right">💰 Amount</TableHead>
+                      <TableHead className="font-bold text-gray-800 py-4 px-6">
+                        📝 Description
+                      </TableHead>
+                      <TableHead className="w-20 font-bold text-gray-800 py-4 px-6 text-center">
+                        📊 Qty
+                      </TableHead>
+                      <TableHead className="w-24 font-bold text-gray-800 py-4 px-6 text-center">
+                        💵 Unit Price
+                      </TableHead>
+                      <TableHead className="w-24 font-bold text-gray-800 py-4 px-6 text-right">
+                        💰 Amount
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {invoice.items.map((item, index) => (
-                      <TableRow key={index} className="hover:bg-blue-50 transition-colors duration-200 border-b border-gray-100">
+                      <TableRow
+                        key={index}
+                        className="hover:bg-blue-50 transition-colors duration-200 border-b border-gray-100"
+                      >
                         <TableCell className="font-semibold text-gray-900 py-4 px-6">
                           <div className="flex items-center gap-3">
                             <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
@@ -416,17 +487,28 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
                   </h4>
                   <div className="space-y-3">
                     <div className="flex justify-between items-center py-2 px-3 bg-white rounded-lg">
-                      <span className="text-gray-600 font-medium">Subtotal:</span>
-                      <span className="font-semibold text-gray-800">{formatCurrency(invoice.subtotal)}</span>
+                      <span className="text-gray-600 font-medium">
+                        Subtotal:
+                      </span>
+                      <span className="font-semibold text-gray-800">
+                        {formatCurrency(invoice.subtotal)}
+                      </span>
                     </div>
                     <div className="flex justify-between items-center py-2 px-3 bg-white rounded-lg">
-                      <span className="text-gray-600 font-medium">{invoice.taxName} ({(invoice.taxRate * 100).toFixed(1)}%):</span>
-                      <span className="font-semibold text-gray-800">{formatCurrency(invoice.taxAmount)}</span>
+                      <span className="text-gray-600 font-medium">
+                        {invoice.taxName} ({(invoice.taxRate * 100).toFixed(1)}
+                        %):
+                      </span>
+                      <span className="font-semibold text-gray-800">
+                        {formatCurrency(invoice.taxAmount)}
+                      </span>
                     </div>
                     <div className="bg-gradient-to-r from-green-500 to-green-600 p-4 rounded-lg text-white">
                       <div className="flex justify-between items-center">
                         <span className="font-bold text-xl">💰 Total:</span>
-                        <span className="font-bold text-2xl">{formatCurrency(invoice.total)}</span>
+                        <span className="font-bold text-2xl">
+                          {formatCurrency(invoice.total)}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -450,7 +532,9 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
                       <FileText className="h-4 w-4 text-white" />
                     </div>
                     <div className="flex-1">
-                      <h4 className="font-semibold text-blue-900 mb-2">💬 Invoice Notes</h4>
+                      <h4 className="font-semibold text-blue-900 mb-2">
+                        💬 Invoice Notes
+                      </h4>
                       <p className="text-blue-800 whitespace-pre-wrap leading-relaxed font-medium">
                         {invoice.notes}
                       </p>
@@ -473,9 +557,12 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
                 <div className="w-16 h-16 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
                   <Building className="h-8 w-8 text-white" />
                 </div>
-                <h3 className="text-2xl font-bold text-emerald-900 mb-2">🙏 Thank You for Your Business!</h3>
+                <h3 className="text-2xl font-bold text-emerald-900 mb-2">
+                  🙏 Thank You for Your Business!
+                </h3>
                 <p className="text-emerald-700 mb-4">
-                  We appreciate your trust in our healthcare services and prompt payment of this invoice.
+                  We appreciate your trust in our healthcare services and prompt
+                  payment of this invoice.
                 </p>
                 <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 inline-block">
                   <p className="text-sm text-emerald-800 font-medium">

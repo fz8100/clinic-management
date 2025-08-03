@@ -39,9 +39,25 @@ import {
 import type { DashboardStats, InventoryAlert } from "./dashboard/types";
 
 // Lazy load dashboard components with memoization
-const StatsCards = React.memo(lazy(() => import("./dashboard/StatsCards").then(m => ({ default: m.StatsCards }))));
-const InventoryAlerts = React.memo(lazy(() => import("./dashboard/InventoryAlerts").then(m => ({ default: m.InventoryAlerts }))));
-const FinancialOverview = React.memo(lazy(() => import("./dashboard/FinancialOverview").then(m => ({ default: m.FinancialOverview }))));
+const StatsCards = React.memo(
+  lazy(() =>
+    import("./dashboard/StatsCards").then((m) => ({ default: m.StatsCards }))
+  )
+);
+const InventoryAlerts = React.memo(
+  lazy(() =>
+    import("./dashboard/InventoryAlerts").then((m) => ({
+      default: m.InventoryAlerts,
+    }))
+  )
+);
+const FinancialOverview = React.memo(
+  lazy(() =>
+    import("./dashboard/FinancialOverview").then((m) => ({
+      default: m.FinancialOverview,
+    }))
+  )
+);
 
 // Import modern chart components
 import {
@@ -78,11 +94,12 @@ export default function ClinicAdminDashboard() {
   const userRole = useAppSelector(selectUserRole);
   const user = useAppSelector(selectCurrentUser);
   const clinicId = useAppSelector(selectUserClinic);
-  const [isInventoryUpdateOpen, setIsInventoryUpdateOpen] = React.useState(false);
+  const [isInventoryUpdateOpen, setIsInventoryUpdateOpen] =
+    React.useState(false);
 
   const { data: staffData, isLoading: isLoadingStaff } = useGetClinicUsersQuery(
     clinicId ? { clinicId } : { clinicId: "" },
-    { 
+    {
       skip: !clinicId,
       // Increase cache time to reduce redundant requests
       keepUnusedDataFor: 300, // 5 minutes
@@ -137,7 +154,7 @@ export default function ClinicAdminDashboard() {
         clinicId: clinicId || "",
         date: new Date().toISOString().split("T")[0],
       },
-      { 
+      {
         skip: !clinicId,
         // Cache daily overview for 1 minute (frequently changing)
         keepUnusedDataFor: 60,
@@ -268,9 +285,13 @@ export default function ClinicAdminDashboard() {
         (a, b) =>
           new Date(a.appointmentDate).getTime() -
           new Date(b.appointmentDate).getTime()
-      )
-      .slice(0, 4); // Show first 4 appointments
+      );
   }, [appointmentsData]);
+
+  // Get only first 2 appointments for display
+  const displayedAppointments = useMemo(() => {
+    return todaysAppointments.slice(0, 2);
+  }, [todaysAppointments]);
 
   // Calculate inventory alerts
   const lowStockItems = useMemo(() => {
@@ -284,30 +305,44 @@ export default function ClinicAdminDashboard() {
   // Calculate total inventory value
   const totalInventoryValue = useMemo(() => {
     if (!inventoryData?.inventory) return 0;
-    return inventoryData.inventory.reduce((total, item) => 
-      total + (item.quantity * item.unitPrice), 0
+    return inventoryData.inventory.reduce(
+      (total, item) => total + item.quantity * item.unitPrice,
+      0
     );
   }, [inventoryData]);
 
   // Calculate dashboard stats
-  const dashboardStats: DashboardStats = useMemo(() => ({
-    totalStaff,
-    totalAppointments: todayAppointments,
-    totalPatients,
-    totalRevenue: monthlyRevenue,
-    totalInventoryValue,
-    criticalAlerts: lowStockItems.length,
-  }), [totalStaff, todayAppointments, totalPatients, monthlyRevenue, totalInventoryValue, lowStockItems]);
+  const dashboardStats: DashboardStats = useMemo(
+    () => ({
+      totalStaff,
+      totalAppointments: todayAppointments,
+      totalPatients,
+      totalRevenue: monthlyRevenue,
+      totalInventoryValue,
+      criticalAlerts: lowStockItems.length,
+    }),
+    [
+      totalStaff,
+      todayAppointments,
+      totalPatients,
+      monthlyRevenue,
+      totalInventoryValue,
+      lowStockItems,
+    ]
+  );
 
   // Convert inventory alerts
-  const inventoryAlerts: InventoryAlert[] = useMemo(() => 
-    lowStockItems.map(item => ({
-      productId: item.productId,
-      productName: item.productName,
-      currentStock: item.quantity,
-      minimumStock: item.minimumStock,
-      category: item.category,
-    })), [lowStockItems]);
+  const inventoryAlerts: InventoryAlert[] = useMemo(
+    () =>
+      lowStockItems.map((item) => ({
+        productId: item.productId,
+        productName: item.productName,
+        currentStock: item.quantity,
+        minimumStock: item.minimumStock,
+        category: item.category,
+      })),
+    [lowStockItems]
+  );
 
   // Redirect if not clinic admin
   if (userRole !== "clinic_admin") {
@@ -338,16 +373,27 @@ export default function ClinicAdminDashboard() {
       </div>
 
       {/* Key Metrics */}
-      <Suspense fallback={
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {Array.from({ length: 6 }).map((_, index) => (
-            <div key={index} className="h-32 bg-gray-100 rounded-lg animate-pulse"></div>
-          ))}
-        </div>
-      }>
-        <StatsCards 
-          stats={dashboardStats} 
-          isLoading={isLoadingStaff || isLoadingAppointments || isLoadingPatients || isLoadingPayments || isLoadingInventory}
+      <Suspense
+        fallback={
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <div
+                key={index}
+                className="h-32 bg-gray-100 rounded-lg animate-pulse"
+              ></div>
+            ))}
+          </div>
+        }
+      >
+        <StatsCards
+          stats={dashboardStats}
+          isLoading={
+            isLoadingStaff ||
+            isLoadingAppointments ||
+            isLoadingPatients ||
+            isLoadingPayments ||
+            isLoadingInventory
+          }
         />
       </Suspense>
 
@@ -414,11 +460,11 @@ export default function ClinicAdminDashboard() {
               <CardDescription className="text-indigo-100 mt-2">
                 Current staff availability and schedule for{" "}
                 <span className="font-semibold text-white">
-                  {new Date().toLocaleDateString('en-US', { 
-                    weekday: 'long', 
-                    year: 'numeric', 
-                    month: 'long', 
-                    day: 'numeric' 
+                  {new Date().toLocaleDateString("en-US", {
+                    weekday: "long",
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
                   })}
                 </span>
               </CardDescription>
@@ -427,9 +473,7 @@ export default function ClinicAdminDashboard() {
               <div className="text-2xl font-bold text-white">
                 {dailyOverviewData?.staffOverview?.length || 0}
               </div>
-              <div className="text-sm text-indigo-200">
-                Staff Members
-              </div>
+              <div className="text-sm text-indigo-200">Staff Members</div>
             </div>
           </div>
         </CardHeader>
@@ -589,9 +633,7 @@ export default function ClinicAdminDashboard() {
                 <div className="text-xl font-bold text-white">
                   {todaysAppointments.length}
                 </div>
-                <div className="text-xs text-cyan-200">
-                  Appointments
-                </div>
+                <div className="text-xs text-cyan-200">Appointments</div>
               </div>
             </div>
           </CardHeader>
@@ -605,53 +647,83 @@ export default function ClinicAdminDashboard() {
                   </p>
                 </div>
               ) : (
-                todaysAppointments.map((appointment) => (
-                  <div
-                    key={appointment.appointmentId}
-                    className="flex items-center justify-between p-3 bg-muted/50 rounded-md"
-                  >
-                    <div className="flex items-center space-x-3">
-                      <div className="text-sm font-medium w-16">
-                        {new Date(
-                          appointment.appointmentDate
-                        ).toLocaleTimeString("en-US", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                          hour12: true,
-                        })}
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium">
-                          {patientsData?.patients?.find(
-                            (p) => p.patientId === appointment.patientId
-                          )?.firstName || "Unknown"}{" "}
-                          {patientsData?.patients?.find(
-                            (p) => p.patientId === appointment.patientId
-                          )?.lastName || "Patient"}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {staffData?.users?.find(
-                            (s) => s.userId === appointment.staffId
-                          )?.firstName || "Staff"}{" "}
-                          • {appointment.type}
-                        </p>
-                      </div>
-                    </div>
-                    <span
-                      className={`text-xs px-2 py-1 rounded-full ${
-                        appointment.status === "confirmed"
-                          ? "bg-success-100 text-success-700"
-                          : appointment.status === "scheduled"
-                          ? "bg-blue-100 text-blue-700"
-                          : appointment.status === "completed"
-                          ? "bg-green-100 text-green-700"
-                          : "bg-warning-100 text-warning-700"
-                      }`}
+                <>
+                  {displayedAppointments.map((appointment) => (
+                    <div
+                      key={appointment.appointmentId}
+                      className="flex items-center justify-between p-3 bg-muted/50 rounded-md cursor-pointer hover:bg-muted/70 transition-colors"
+                      onClick={() => {
+                        // Navigate to appointment details - this will be handled by the appointment details popup
+                        router.push(
+                          `/clinic-admin/appointments/daily?date=${
+                            new Date().toISOString().split("T")[0]
+                          }&appointmentId=${appointment.appointmentId}`
+                        );
+                      }}
                     >
-                      {appointment.status}
-                    </span>
-                  </div>
-                ))
+                      <div className="flex items-center space-x-3">
+                        <div className="text-sm font-medium w-16">
+                          {new Date(
+                            appointment.appointmentDate
+                          ).toLocaleTimeString("en-US", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            hour12: true,
+                          })}
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium">
+                            {patientsData?.patients?.find(
+                              (p) => p.patientId === appointment.patientId
+                            )?.firstName || "Unknown"}{" "}
+                            {patientsData?.patients?.find(
+                              (p) => p.patientId === appointment.patientId
+                            )?.lastName || "Patient"}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {staffData?.users?.find(
+                              (s) => s.userId === appointment.staffId
+                            )?.firstName || "Staff"}{" "}
+                            • {appointment.type}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={`text-xs px-2 py-1 rounded-full ${
+                          appointment.status === "confirmed"
+                            ? "bg-success-100 text-success-700"
+                            : appointment.status === "scheduled"
+                            ? "bg-blue-100 text-blue-700"
+                            : appointment.status === "completed"
+                            ? "bg-green-100 text-green-700"
+                            : "bg-warning-100 text-warning-700"
+                        }`}
+                      >
+                        {appointment.status}
+                      </span>
+                    </div>
+                  ))}
+
+                  {todaysAppointments.length > 2 && (
+                    <div className="flex justify-center pt-4 border-t border-cyan-200/50">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          router.push(
+                            `/clinic-admin/appointments/daily?date=${
+                              new Date().toISOString().split("T")[0]
+                            }`
+                          );
+                        }}
+                        className="bg-white/50 border-cyan-300 text-cyan-700 hover:bg-cyan-50 hover:border-cyan-400 transition-all duration-200"
+                      >
+                        <Calendar className="h-4 w-4 mr-2" />
+                        Show More ({todaysAppointments.length - 2} remaining)
+                      </Button>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </CardContent>
@@ -676,9 +748,7 @@ export default function ClinicAdminDashboard() {
                 <div className="text-xl font-bold text-white">
                   {alertsData?.alerts?.length || 0}
                 </div>
-                <div className="text-xs text-orange-200">
-                  Active Alerts
-                </div>
+                <div className="text-xs text-orange-200">Active Alerts</div>
               </div>
             </div>
           </CardHeader>
@@ -771,27 +841,38 @@ export default function ClinicAdminDashboard() {
       </div>
 
       {/* Financial Analytics Section */}
-      <Suspense fallback={
-        <div className="space-y-6">
-          <div className="h-8 bg-gray-100 rounded animate-pulse mx-auto w-64"></div>
-          <div className="grid gap-6 md:grid-cols-2">
-            {Array.from({ length: 2 }).map((_, index) => (
-              <div key={index} className="h-96 bg-gray-100 rounded-lg animate-pulse"></div>
-            ))}
+      <Suspense
+        fallback={
+          <div className="space-y-6">
+            <div className="h-8 bg-gray-100 rounded animate-pulse mx-auto w-64"></div>
+            <div className="grid gap-6 md:grid-cols-2">
+              {Array.from({ length: 2 }).map((_, index) => (
+                <div
+                  key={index}
+                  className="h-96 bg-gray-100 rounded-lg animate-pulse"
+                ></div>
+              ))}
+            </div>
           </div>
-        </div>
-      }>
-        <FinancialOverview 
+        }
+      >
+        <FinancialOverview
           paymentsData={paymentsData}
           appointmentsData={appointmentsData}
           patientsData={patientsData}
-          isLoading={isLoadingPayments || isLoadingAppointments || isLoadingPatients}
+          isLoading={
+            isLoadingPayments || isLoadingAppointments || isLoadingPatients
+          }
         />
       </Suspense>
 
       {/* Inventory Alerts Section */}
-      <Suspense fallback={<div className="h-96 bg-gray-100 rounded-lg animate-pulse"></div>}>
-        <InventoryAlerts 
+      <Suspense
+        fallback={
+          <div className="h-96 bg-gray-100 rounded-lg animate-pulse"></div>
+        }
+      >
+        <InventoryAlerts
           alerts={inventoryAlerts}
           isLoading={isLoadingInventory}
         />
@@ -814,8 +895,14 @@ export default function ClinicAdminDashboard() {
             </div>
             <div className="flex space-x-2">
               <div className="w-2 h-2 bg-white/60 rounded-full animate-pulse"></div>
-              <div className="w-2 h-2 bg-white/40 rounded-full animate-pulse" style={{ animationDelay: '0.5s' }}></div>
-              <div className="w-2 h-2 bg-white/20 rounded-full animate-pulse" style={{ animationDelay: '1s' }}></div>
+              <div
+                className="w-2 h-2 bg-white/40 rounded-full animate-pulse"
+                style={{ animationDelay: "0.5s" }}
+              ></div>
+              <div
+                className="w-2 h-2 bg-white/20 rounded-full animate-pulse"
+                style={{ animationDelay: "1s" }}
+              ></div>
             </div>
           </div>
         </CardHeader>

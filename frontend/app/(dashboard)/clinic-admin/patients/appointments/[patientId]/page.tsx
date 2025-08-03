@@ -3,7 +3,11 @@
 import React, { useState, useMemo } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { useAppSelector } from "@/hooks/redux";
-import { selectUserRole, selectCurrentUser, selectUserClinic } from "@/store/slices/authSlice";
+import {
+  selectUserRole,
+  selectCurrentUser,
+  selectUserClinic,
+} from "@/store/slices/authSlice";
 import { useGetPatientByIdQuery } from "@/store/api/patientsApi";
 import { useGetAppointmentsQuery } from "@/store/api/appointmentsApi";
 import { useGetClinicUsersQuery } from "@/store/api/usersApi";
@@ -14,8 +18,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { ModernPageHeader, ModernSectionCard, ModernStatsCard } from '@/components/ui/modern/ModernComponents';
-import { designSystem, getColorScheme, getStatusColor } from '@/lib/designSystem';
+import {
+  ModernPageHeader,
+  ModernSectionCard,
+  ModernStatsCard,
+} from "@/components/ui/modern/ModernComponents";
+import {
+  designSystem,
+  getColorScheme,
+  getStatusColor,
+} from "@/lib/designSystem";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -71,13 +83,13 @@ export default function PatientAppointmentHistoryPage() {
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
-  
+
   const userRole = useAppSelector(selectUserRole);
   const user = useAppSelector(selectCurrentUser);
   const clinicId = useAppSelector(selectUserClinic);
-  
+
   const patientId = params.patientId as string;
-  
+
   // State
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
@@ -89,19 +101,15 @@ export default function PatientAppointmentHistoryPage() {
     appointmentType: "",
     dateRange: "",
   });
-  
+
   const itemsPerPage = 10;
 
   // Data queries
-  const { data: patientData, isLoading: isLoadingPatient } = useGetPatientByIdQuery(
-    patientId,
-    { skip: !patientId }
-  );
+  const { data: patientData, isLoading: isLoadingPatient } =
+    useGetPatientByIdQuery(patientId, { skip: !patientId });
 
-  const { data: appointmentsData, isLoading: isLoadingAppointments } = useGetAppointmentsQuery(
-    { patientId: patientId },
-    { skip: !patientId }
-  );
+  const { data: appointmentsData, isLoading: isLoadingAppointments } =
+    useGetAppointmentsQuery({ patientId: patientId }, { skip: !patientId });
 
   const { data: staffData } = useGetClinicUsersQuery(
     clinicId ? { clinicId } : { clinicId: "" },
@@ -114,7 +122,9 @@ export default function PatientAppointmentHistoryPage() {
       <div className="flex items-center justify-center h-96">
         <div className="text-center">
           <Calendar className="mx-auto h-12 w-12 text-muted-foreground" />
-          <h3 className="mt-2 text-sm font-medium text-foreground">Access Denied</h3>
+          <h3 className="mt-2 text-sm font-medium text-foreground">
+            Access Denied
+          </h3>
           <p className="mt-1 text-sm text-muted-foreground">
             You don't have permission to view appointment history.
           </p>
@@ -125,7 +135,8 @@ export default function PatientAppointmentHistoryPage() {
 
   const patient = patientData?.patient;
   const appointments = appointmentsData?.appointments || [];
-  const staffMembers = staffData?.users?.filter(user => user.role === 'staff') || [];
+  const staffMembers =
+    staffData?.users?.filter((user) => user.role === "staff") || [];
 
   // Filter and search logic
   const filteredAppointments = useMemo(() => {
@@ -133,10 +144,12 @@ export default function PatientAppointmentHistoryPage() {
 
     // Apply search filter
     if (searchTerm) {
-      filtered = filtered.filter(appointment => {
-        const staff = staffMembers.find(s => s.userId === appointment.staffId);
-        const staffName = staff ? `${staff.firstName} ${staff.lastName}` : '';
-        
+      filtered = filtered.filter((appointment) => {
+        const staff = staffMembers.find(
+          (s) => s.userId === appointment.staffId
+        );
+        const staffName = staff ? `${staff.firstName} ${staff.lastName}` : "";
+
         return (
           appointment.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
           appointment.notes?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -148,46 +161,54 @@ export default function PatientAppointmentHistoryPage() {
 
     // Apply filters
     if (filters.status) {
-      filtered = filtered.filter(appointment => appointment.status === filters.status);
+      filtered = filtered.filter(
+        (appointment) => appointment.status === filters.status
+      );
     }
 
     if (filters.staffId) {
-      filtered = filtered.filter(appointment => appointment.staffId === filters.staffId);
+      filtered = filtered.filter(
+        (appointment) => appointment.staffId === filters.staffId
+      );
     }
 
     if (filters.appointmentType) {
-      filtered = filtered.filter(appointment => appointment.type === filters.appointmentType);
+      filtered = filtered.filter(
+        (appointment) => appointment.type === filters.appointmentType
+      );
     }
 
     if (filters.dateRange) {
       const now = new Date();
       let startDate: Date;
-      
+
       switch (filters.dateRange) {
-        case 'last7days':
+        case "last7days":
           startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
           break;
-        case 'last30days':
+        case "last30days":
           startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
           break;
-        case 'last90days':
+        case "last90days":
           startDate = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
           break;
-        case 'lastyear':
+        case "lastyear":
           startDate = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
           break;
         default:
           startDate = new Date(0); // Show all
       }
-      
-      filtered = filtered.filter(appointment => 
-        new Date(appointment.appointmentDate) >= startDate
+
+      filtered = filtered.filter(
+        (appointment) => new Date(appointment.appointmentDate) >= startDate
       );
     }
 
     // Sort by date (most recent first)
-    return filtered.sort((a, b) => 
-      new Date(b.appointmentDate).getTime() - new Date(a.appointmentDate).getTime()
+    return filtered.sort(
+      (a, b) =>
+        new Date(b.appointmentDate).getTime() -
+        new Date(a.appointmentDate).getTime()
     );
   }, [appointments, searchTerm, filters, staffMembers]);
 
@@ -201,9 +222,15 @@ export default function PatientAppointmentHistoryPage() {
   const getStatusBadge = (status: string) => {
     const colorScheme = getColorScheme(status as any);
     return (
-      <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${colorScheme.bg} ${colorScheme.text} ${colorScheme.border}`}>
-        <div className={`w-2 h-2 rounded-full mr-2 ${colorScheme.bg.replace('bg-', 'bg-').replace('-50', '-500')}`}></div>
-        {status.charAt(0).toUpperCase() + status.slice(1).replace('-', ' ')}
+      <span
+        className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${colorScheme?.bg} ${colorScheme?.text} ${colorScheme?.border}`}
+      >
+        <div
+          className={`w-2 h-2 rounded-full mr-2 ${colorScheme?.bg
+            .replace("bg-", "bg-")
+            .replace("-50", "-500")}`}
+        ></div>
+        {status.charAt(0).toUpperCase() + status.slice(1).replace("-", " ")}
       </span>
     );
   };
@@ -252,12 +279,15 @@ export default function PatientAppointmentHistoryPage() {
       <div className="flex items-center justify-center h-96">
         <div className="text-center">
           <AlertTriangle className="mx-auto h-12 w-12 text-muted-foreground" />
-          <h3 className="mt-2 text-sm font-medium text-foreground">Patient Not Found</h3>
+          <h3 className="mt-2 text-sm font-medium text-foreground">
+            Patient Not Found
+          </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            The patient you're looking for doesn't exist or you don't have permission.
+            The patient you're looking for doesn't exist or you don't have
+            permission.
           </p>
-          <Button 
-            className="mt-4" 
+          <Button
+            className="mt-4"
             onClick={() => router.push("/clinic-admin/patients")}
           >
             Back to Patients
@@ -269,14 +299,20 @@ export default function PatientAppointmentHistoryPage() {
 
   const getAppointmentStats = () => {
     const total = appointments.length;
-    const completed = appointments.filter(apt => apt.status === 'completed').length;
-    const upcoming = appointments.filter(apt => {
+    const completed = appointments.filter(
+      (apt) => apt.status === "completed"
+    ).length;
+    const upcoming = appointments.filter((apt) => {
       const appointmentDate = new Date(apt.appointmentDate);
       const now = new Date();
-      return appointmentDate > now && ['scheduled', 'confirmed'].includes(apt.status);
+      return (
+        appointmentDate > now && ["scheduled", "confirmed"].includes(apt.status)
+      );
     }).length;
-    const cancelled = appointments.filter(apt => apt.status === 'cancelled').length;
-    
+    const cancelled = appointments.filter(
+      (apt) => apt.status === "cancelled"
+    ).length;
+
     return { total, completed, upcoming, cancelled };
   };
 
@@ -292,13 +328,33 @@ export default function PatientAppointmentHistoryPage() {
         variant="primary"
         breadcrumb={[
           { label: "Patient Management", href: "/clinic-admin/patients" },
-          { label: "Appointment History" }
+          { label: "Appointment History" },
         ]}
         stats={[
-          { label: "Total Appointments", value: stats.total.toString(), icon: Calendar, color: "blue" },
-          { label: "Completed", value: stats.completed.toString(), icon: Activity, color: "green" },
-          { label: "Upcoming", value: stats.upcoming.toString(), icon: Clock, color: "purple" },
-          { label: "Cancelled", value: stats.cancelled.toString(), icon: AlertTriangle, color: "red" }
+          {
+            label: "Total Appointments",
+            value: stats.total.toString(),
+            icon: Calendar,
+            color: "blue",
+          },
+          {
+            label: "Completed",
+            value: stats.completed.toString(),
+            icon: Activity,
+            color: "green",
+          },
+          {
+            label: "Upcoming",
+            value: stats.upcoming.toString(),
+            icon: Clock,
+            color: "purple",
+          },
+          {
+            label: "Cancelled",
+            value: stats.cancelled.toString(),
+            icon: AlertTriangle,
+            color: "red",
+          },
         ]}
         actions={
           <div className="flex flex-col sm:flex-row items-center gap-3">
@@ -319,7 +375,11 @@ export default function PatientAppointmentHistoryPage() {
               Export History
             </Button>
             <Button
-              onClick={() => router.push(`/clinic-admin/appointments/new?patientId=${patientId}`)}
+              onClick={() =>
+                router.push(
+                  `/clinic-admin/appointments/new?patientId=${patientId}`
+                )
+              }
               className="h-11 px-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
             >
               <CalendarPlus className="mr-2 h-4 w-4" />
@@ -330,15 +390,36 @@ export default function PatientAppointmentHistoryPage() {
       />
 
       {/* Modern Patient Overview */}
-      <ModernSectionCard 
+      <ModernSectionCard
         title="Patient Overview"
         description="Patient information and appointment summary for comprehensive medical care tracking"
         icon={User}
         actions={
           <div className="flex items-center space-x-2">
-            <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${getColorScheme(getStatusColor(patient.status || "active") as any).bg} ${getColorScheme(getStatusColor(patient.status || "active") as any).text} ${getColorScheme(getStatusColor(patient.status || "active") as any).border}`}>
-              <div className={`w-2 h-2 rounded-full mr-2 ${getColorScheme(getStatusColor(patient.status || "active") as any).bg.replace('bg-', 'bg-').replace('-50', '-500')}`}></div>
-              {(patient.status || "active").charAt(0).toUpperCase() + (patient.status || "active").slice(1)}
+            <span
+              className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${
+                getColorScheme(
+                  getStatusColor(patient.status || "active") as any
+                )?.bg
+              } ${
+                getColorScheme(
+                  getStatusColor(patient.status || "active") as any
+                )?.text
+              } ${
+                getColorScheme(
+                  getStatusColor(patient.status || "active") as any
+                )?.border
+              }`}
+            >
+              <div
+                className={`w-2 h-2 rounded-full mr-2 ${getColorScheme(
+                  getStatusColor(patient.status || "active") as any
+                )
+                  ?.bg.replace("bg-", "bg-")
+                  .replace("-50", "-500")}`}
+              ></div>
+              {(patient.status || "active").charAt(0).toUpperCase() +
+                (patient.status || "active").slice(1)}
             </span>
           </div>
         }
@@ -347,7 +428,8 @@ export default function PatientAppointmentHistoryPage() {
           <div className="flex items-center space-x-6">
             <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center shadow-lg">
               <span className="text-xl font-bold text-white">
-                {patient.firstName?.charAt(0)}{patient.lastName?.charAt(0)}
+                {patient.firstName?.charAt(0)}
+                {patient.lastName?.charAt(0)}
               </span>
             </div>
             <div className="flex-1">
@@ -364,10 +446,11 @@ export default function PatientAppointmentHistoryPage() {
                   </span>
                 </div>
                 <p className="text-sm text-gray-600 font-medium">
-                  📅 Patient since: {new Date(patient.createdAt).toLocaleDateString('en-US', {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric'
+                  📅 Patient since:{" "}
+                  {new Date(patient.createdAt).toLocaleDateString("en-US", {
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
                   })}
                 </p>
               </div>
@@ -377,7 +460,7 @@ export default function PatientAppointmentHistoryPage() {
       </ModernSectionCard>
 
       {/* Modern Filters and Search */}
-      <ModernSectionCard 
+      <ModernSectionCard
         title="Advanced Search & Filters"
         description="Filter appointments by status, staff member, type, and date range for precise appointment tracking"
         icon={Filter}
@@ -390,7 +473,12 @@ export default function PatientAppointmentHistoryPage() {
         <div className="p-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
             <div>
-              <Label htmlFor="search" className="text-sm font-medium text-gray-700">Search</Label>
+              <Label
+                htmlFor="search"
+                className="text-sm font-medium text-gray-700"
+              >
+                Search
+              </Label>
               <div className="relative mt-1">
                 <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                 <Input
@@ -404,10 +492,14 @@ export default function PatientAppointmentHistoryPage() {
             </div>
 
             <div>
-              <Label className="text-sm font-medium text-gray-700">Status</Label>
+              <Label className="text-sm font-medium text-gray-700">
+                Status
+              </Label>
               <Select
                 value={filters.status}
-                onValueChange={(value) => setFilters({...filters, status: value})}
+                onValueChange={(value) =>
+                  setFilters({ ...filters, status: value })
+                }
               >
                 <SelectTrigger className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 mt-1">
                   <SelectValue placeholder="All statuses" />
@@ -425,17 +517,21 @@ export default function PatientAppointmentHistoryPage() {
             </div>
 
             <div>
-              <Label className="text-sm font-medium text-gray-700">Staff Member</Label>
+              <Label className="text-sm font-medium text-gray-700">
+                Staff Member
+              </Label>
               <Select
                 value={filters.staffId}
-                onValueChange={(value) => setFilters({...filters, staffId: value})}
+                onValueChange={(value) =>
+                  setFilters({ ...filters, staffId: value })
+                }
               >
                 <SelectTrigger className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 mt-1">
                   <SelectValue placeholder="All staff" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="">All staff</SelectItem>
-                  {staffMembers.map(staff => (
+                  {staffMembers.map((staff) => (
                     <SelectItem key={staff.userId} value={staff.userId}>
                       {staff.firstName} {staff.lastName}
                     </SelectItem>
@@ -445,10 +541,14 @@ export default function PatientAppointmentHistoryPage() {
             </div>
 
             <div>
-              <Label className="text-sm font-medium text-gray-700">Date Range</Label>
+              <Label className="text-sm font-medium text-gray-700">
+                Date Range
+              </Label>
               <Select
                 value={filters.dateRange}
-                onValueChange={(value) => setFilters({...filters, dateRange: value})}
+                onValueChange={(value) =>
+                  setFilters({ ...filters, dateRange: value })
+                }
               >
                 <SelectTrigger className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 mt-1">
                   <SelectValue placeholder="All dates" />
@@ -477,14 +577,15 @@ export default function PatientAppointmentHistoryPage() {
       </ModernSectionCard>
 
       {/* Modern Appointments Table */}
-      <ModernSectionCard 
+      <ModernSectionCard
         title="Appointment History"
         description={`Comprehensive appointment records with detailed medical information and session notes`}
         icon={FileText}
         actions={
           <div className="flex items-center space-x-2">
             <span className="text-sm font-medium text-gray-600">
-              Showing {paginatedAppointments.length} of {filteredAppointments.length} appointments
+              Showing {paginatedAppointments.length} of{" "}
+              {filteredAppointments.length} appointments
             </span>
             {filteredAppointments.length !== appointments.length && (
               <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
@@ -500,21 +601,28 @@ export default function PatientAppointmentHistoryPage() {
               <div className="w-16 h-16 mx-auto mb-4 bg-blue-100 rounded-full flex items-center justify-center">
                 <Calendar className="h-8 w-8 text-blue-600" />
               </div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">No appointments found</h3>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                No appointments found
+              </h3>
               <p className="text-sm text-gray-600 mb-6">
                 {filteredAppointments.length === 0 && appointments.length > 0
                   ? "Try adjusting your search or filters to find the appointments you're looking for."
                   : "This patient has no appointment history yet."}
               </p>
-              {filteredAppointments.length === 0 && appointments.length === 0 && (
-                <Button
-                  onClick={() => router.push(`/clinic-admin/appointments/new?patientId=${patientId}`)}
-                  className="h-11 px-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
-                >
-                  <CalendarPlus className="mr-2 h-4 w-4" />
-                  Schedule First Appointment
-                </Button>
-              )}
+              {filteredAppointments.length === 0 &&
+                appointments.length === 0 && (
+                  <Button
+                    onClick={() =>
+                      router.push(
+                        `/clinic-admin/appointments/new?patientId=${patientId}`
+                      )
+                    }
+                    className="h-11 px-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
+                  >
+                    <CalendarPlus className="mr-2 h-4 w-4" />
+                    Schedule First Appointment
+                  </Button>
+                )}
             </div>
           ) : (
             <>
@@ -522,68 +630,94 @@ export default function PatientAppointmentHistoryPage() {
                 <Table>
                   <TableHeader className="bg-gray-50">
                     <TableRow className="border-b border-gray-200">
-                      <TableHead className="font-semibold text-gray-900">Date & Time</TableHead>
-                      <TableHead className="font-semibold text-gray-900">Type</TableHead>
-                      <TableHead className="font-semibold text-gray-900">Staff</TableHead>
-                      <TableHead className="font-semibold text-gray-900">Duration</TableHead>
-                      <TableHead className="font-semibold text-gray-900">Status</TableHead>
-                      <TableHead className="font-semibold text-gray-900">Notes</TableHead>
-                      <TableHead className="text-right font-semibold text-gray-900">Actions</TableHead>
+                      <TableHead className="font-semibold text-gray-900">
+                        Date & Time
+                      </TableHead>
+                      <TableHead className="font-semibold text-gray-900">
+                        Type
+                      </TableHead>
+                      <TableHead className="font-semibold text-gray-900">
+                        Staff
+                      </TableHead>
+                      <TableHead className="font-semibold text-gray-900">
+                        Duration
+                      </TableHead>
+                      <TableHead className="font-semibold text-gray-900">
+                        Status
+                      </TableHead>
+                      <TableHead className="font-semibold text-gray-900">
+                        Notes
+                      </TableHead>
+                      <TableHead className="text-right font-semibold text-gray-900">
+                        Actions
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
-                <TableBody>
-                  {paginatedAppointments.map((appointment) => {
-                    const staff = staffMembers.find(s => s.userId === appointment.staffId);
-                    
-                    return (
-                      <TableRow key={appointment.appointmentId}>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <Clock className="h-4 w-4 text-muted-foreground" />
-                            <div>
-                              <div className="font-medium">
-                                {new Date(appointment.appointmentDate).toLocaleDateString()}
-                              </div>
-                              <div className="text-sm text-muted-foreground">
-                                {new Date(appointment.appointmentDate).toLocaleTimeString('en-US', {
-                                  hour: '2-digit',
-                                  minute: '2-digit'
-                                })}
+                  <TableBody>
+                    {paginatedAppointments.map((appointment) => {
+                      const staff = staffMembers.find(
+                        (s) => s.userId === appointment.staffId
+                      );
+
+                      return (
+                        <TableRow key={appointment.appointmentId}>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <Clock className="h-4 w-4 text-muted-foreground" />
+                              <div>
+                                <div className="font-medium">
+                                  {new Date(
+                                    appointment.appointmentDate
+                                  ).toLocaleDateString()}
+                                </div>
+                                <div className="text-sm text-muted-foreground">
+                                  {new Date(
+                                    appointment.appointmentDate
+                                  ).toLocaleTimeString("en-US", {
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  })}
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <span className="capitalize">{appointment.type}</span>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <User className="h-4 w-4 text-muted-foreground" />
-                            <span>
-                              {staff ? `${staff.firstName} ${staff.lastName}` : 'Unknown'}
+                          </TableCell>
+                          <TableCell>
+                            <span className="capitalize">
+                              {appointment.type}
                             </span>
-                          </div>
-                        </TableCell>
-                        <TableCell>{appointment.duration} min</TableCell>
-                        <TableCell>{getStatusBadge(appointment.status)}</TableCell>
-                        <TableCell>
-                          <div className="max-w-xs truncate">
-                            {appointment.notes || "No notes"}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right py-4">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleViewAppointment(appointment)}
-                            className="h-10 w-10 p-0 hover:bg-gradient-to-br hover:from-blue-100 hover:to-blue-200 rounded-lg transition-all duration-200 hover:shadow-md"
-                          >
-                            <Eye className="h-4 w-4 text-blue-600" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <User className="h-4 w-4 text-muted-foreground" />
+                              <span>
+                                {staff
+                                  ? `${staff.firstName} ${staff.lastName}`
+                                  : "Unknown"}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell>{appointment.duration} min</TableCell>
+                          <TableCell>
+                            {getStatusBadge(appointment.status)}
+                          </TableCell>
+                          <TableCell>
+                            <div className="max-w-xs truncate">
+                              {appointment.notes || "No notes"}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-right py-4">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleViewAppointment(appointment)}
+                              className="h-10 w-10 p-0 hover:bg-gradient-to-br hover:from-blue-100 hover:to-blue-200 rounded-lg transition-all duration-200 hover:shadow-md"
+                            >
+                              <Eye className="h-4 w-4 text-blue-600" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>
@@ -593,8 +727,11 @@ export default function PatientAppointmentHistoryPage() {
                 <div className="flex items-center justify-between mt-4">
                   <div className="text-sm text-muted-foreground">
                     Showing {(currentPage - 1) * itemsPerPage + 1} to{" "}
-                    {Math.min(currentPage * itemsPerPage, filteredAppointments.length)} of{" "}
-                    {filteredAppointments.length} results
+                    {Math.min(
+                      currentPage * itemsPerPage,
+                      filteredAppointments.length
+                    )}{" "}
+                    of {filteredAppointments.length} results
                   </div>
                   <div className="flex items-center space-x-2">
                     <Button
@@ -607,17 +744,21 @@ export default function PatientAppointmentHistoryPage() {
                       Previous
                     </Button>
                     <div className="flex items-center space-x-1">
-                      {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
-                        <Button
-                          key={page}
-                          variant={page === currentPage ? "default" : "outline"}
-                          size="sm"
-                          onClick={() => setCurrentPage(page)}
-                          className="w-8 h-8 p-0"
-                        >
-                          {page}
-                        </Button>
-                      ))}
+                      {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                        (page) => (
+                          <Button
+                            key={page}
+                            variant={
+                              page === currentPage ? "default" : "outline"
+                            }
+                            size="sm"
+                            onClick={() => setCurrentPage(page)}
+                            className="w-8 h-8 p-0"
+                          >
+                            {page}
+                          </Button>
+                        )
+                      )}
                     </div>
                     <Button
                       variant="outline"
@@ -637,7 +778,10 @@ export default function PatientAppointmentHistoryPage() {
       </ModernSectionCard>
 
       {/* Modern Appointment Details Dialog */}
-      <Dialog open={showAppointmentDialog} onOpenChange={setShowAppointmentDialog}>
+      <Dialog
+        open={showAppointmentDialog}
+        onOpenChange={setShowAppointmentDialog}
+      >
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader className="pb-4 border-b border-gray-200">
             <DialogTitle className="text-xl font-bold text-gray-900 flex items-center gap-2">
@@ -645,7 +789,8 @@ export default function PatientAppointmentHistoryPage() {
               Appointment Details
             </DialogTitle>
             <DialogDescription className="text-sm text-gray-600">
-              Complete information about this appointment session including medical records and notes
+              Complete information about this appointment session including
+              medical records and notes
             </DialogDescription>
           </DialogHeader>
           {selectedAppointment && (
@@ -658,51 +803,79 @@ export default function PatientAppointmentHistoryPage() {
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <Label className="text-xs font-medium text-blue-700 uppercase tracking-wide">Date & Time</Label>
+                    <Label className="text-xs font-medium text-blue-700 uppercase tracking-wide">
+                      Date & Time
+                    </Label>
                     <p className="text-sm font-medium text-blue-900 mt-1">
-                      {new Date(selectedAppointment.appointmentDate).toLocaleDateString('en-US', {
-                        weekday: 'long',
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric'
-                      })} at {new Date(selectedAppointment.appointmentDate).toLocaleTimeString('en-US', {
-                        hour: '2-digit',
-                        minute: '2-digit'
+                      {new Date(
+                        selectedAppointment.appointmentDate
+                      ).toLocaleDateString("en-US", {
+                        weekday: "long",
+                        year: "numeric",
+                        month: "long",
+                        day: "numeric",
+                      })}{" "}
+                      at{" "}
+                      {new Date(
+                        selectedAppointment.appointmentDate
+                      ).toLocaleTimeString("en-US", {
+                        hour: "2-digit",
+                        minute: "2-digit",
                       })}
                     </p>
                   </div>
                   <div>
-                    <Label className="text-xs font-medium text-blue-700 uppercase tracking-wide">Type</Label>
-                    <p className="text-sm font-medium text-blue-900 mt-1 capitalize">{selectedAppointment.type}</p>
+                    <Label className="text-xs font-medium text-blue-700 uppercase tracking-wide">
+                      Type
+                    </Label>
+                    <p className="text-sm font-medium text-blue-900 mt-1 capitalize">
+                      {selectedAppointment.type}
+                    </p>
                   </div>
                   <div>
-                    <Label className="text-xs font-medium text-blue-700 uppercase tracking-wide">Duration</Label>
-                    <p className="text-sm font-medium text-blue-900 mt-1">{selectedAppointment.duration} minutes</p>
+                    <Label className="text-xs font-medium text-blue-700 uppercase tracking-wide">
+                      Duration
+                    </Label>
+                    <p className="text-sm font-medium text-blue-900 mt-1">
+                      {selectedAppointment.duration} minutes
+                    </p>
                   </div>
                   <div>
-                    <Label className="text-xs font-medium text-blue-700 uppercase tracking-wide">Status</Label>
+                    <Label className="text-xs font-medium text-blue-700 uppercase tracking-wide">
+                      Status
+                    </Label>
                     <div className="mt-1">
                       {getStatusBadge(selectedAppointment.status)}
                     </div>
                   </div>
                   <div>
-                    <Label className="text-xs font-medium text-blue-700 uppercase tracking-wide">Staff Member</Label>
+                    <Label className="text-xs font-medium text-blue-700 uppercase tracking-wide">
+                      Staff Member
+                    </Label>
                     <p className="text-sm font-medium text-blue-900 mt-1">
                       {(() => {
-                        const staff = staffMembers.find(s => s.userId === selectedAppointment.staffId);
-                        return staff ? `${staff.firstName} ${staff.lastName}` : 'Unknown';
+                        const staff = staffMembers.find(
+                          (s) => s.userId === selectedAppointment.staffId
+                        );
+                        return staff
+                          ? `${staff.firstName} ${staff.lastName}`
+                          : "Unknown";
                       })()}
                     </p>
                   </div>
                   <div>
-                    <Label className="text-xs font-medium text-blue-700 uppercase tracking-wide">Created</Label>
+                    <Label className="text-xs font-medium text-blue-700 uppercase tracking-wide">
+                      Created
+                    </Label>
                     <p className="text-sm font-medium text-blue-900 mt-1">
-                      {new Date(selectedAppointment.createdAt).toLocaleDateString()}
+                      {new Date(
+                        selectedAppointment.createdAt
+                      ).toLocaleDateString()}
                     </p>
                   </div>
                 </div>
               </div>
-              
+
               {selectedAppointment.notes && (
                 <div className="bg-gradient-to-br from-gray-50 to-slate-50 border border-gray-200 rounded-lg p-4">
                   <h4 className="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
@@ -710,12 +883,15 @@ export default function PatientAppointmentHistoryPage() {
                     Appointment Notes
                   </h4>
                   <div className="bg-white border border-gray-200 rounded-lg p-4">
-                    <p className="text-sm text-gray-700 leading-relaxed">{selectedAppointment.notes}</p>
+                    <p className="text-sm text-gray-700 leading-relaxed">
+                      {selectedAppointment.notes}
+                    </p>
                   </div>
                 </div>
               )}
 
-              {(selectedAppointment.diagnosis || selectedAppointment.medications) && (
+              {(selectedAppointment.diagnosis ||
+                selectedAppointment.medications) && (
                 <div className="bg-gradient-to-br from-emerald-50 to-green-50 border border-emerald-200 rounded-lg p-4">
                   <h4 className="text-sm font-semibold text-emerald-900 mb-4 flex items-center gap-2">
                     <Heart className="h-4 w-4" />
@@ -724,17 +900,25 @@ export default function PatientAppointmentHistoryPage() {
                   <div className="space-y-4">
                     {selectedAppointment.diagnosis && (
                       <div>
-                        <Label className="text-xs font-medium text-emerald-700 uppercase tracking-wide">Diagnosis</Label>
+                        <Label className="text-xs font-medium text-emerald-700 uppercase tracking-wide">
+                          Diagnosis
+                        </Label>
                         <div className="mt-2 bg-white border border-emerald-200 rounded-lg p-4">
-                          <p className="text-sm text-emerald-900 leading-relaxed">{selectedAppointment.diagnosis}</p>
+                          <p className="text-sm text-emerald-900 leading-relaxed">
+                            {selectedAppointment.diagnosis}
+                          </p>
                         </div>
                       </div>
                     )}
                     {selectedAppointment.medications && (
                       <div>
-                        <Label className="text-xs font-medium text-emerald-700 uppercase tracking-wide">Medications</Label>
+                        <Label className="text-xs font-medium text-emerald-700 uppercase tracking-wide">
+                          Medications
+                        </Label>
                         <div className="mt-2 bg-white border border-emerald-200 rounded-lg p-4">
-                          <p className="text-sm text-emerald-900 leading-relaxed">{selectedAppointment.medications}</p>
+                          <p className="text-sm text-emerald-900 leading-relaxed">
+                            {selectedAppointment.medications}
+                          </p>
                         </div>
                       </div>
                     )}

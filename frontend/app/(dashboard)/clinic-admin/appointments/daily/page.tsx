@@ -119,7 +119,7 @@ export default function DailyAppointmentsPage() {
   // Removed local getStatusColor function - now using the one from designSystem
 
   const formatTime = (dateString: string) => {
-    return moment(dateString).format("HH:mm");
+    return moment(dateString).format("h:mm A");
   };
 
   const formatDuration = (minutes: number) => {
