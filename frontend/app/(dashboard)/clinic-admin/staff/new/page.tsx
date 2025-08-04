@@ -217,8 +217,8 @@ export default function CreateStaffPage() {
                     </span>
                   </div>
                   <ImageUpload
+                    userId={createdUserId}
                     onImageUploaded={handleImageUploaded}
-                    uploadEndpoint={`/api/staff-images/upload/${createdUserId}`}
                     maxSizeMB={5}
                     label="Upload Profile Image"
                   />

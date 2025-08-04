@@ -51,15 +51,15 @@ router.post(
         return res.status(403).json({ error: "Access denied to this clinic" });
       }
 
-      // Validate time slots (minimum 15 minutes)
+      // Validate time slots (minimum 10 minutes)
       for (const slot of timeSlots) {
         const start = new Date(`2000-01-01T${slot.startTime}:00`);
         const end = new Date(`2000-01-01T${slot.endTime}:00`);
         const diffMinutes = (end - start) / (1000 * 60);
 
-        if (diffMinutes < 15) {
+        if (diffMinutes < 10) {
           return res.status(400).json({
-            error: `Time slot ${slot.startTime}-${slot.endTime} is less than 15 minutes minimum`,
+            error: `Time slot ${slot.startTime}-${slot.endTime} is less than 10 minutes minimum`,
           });
         }
 
@@ -281,7 +281,7 @@ router.get(
     authenticate,
     query("staffId").isUUID(),
     query("date").isISO8601(),
-    query("duration").optional().isInt({ min: 15 }),
+    query("duration").optional().isInt({ min: 10 }),
   ],
   async (req, res, next) => {
     try {
@@ -347,7 +347,7 @@ router.get(
         const slotStart = new Date(`${date}T${timeSlot.startTime}:00`);
         const slotEnd = new Date(`${date}T${timeSlot.endTime}:00`);
 
-        // Generate 15-minute intervals within this time slot
+        // Generate 10-minute intervals within this time slot
         let currentTime = new Date(slotStart);
 
         while (currentTime < slotEnd) {
@@ -379,8 +379,8 @@ router.get(
             }
           }
 
-          // Move to next 15-minute interval
-          currentTime = new Date(currentTime.getTime() + 15 * 60 * 1000);
+          // Move to next 10-minute interval
+          currentTime = new Date(currentTime.getTime() + 10 * 60 * 1000);
         }
       }
 
@@ -388,6 +388,175 @@ router.get(
     } catch (error) {
       console.error("Get available slots error:", error);
       next(error);
+    }
+  }
+);
+
+// Get availability for selected staff only
+router.get(
+  "/selected-staff-overview",
+  [
+    authenticate,
+    authorize("clinic_admin", "super_admin"),
+    query("staffId").isUUID(),
+    query("date").isISO8601(),
+  ],
+  async (req, res, next) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        console.error("Validation errors in selected-staff-overview:", errors.array());
+        return res.status(400).json({ errors: errors.array() });
+      }
+
+      const { staffId, date } = req.query;
+      const user = req.user;
+
+      console.log("Selected staff overview request:", {
+        staffId,
+        date,
+        userRole: user.role,
+      });
+
+      // Get staff member info
+      const staffParams = {
+        TableName: "clinic_users",
+        Key: { userId: staffId }
+      };
+
+      const staffResult = await docClient.send(new GetCommand(staffParams));
+      if (!staffResult.Item) {
+        return res.status(404).json({ error: "Staff member not found" });
+      }
+
+      const staff = staffResult.Item;
+
+      // Authorization check
+      if (user.role !== "super_admin" && user.clinicId !== staff.clinicId) {
+        console.error("Authorization failed:", {
+          userRole: user.role,
+          userClinicId: user.clinicId,
+          staffClinicId: staff.clinicId,
+        });
+        return res.status(403).json({ error: "Access denied to this staff member" });
+      }
+
+      // Get availability for this staff for the specific date
+      const availabilityParams = {
+        TableName: "clinic_staff_availability",
+        IndexName: "staff-availability-index",
+        KeyConditionExpression: "staffId = :staffId AND #date = :date",
+        ExpressionAttributeNames: { "#date": "date" },
+        ExpressionAttributeValues: {
+          ":staffId": staffId,
+          ":date": date,
+        },
+      };
+
+      const availabilityResult = await docClient.send(new QueryCommand(availabilityParams));
+      const staffAvailability = availabilityResult.Items?.[0];
+
+      // Get existing appointments for this staff for the date
+      const appointmentsParams = {
+        TableName: "clinic_appointments",
+        IndexName: "staff-appointments-index",
+        KeyConditionExpression:
+          "staffId = :staffId AND begins_with(appointmentDate, :date)",
+        ExpressionAttributeValues: {
+          ":staffId": staffId,
+          ":date": date,
+        },
+      };
+
+      const appointmentsResult = await docClient.send(new QueryCommand(appointmentsParams));
+      const appointments = appointmentsResult.Items.filter(
+        (apt) => apt.status !== "cancelled" && apt.status !== "no-show"
+      );
+
+      // Create hourly breakdown (8 AM to 8 PM)
+      const hourlySchedule = [];
+      for (let hour = 8; hour < 20; hour++) {
+        const timeSlot = `${hour.toString().padStart(2, "0")}:00`;
+
+        // Check availability
+        let isAvailable = false;
+        if (staffAvailability) {
+          const availableSlot = staffAvailability.timeSlots.find((slot) => {
+            const slotStart = slot.startTime;
+            const slotEnd = slot.endTime;
+            return (
+              slotStart <= timeSlot && slotEnd > timeSlot && slot.isAvailable
+            );
+          });
+          if (availableSlot) {
+            isAvailable = true;
+          }
+        }
+
+        // Check for existing appointments in this hour
+        const appointmentsInHour = appointments.filter((apt) => {
+          const aptDate = new Date(apt.appointmentDate);
+          const aptHour = aptDate.getHours();
+          return aptHour === hour;
+        });
+
+        // Calculate how much of the hour is booked
+        let totalBookedMinutes = 0;
+        appointmentsInHour.forEach((apt) => {
+          totalBookedMinutes += apt.duration;
+        });
+
+        // Hour is fully booked if no 10-minute slots are available
+        const availableMinutesInHour = isAvailable ? 60 - totalBookedMinutes : 0;
+        const isFullyBooked = availableMinutesInHour < 10;
+        const isPartiallyBooked = totalBookedMinutes > 0 && !isFullyBooked;
+
+        hourlySchedule.push({
+          hour: timeSlot,
+          isAvailable,
+          isBooked: isFullyBooked,
+          isPartiallyBooked,
+          totalBookedMinutes,
+          availableMinutes: availableMinutesInHour,
+          appointments: appointmentsInHour.map(apt => ({
+            appointmentId: apt.appointmentId,
+            patientId: apt.patientId,
+            type: apt.type,
+            duration: apt.duration,
+            status: apt.status,
+            startTime: new Date(apt.appointmentDate)
+              .toTimeString()
+              .substring(0, 5),
+          })),
+        });
+      }
+
+      const staffOverview = {
+        staffId: staff.userId,
+        staffName: `${staff.firstName} ${staff.lastName}`,
+        email: staff.email,
+        specialization: staff.specialization || "General",
+        hasAvailabilitySet: !!staffAvailability,
+        availabilityNotes: staffAvailability?.notes || "",
+        totalAppointments: appointments.length,
+        hourlySchedule,
+        timeSlots: staffAvailability?.timeSlots || [],
+        lastUpdated: staffAvailability?.updatedAt || null,
+      };
+
+      res.json({
+        date,
+        staffOverview,
+        totalAppointments: appointments.length,
+      });
+    } catch (error) {
+      console.error("Get selected staff overview error:", error);
+      console.error("Full error stack:", error.stack);
+      next({
+        error: "Failed to retrieve selected staff overview",
+        details: error.message,
+        stack: process.env.NODE_ENV === "development" ? error.stack : undefined,
+      });
     }
   }
 );
@@ -560,29 +729,52 @@ router.get(
             availabilityNotes = staffAvailability.notes || "";
           }
 
-          // Check for existing appointments
-          const appointmentInSlot = staffAppointments.find((apt) => {
+          // Check for existing appointments in this hour
+          const appointmentsInHour = staffAppointments.filter((apt) => {
             const aptDate = new Date(apt.appointmentDate);
             const aptHour = aptDate.getHours();
             return aptHour === hour;
           });
 
+          // Calculate how much of the hour is booked
+          let totalBookedMinutes = 0;
+          appointmentsInHour.forEach((apt) => {
+            totalBookedMinutes += apt.duration;
+          });
+
+          // Hour is fully booked if no 10-minute slots are available
+          const availableMinutesInHour = isAvailable ? 60 - totalBookedMinutes : 0;
+          const isFullyBooked = availableMinutesInHour < 10;
+          const isPartiallyBooked = totalBookedMinutes > 0 && !isFullyBooked;
+
           hourlySchedule.push({
             hour: timeSlot,
             isAvailable,
-            isBooked: !!appointmentInSlot,
-            appointment: appointmentInSlot
-              ? {
-                  appointmentId: appointmentInSlot.appointmentId,
-                  patientId: appointmentInSlot.patientId,
-                  type: appointmentInSlot.type,
-                  duration: appointmentInSlot.duration,
-                  status: appointmentInSlot.status,
-                  startTime: new Date(appointmentInSlot.appointmentDate)
-                    .toTimeString()
-                    .substring(0, 5),
-                }
-              : null,
+            isBooked: isFullyBooked,
+            isPartiallyBooked,
+            totalBookedMinutes,
+            availableMinutes: availableMinutesInHour,
+            appointments: appointmentsInHour.map(apt => ({
+              appointmentId: apt.appointmentId,
+              patientId: apt.patientId,
+              type: apt.type,
+              duration: apt.duration,
+              status: apt.status,
+              startTime: new Date(apt.appointmentDate)
+                .toTimeString()
+                .substring(0, 5),
+            })),
+            // For backward compatibility, include single appointment
+            appointment: appointmentsInHour.length > 0 ? {
+              appointmentId: appointmentsInHour[0].appointmentId,
+              patientId: appointmentsInHour[0].patientId,
+              type: appointmentsInHour[0].type,
+              duration: appointmentsInHour[0].duration,
+              status: appointmentsInHour[0].status,
+              startTime: new Date(appointmentsInHour[0].appointmentDate)
+                .toTimeString()
+                .substring(0, 5),
+            } : null,
           });
         }
 

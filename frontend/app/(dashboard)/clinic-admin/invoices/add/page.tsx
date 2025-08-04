@@ -169,12 +169,12 @@ export default function AddInvoicePage() {
         country: formData.country,
         dueDate: formData.dueDate,
         notes: formData.notes,
-        inventoryUpdates: items
-          .filter(item => item.productId && item.description.trim() !== "")
-          .map(item => ({
-            productId: item.productId!,
-            quantityUsed: item.quantity,
-          })),
+        // inventoryUpdates: items
+        //   .filter(item => item.productId && item.description.trim() !== "")
+        //   .map(item => ({
+        //     productId: item.productId!,
+        //     quantityUsed: item.quantity,
+        //   })),
       }).unwrap();
 
       toast.success("Invoice has been created successfully.");

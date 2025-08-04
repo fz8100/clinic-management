@@ -27,6 +27,7 @@ const recallsRoutes = require("./routes/recalls");
 // Image upload routes
 const staffImagesRoutes = require("./routes/staffImages");
 const inventoryImagesRoutes = require("./routes/inventoryImages");
+const patientImagesRoutes = require("./routes/patientImages");
 
 const { auditLogger } = require("./middleware/auditLog");
 const { errorHandler } = require("./middleware/errorHandler");
@@ -185,6 +186,7 @@ app.use("/api/recalls", recallsRoutes);
 // Image upload routes
 app.use("/api/staff-images", staffImagesRoutes);
 app.use("/api/inventory-images", inventoryImagesRoutes);
+app.use("/api/patient-images", patientImagesRoutes);
 
 // Error handling middleware
 app.use(errorHandler);

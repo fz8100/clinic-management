@@ -28,7 +28,7 @@ export default function EditStaffPage() {
     phoneNumber: '',
     specialization: '',
     department: '',
-    status: 'active' as 'active' | 'inactive' | 'suspended',
+    status: 'active' as 'active' | 'inactive' | 'pending' | 'suspended',
   });
 
   useEffect(() => {

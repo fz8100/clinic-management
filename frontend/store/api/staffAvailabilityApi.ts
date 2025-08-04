@@ -55,10 +55,32 @@ interface GetDailyOverviewParams {
   date: string;
 }
 
+interface GetSelectedStaffOverviewParams {
+  staffId: string;
+  date: string;
+}
+
+export interface SelectedStaffOverviewResponse {
+  date: string;
+  staffOverview: StaffDailyOverview;
+  totalAppointments: number;
+}
+
 export interface HourlySlot {
   hour: string;
   isAvailable: boolean;
   isBooked: boolean;
+  isPartiallyBooked?: boolean;
+  totalBookedMinutes?: number;
+  availableMinutes?: number;
+  appointments?: {
+    appointmentId: string;
+    patientId: string;
+    type: string;
+    duration: number;
+    status: string;
+    startTime: string;
+  }[];
   appointment?: {
     appointmentId: string;
     patientId: string;
@@ -216,6 +238,17 @@ export const staffAvailabilityApi = createApi({
       providesTags: ["StaffAvailability", "AvailableSlots"],
     }),
 
+    getSelectedStaffOverview: builder.query<
+      SelectedStaffOverviewResponse,
+      GetSelectedStaffOverviewParams
+    >({
+      query: (params) => ({
+        url: "/selected-staff-overview",
+        params,
+      }),
+      providesTags: ["StaffAvailability", "AvailableSlots"],
+    }),
+
     deleteStaffAvailability: builder.mutation<
       { message: string }, 
       { availabilityId: string; staffId: string; date: string; clinicId: string }
@@ -276,5 +309,6 @@ export const {
   useCreateStaffAvailabilityMutation,
   useGetAvailableSlotsQuery,
   useGetDailyOverviewQuery,
+  useGetSelectedStaffOverviewQuery,
   useDeleteStaffAvailabilityMutation,
 } = staffAvailabilityApi;

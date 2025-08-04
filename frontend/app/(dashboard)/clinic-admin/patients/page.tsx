@@ -76,6 +76,7 @@ import {
   getColorScheme,
   getStatusColor,
 } from "@/lib/designSystem";
+import PatientImageCell from "@/components/PatientImageCell";
 
 export default function PatientsManagement() {
   const router = useRouter();
@@ -597,12 +598,12 @@ export default function PatientsManagement() {
                     >
                       <TableCell className="py-4">
                         <div className="flex items-center space-x-4">
-                          <div className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-full flex items-center justify-center shadow-lg">
-                            <span className="text-sm font-bold text-white">
-                              {patient.firstName.charAt(0)}
-                              {patient.lastName.charAt(0)}
-                            </span>
-                          </div>
+                          <PatientImageCell
+                            patientId={patient.patientId}
+                            firstName={patient.firstName}
+                            lastName={patient.lastName}
+                            size={48}
+                          />
                           <div className="min-w-0 flex-1">
                             <div className="font-semibold text-gray-900 truncate">
                               {patient.firstName} {patient.lastName}

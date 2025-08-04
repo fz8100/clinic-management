@@ -86,6 +86,7 @@ import CasesSection from "./components/CasesSection";
 import InvoicesSection from "./components/InvoicesSection";
 import PaymentsSection from "./components/PaymentsSection";
 import FilesSection from "./components/FilesSection";
+import PatientImageCell from "@/components/PatientImageCell";
 
 interface NavigationItem {
   id: string;
@@ -254,12 +255,12 @@ export default function PatientDetailsPage() {
           {/* Modern Patient Header */}
           <div className="p-6 border-b border-gray-200 bg-gradient-to-br from-blue-50 to-indigo-50">
             <div className="flex items-center space-x-4">
-              <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center shadow-lg">
-                <span className="text-xl font-bold text-white">
-                  {patient.firstName?.charAt(0)}
-                  {patient.lastName?.charAt(0)}
-                </span>
-              </div>
+              <PatientImageCell
+                patientId={patient.patientId}
+                firstName={patient.firstName}
+                lastName={patient.lastName}
+                size={64}
+              />
               <div className="flex-1">
                 <h3 className="text-lg font-bold text-gray-900">
                   {patient.firstName} {patient.lastName}

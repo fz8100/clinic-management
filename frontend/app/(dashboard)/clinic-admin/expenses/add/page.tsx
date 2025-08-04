@@ -449,7 +449,7 @@ export default function AddExpensePage() {
                   value={formData.totalAmount}
                   onChange={(e) => handleInputChange('totalAmount', parseFloat(e.target.value) || 0)}
                   required
-                  disabled={formData.expenseType === 'product' && selectedProduct}
+                  disabled={formData.expenseType === 'product' && !!selectedProduct}
                 />
               </div>
             </div>

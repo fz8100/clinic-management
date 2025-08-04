@@ -29,11 +29,12 @@ router.post(
     body("staffId").isUUID(),
     body("clinicId").isUUID(),
     body("appointmentDate").isISO8601(),
-    body("duration").isInt({ min: 15, max: 480 }),
+    body("duration").isInt({ min: 10, max: 480 }),
     body("type").isIn(["consultation", "checkup", "procedure", "follow-up"]),
     body("notes").optional().isLength({ max: 1000 }),
     body("firstName").optional().isString().isLength({ min: 1, max: 100 }),
     body("lastName").optional().isString().isLength({ min: 1, max: 100 }),
+    body("waitlist").optional().isBoolean(),
   ],
   async (req, res, next) => {
     try {
@@ -55,6 +56,7 @@ router.post(
         notes,
         firstName,
         lastName,
+        waitlist = false,
       } = req.body;
       const appointmentId = uuidv4();
       const now = new Date().toISOString();
@@ -86,7 +88,8 @@ router.post(
         notes: notes || "",
         firstName: firstName || "",
         lastName: lastName || "",
-        status: "scheduled",
+        status: waitlist ? "waitlist" : "scheduled",
+        waitlist: waitlist || false,
         createdAt: now,
         updatedAt: now,
         createdBy: req.user.userId,

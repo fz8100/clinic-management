@@ -136,7 +136,8 @@ export interface CalendarToolbarProps {
 export const appointmentSchema = z.object({
   patientId: z.string().uuid("Please select a patient"),
   staffId: z.string().uuid("Please select a staff member"),
-  appointmentDate: z.string().min(1, "Please select a date and time"),
+  appointmentDate: z.string().min(1, "Please select a date"),
+  appointmentTime: z.string().optional(),
   duration: z
     .number()
     .min(10, "Minimum duration is 10 minutes")
@@ -145,6 +146,7 @@ export const appointmentSchema = z.object({
     required_error: "Please select appointment type",
   }),
   notes: z.string().optional(),
+  waitlist: z.boolean().optional(),
 });
 
 export type AppointmentFormData = z.infer<typeof appointmentSchema>;

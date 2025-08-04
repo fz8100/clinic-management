@@ -114,17 +114,15 @@ export default function ExpensesPage() {
   // Fetch data
   const { data: categoriesData } = useGetExpenseCategoriesQuery();
   const { data: expensesData, isLoading, error } = useGetExpensesQuery(
-    clinicId
-      ? {
-          clinicId,
-          search: search || undefined,
-          category: categoryFilter || undefined,
-          limit: ITEMS_PER_PAGE,
-          offset,
-          sortBy,
-          sortOrder,
-        }
-      : undefined,
+    {
+      clinicId: clinicId || '',
+      search: search || undefined,
+      category: categoryFilter || undefined,
+      limit: ITEMS_PER_PAGE,
+      offset,
+      sortBy,
+      sortOrder,
+    },
     { skip: !clinicId }
   );
 
@@ -157,7 +155,7 @@ export default function ExpensesPage() {
     const totalExpenses = expenses.length;
     const totalAmount = expenses.reduce((sum, expense) => sum + expense.totalAmount, 0);
     const productExpenses = expenses.filter(expense => expense.expenseType === 'product').length;
-    const serviceExpenses = expenses.filter(expense => expense.expenseType === 'service').length;
+    const serviceExpenses = expenses.filter(expense => expense.expenseType === 'general').length;
     
     // Calculate average expense amount
     const averageAmount = totalExpenses > 0 ? totalAmount / totalExpenses : 0;

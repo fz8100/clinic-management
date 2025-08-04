@@ -51,6 +51,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/useToast";
 import { Separator } from "@/components/ui/separator";
+import PatientImageUpload from "@/components/PatientImageUpload";
 import {
   ModernPageHeader,
   ModernSectionCard,
@@ -98,6 +99,7 @@ export default function EditPatientPage() {
     useState<GeneratedCredentials | null>(null);
   const [isGeneratingCredentials, setIsGeneratingCredentials] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [currentImageUrl, setCurrentImageUrl] = useState<string>('');
 
   // Queries and mutations
   const { data: patientData, isLoading: isLoadingPatient } =
@@ -202,6 +204,11 @@ export default function EditPatientPage() {
     } catch (error) {
       toast.error("Failed to copy to clipboard");
     }
+  };
+
+  const handleImageUploaded = (imageUrl: string) => {
+    setCurrentImageUrl(imageUrl);
+    toast.success('Patient photo updated successfully');
   };
 
   const calculateAge = (dateOfBirth: string) => {
@@ -349,11 +356,15 @@ export default function EditPatientPage() {
         >
           <div className="p-6">
             <div className="flex items-center space-x-6">
-              <div className="w-20 h-20 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-full flex items-center justify-center shadow-lg">
-                <span className="text-2xl font-bold text-white">
-                  {patient.firstName?.charAt(0)}
-                  {patient.lastName?.charAt(0)}
-                </span>
+              <div className="flex-shrink-0">
+                <PatientImageUpload
+                  patientId={patientId}
+                  currentImageUrl={currentImageUrl}
+                  onImageUploaded={handleImageUploaded}
+                  maxSizeMB={5}
+                  label=""
+                  className="flex flex-col items-center"
+                />
               </div>
               <div className="flex-1">
                 <h3 className="text-2xl font-bold text-gray-900 mb-2">

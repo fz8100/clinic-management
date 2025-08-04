@@ -100,6 +100,7 @@ export default function AddInventoryPage() {
         expiryDate: formData.expiryDate || undefined,
         minimumStock: Number(formData.minimumStock),
         imageUrl: formData.imageUrl || undefined,
+        clinicId: clinicId!,
       }).unwrap();
 
       if (result && result.product && result.product.productId) {
@@ -323,9 +324,9 @@ export default function AddInventoryPage() {
             <div className="p-6">
               {createdProductId ? (
                 <ImageUpload
+                  userId={createdProductId}
                   currentImageUrl={formData.imageUrl}
                   onImageUploaded={handleImageUploaded}
-                  uploadEndpoint={`/api/inventory-images/upload/${createdProductId}`}
                   maxSizeMB={5}
                   label=""
                   placeholder="Upload product image"

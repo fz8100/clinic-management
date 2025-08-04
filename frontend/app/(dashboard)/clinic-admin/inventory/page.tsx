@@ -122,15 +122,13 @@ export default function InventoryPage() {
     isLoading,
     error,
   } = useGetInventoryQuery(
-    clinicId
-      ? {
-          clinicId,
-          search: search || undefined,
-          category: categoryFilter || undefined,
-          limit: ITEMS_PER_PAGE,
-          offset,
-        }
-      : undefined,
+    {
+      clinicId: clinicId || '',
+      search: search || undefined,
+      category: categoryFilter || undefined,
+      limit: ITEMS_PER_PAGE,
+      offset,
+    },
     { skip: !clinicId }
   );
 
@@ -234,7 +232,7 @@ export default function InventoryPage() {
     if (!productToDelete) return;
 
     try {
-      await deleteInventoryItem(productToDelete.productId).unwrap();
+      await deleteInventoryItem({ productId: productToDelete.productId, clinicId: clinicId! }).unwrap();
       toast.success("Product has been successfully deleted.");
       setDeleteDialogOpen(false);
       setProductToDelete(null);
@@ -308,7 +306,7 @@ export default function InventoryPage() {
             label: "Total Value",
             value: formatCurrency(stats.totalValue),
             icon: DollarSign,
-            color: "purple",
+            color: "yellow",
           },
         ]}
         actions={

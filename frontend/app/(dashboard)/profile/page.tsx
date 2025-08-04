@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import ImageUpload from "@/components/ImageUpload";
 import {
   User,
   Mail,
@@ -53,6 +54,7 @@ export default function ProfilePage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
   const [updateSuccess, setUpdateSuccess] = useState(false);
+  const [currentImageUrl, setCurrentImageUrl] = useState<string>('');
 
   const [updateUserProfile, { isLoading: isUpdating }] = useUpdateUserProfileMutation();
 
@@ -149,6 +151,11 @@ export default function ProfilePage() {
     });
   };
 
+  const handleImageUploaded = (imageUrl: string) => {
+    setCurrentImageUrl(imageUrl);
+    setUpdateSuccess(true);
+  };
+
   const getRoleDisplayName = (role: string) => {
     switch (role) {
       case "super_admin":
@@ -242,9 +249,14 @@ export default function ProfilePage() {
         <Card className="md:col-span-1">
           <CardHeader className="text-center">
             <div className="flex justify-center mb-4">
-              <div className="w-24 h-24 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-2xl font-bold">
-                {user.firstName.charAt(0)}{user.lastName.charAt(0)}
-              </div>
+              <ImageUpload
+                userId={user.userId}
+                currentImageUrl={currentImageUrl}
+                onImageUploaded={handleImageUploaded}
+                maxSizeMB={5}
+                label=""
+                className="flex flex-col items-center"
+              />
             </div>
             <CardTitle>{user.firstName} {user.lastName}</CardTitle>
             <CardDescription className="flex items-center justify-center gap-2">

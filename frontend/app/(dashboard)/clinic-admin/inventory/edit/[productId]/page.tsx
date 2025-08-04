@@ -429,9 +429,9 @@ export default function EditInventoryPage({ params }: EditInventoryPageProps) {
           >
             <div className="p-6">
               <ImageUpload
+                userId={params.productId as string}
                 currentImageUrl={formData.imageUrl}
                 onImageUploaded={handleImageUploaded}
-                uploadEndpoint={`/api/inventory-images/upload/${params.productId}`}
                 maxSizeMB={5}
                 label=""
                 placeholder="Upload product image"
