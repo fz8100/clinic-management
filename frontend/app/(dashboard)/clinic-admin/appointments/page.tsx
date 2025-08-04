@@ -131,6 +131,52 @@ export default function AppointmentsPage() {
         background-color: #f8fafc;
       }
       
+      /* Full-width appointments in weekly view */
+      .rbc-time-view .rbc-event {
+        border-radius: 6px;
+      }
+      
+      /* Weekly view specific - full width appointments */
+      .rbc-time-view.rbc-week-view .rbc-event {
+        margin: 1px 0 !important;
+        width: calc(100% - 2px) !important;
+        left: 1px !important;
+        right: 1px !important;
+      }
+      
+      /* Weekly appointment styling */
+      .weekly-appointment-block {
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 4px 6px !important;
+        border-radius: 4px !important;
+        font-size: 11px !important;
+        line-height: 1.2 !important;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        box-sizing: border-box;
+      }
+      
+      .weekly-appointment-block:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        z-index: 10;
+      }
+      
+      /* Day view - full width appointments */
+      .rbc-time-view.rbc-day-view .rbc-event {
+        margin: 1px 0 !important;
+        width: calc(100% - 2px) !important;
+        left: 1px !important;
+        right: 1px !important;
+      }
+      
+      /* Month view normal margins */
+      .rbc-month-view .rbc-event {
+        margin: 1px 2px;
+      }
+      
       /* Day view enhancements */
       .rbc-day-view .rbc-time-gutter-col {
         background: linear-gradient(to bottom, #f0fdfa, #ecfdf5);
@@ -228,34 +274,7 @@ export default function AppointmentsPage() {
         min-width: 80px;
       }
       
-      /* Enhanced full height calendar container */
-      .rbc-time-view {
-        min-height: 1200px;
-      }
       
-      /* Day view specific enhancements */
-      .rbc-day-view {
-        min-height: 1200px;
-      }
-      
-      .rbc-day-view .rbc-time-content {
-        min-height: 1200px;
-      }
-      
-      /* Week view specific enhancements */
-      .rbc-week-view {
-        min-height: 1000px;
-      }
-      
-      .rbc-week-view .rbc-time-content {
-        min-height: 1000px;
-      }
-      
-      /* Improve scroll behavior for full 24-hour view */
-      .rbc-time-view .rbc-time-content {
-        overflow-y: auto;
-        max-height: 100vh;
-      }
       
       /* Special styling for late night/early morning hours */
       .rbc-time-view .rbc-time-gutter .rbc-time-slot:first-child,
@@ -402,11 +421,92 @@ export default function AppointmentsPage() {
     });
   }, [appointmentsData, staffMembers, currentView]);
 
-  // Process availability into calendar events
+  // Helper function to create availability segments excluding appointment times
+  const createAvailabilitySegments = (
+    slotStart: Date,
+    slotEnd: Date,
+    appointments: AppointmentEvent[]
+  ): { start: Date; end: Date }[] => {
+    const segments: { start: Date; end: Date }[] = [];
+    
+    // Sort appointments by start time
+    const sortedAppointments = appointments
+      .map(apt => ({
+        start: new Date(apt.start),
+        end: new Date(apt.end)
+      }))
+      .sort((a, b) => a.start.getTime() - b.start.getTime());
+
+    let currentStart = new Date(slotStart);
+
+    sortedAppointments.forEach((apt) => {
+      const aptStart = new Date(Math.max(apt.start.getTime(), slotStart.getTime()));
+      const aptEnd = new Date(Math.min(apt.end.getTime(), slotEnd.getTime()));
+
+      // Add segment before appointment if there's a gap
+      if (currentStart < aptStart) {
+        segments.push({
+          start: new Date(currentStart),
+          end: new Date(aptStart)
+        });
+      }
+
+      // Move current start to after the appointment
+      currentStart = new Date(Math.max(currentStart.getTime(), aptEnd.getTime()));
+    });
+
+    // Add final segment if there's time remaining
+    if (currentStart < slotEnd) {
+      segments.push({
+        start: new Date(currentStart),
+        end: new Date(slotEnd)
+      });
+    }
+
+    // Filter out segments that are too short (less than 5 minutes)
+    return segments.filter(segment => 
+      segment.end.getTime() - segment.start.getTime() >= 5 * 60 * 1000
+    );
+  };
+
+  // Helper function to merge overlapping time slots
+  const mergeOverlappingTimeSlots = (
+    slots: { start: Date; end: Date; staffName: string }[]
+  ): { start: Date; end: Date; staffName: string }[] => {
+    if (slots.length <= 1) return slots;
+
+    // Sort slots by start time
+    const sortedSlots = [...slots].sort((a, b) => a.start.getTime() - b.start.getTime());
+    const merged: { start: Date; end: Date; staffName: string }[] = [];
+
+    let currentSlot = { ...sortedSlots[0] };
+
+    for (let i = 1; i < sortedSlots.length; i++) {
+      const nextSlot = sortedSlots[i];
+
+      // Check if slots overlap or are adjacent (within 1 minute)
+      if (nextSlot.start.getTime() <= currentSlot.end.getTime() + 60000) {
+        // Merge slots - extend the end time if necessary
+        currentSlot.end = new Date(Math.max(currentSlot.end.getTime(), nextSlot.end.getTime()));
+      } else {
+        // No overlap, add current slot to merged array and start new slot
+        merged.push(currentSlot);
+        currentSlot = { ...nextSlot };
+      }
+    }
+
+    // Add the last slot
+    merged.push(currentSlot);
+
+    return merged;
+  };
+
+  // Process availability into calendar events, subtracting appointment durations
   const availabilityEvents: AvailabilityEvent[] = useMemo(() => {
     if (!availabilityData?.availability || currentView !== "day") return [];
 
-    const events: AvailabilityEvent[] = [];
+    // First, collect all availability slots grouped by staff
+    const staffAvailabilitySlots: { [staffId: string]: { start: Date; end: Date; staffName: string }[] } = {};
 
     availabilityData.availability.forEach((availability) => {
       const staff = staffMembers.find((s) => s.userId === availability.staffId);
@@ -414,30 +514,149 @@ export default function AppointmentsPage() {
         ? `${staff.firstName} ${staff.lastName}`
         : "Unknown Staff";
 
-      availability.timeSlots.forEach((slot, index) => {
-        const startDate = new Date(`${availability.date}T${slot.startTime}:00`);
-        const endDate = new Date(`${availability.date}T${slot.endTime}:00`);
+      if (!staffAvailabilitySlots[availability.staffId]) {
+        staffAvailabilitySlots[availability.staffId] = [];
+      }
 
-        events.push({
-          id: `${availability.availabilityId}-${index}`,
-          type: "availability",
-          title: `${staffName} - ${slot.isAvailable ? "Available" : "Busy"}`,
-          start: startDate,
-          end: endDate,
-          staffId: availability.staffId,
+      availability.timeSlots.forEach((slot) => {
+        if (!slot.isAvailable) return; // Skip unavailable slots
+        
+        const slotStartDate = new Date(`${availability.date}T${slot.startTime}:00`);
+        const slotEndDate = new Date(`${availability.date}T${slot.endTime}:00`);
+
+        staffAvailabilitySlots[availability.staffId].push({
+          start: slotStartDate,
+          end: slotEndDate,
           staffName,
-          isAvailable: slot.isAvailable,
         });
       });
     });
 
-    return events;
-  }, [availabilityData, staffMembers, currentView]);
+    const events: AvailabilityEvent[] = [];
 
-  // Combine all events
+    // Process each staff member's availability
+    Object.entries(staffAvailabilitySlots).forEach(([staffId, slots]) => {
+      if (slots.length === 0) return;
+
+      const staffName = slots[0].staffName;
+
+      // Merge overlapping time slots for the same staff
+      const mergedSlots = mergeOverlappingTimeSlots(slots);
+
+      // Process each merged slot
+      mergedSlots.forEach((mergedSlot, slotIndex) => {
+        // Find appointments that overlap with this availability slot for the same staff
+        const overlappingAppointments = appointmentEvents.filter((apt) => {
+          const aptStart = new Date(apt.start);
+          const aptEnd = new Date(apt.end);
+          
+          // Check if appointment is for the same staff and date, and overlaps with slot
+          return (
+            apt.staffName === staffName &&
+            moment(aptStart).format("YYYY-MM-DD") === moment(mergedSlot.start).format("YYYY-MM-DD") &&
+            aptStart < mergedSlot.end && aptEnd > mergedSlot.start
+          );
+        });
+
+        if (overlappingAppointments.length === 0) {
+          // No appointments, show full availability block
+          events.push({
+            id: `${staffId}-merged-${slotIndex}`,
+            type: "availability",
+            title: `${staffName} - Available`,
+            start: mergedSlot.start,
+            end: mergedSlot.end,
+            staffId: staffId,
+            staffName,
+            isAvailable: true,
+          });
+        } else {
+          // Create availability segments excluding appointment times
+          const segments = createAvailabilitySegments(
+            mergedSlot.start,
+            mergedSlot.end,
+            overlappingAppointments
+          );
+
+          segments.forEach((segment, segIndex) => {
+            events.push({
+              id: `${staffId}-merged-${slotIndex}-${segIndex}`,
+              type: "availability",
+              title: `${staffName} - Available`,
+              start: segment.start,
+              end: segment.end,
+              staffId: staffId,
+              staffName,
+              isAvailable: true,
+            });
+          });
+        }
+      });
+    });
+
+    return events;
+  }, [availabilityData, staffMembers, currentView, appointmentEvents]);
+
+  // Process appointments for weekly view - limit to 3 per hour slot
+  const processedAppointments = useMemo(() => {
+    if (currentView !== "week") return appointmentEvents;
+
+    const grouped: { [key: string]: AppointmentEvent[] } = {};
+    const processed: AppointmentEvent[] = [];
+
+    // Group appointments by hour slot (date + hour)
+    appointmentEvents.forEach((appointment) => {
+      const hourKey = `${moment(appointment.start).format("YYYY-MM-DD-HH")}`;
+      if (!grouped[hourKey]) {
+        grouped[hourKey] = [];
+      }
+      grouped[hourKey].push(appointment);
+    });
+
+    // Take only first 3 appointments per hour and create show more indicators
+    Object.entries(grouped).forEach(([hourKey, appointments]) => {
+      const sortedAppointments = appointments.sort(
+        (a, b) => moment(a.start).valueOf() - moment(b.start).valueOf()
+      );
+
+      // Add first 3 appointments
+      processed.push(...sortedAppointments.slice(0, 3));
+
+      // If there are more than 3, create a "show more" event
+      if (sortedAppointments.length > 3) {
+        const firstAppointment = sortedAppointments[0];
+        const showMoreEvent: AppointmentEvent = {
+          id: `showmore-${hourKey}`,
+          appointmentId: `showmore-${hourKey}`,
+          title: `+${sortedAppointments.length - 3} more`,
+          start: new Date(
+            moment(firstAppointment.start).add(45, "minutes").valueOf()
+          ), // Position near end of hour
+          end: new Date(
+            moment(firstAppointment.start).add(55, "minutes").valueOf()
+          ),
+          patientName: `+${sortedAppointments.length - 3} more appointments`,
+          staffName: "Show More",
+          type: "show-more" as any,
+          status: "show-more" as any,
+          duration: 10,
+          notes: `Click to view all ${
+            sortedAppointments.length
+          } appointments for ${moment(firstAppointment.start).format(
+            "h:mm A"
+          )}`,
+        };
+        processed.push(showMoreEvent);
+      }
+    });
+
+    return processed;
+  }, [appointmentEvents, currentView]);
+
+  // Combine all events (use processed appointments for weekly view)
   const allEvents = useMemo(() => {
-    return [...appointmentEvents, ...availabilityEvents];
-  }, [appointmentEvents, availabilityEvents]);
+    return [...processedAppointments, ...availabilityEvents];
+  }, [processedAppointments, availabilityEvents]);
 
   // Check if we have any data to show
   const hasNoData =
@@ -462,12 +681,36 @@ export default function AppointmentsPage() {
       if ("type" in event && event.type === "availability") {
         const availEvent = event as AvailabilityEvent;
         if (availEvent.isAvailable) {
-          styles = {
-            ...styles,
-            backgroundColor: "#dcfce7",
-            borderLeft: "4px solid #16a34a",
-            color: "#166534",
-          };
+          // Style availability as background shaded blocks in day view
+          if (currentView === "day") {
+            styles = {
+              backgroundColor: "rgba(34, 197, 94, 0.12)", // Very light green background
+              border: "1px solid rgba(34, 197, 94, 0.2)",
+              borderRadius: "3px",
+              color: "rgba(21, 128, 61, 0.7)",
+              fontSize: "10px",
+              fontWeight: "400",
+              padding: "4px 8px",
+              boxShadow: "none",
+              cursor: "default", // Not clickable
+              zIndex: 1, // Behind appointments
+              opacity: 0.9,
+              textAlign: "center" as const,
+              width: "100%", // Ensure full width
+              margin: "0", // No margins for background blocks
+              position: "absolute" as const,
+              left: "0",
+              right: "0",
+            };
+          } else {
+            // Other views keep regular styling
+            styles = {
+              ...styles,
+              backgroundColor: "#dcfce7",
+              borderLeft: "4px solid #16a34a",
+              color: "#166534",
+            };
+          }
         } else {
           styles = {
             ...styles,
@@ -478,6 +721,20 @@ export default function AppointmentsPage() {
         }
       } else {
         const appointmentEvent = event as AppointmentEvent;
+
+        // Handle "show more" events with special styling
+        if (appointmentEvent.type === "show-more") {
+          styles = {
+            ...styles,
+            backgroundColor: "#e0f2fe",
+            borderLeft: "4px solid #0284c7",
+            color: "#0c4a6e",
+            fontWeight: "600",
+            cursor: "pointer",
+            textAlign: "center" as const,
+          };
+          return { style: styles };
+        }
 
         switch (appointmentEvent.status) {
           case "scheduled":
@@ -547,10 +804,24 @@ export default function AppointmentsPage() {
     event: Event,
     e: React.SyntheticEvent<HTMLElement, globalThis.Event>
   ) => {
-    // Cast to AppointmentEvent or AvailabilityEvent as needed
+    // Ignore availability events - they should not be clickable
+    if ("type" in event && (event as any).type === "availability") {
+      return;
+    }
+
+    // Cast to AppointmentEvent as needed
     if ("appointmentId" in event) {
+      const appointmentEvent = event as AppointmentEvent;
+
+      // Handle "show more" events by navigating to daily view
+      if (appointmentEvent.type === "show-more") {
+        const dateStr = moment(appointmentEvent.start).format("YYYY-MM-DD");
+        router.push(`/clinic-admin/appointments/daily?date=${dateStr}`);
+        return;
+      }
+
       const selectedAppointment = appointmentsData?.appointments?.find(
-        (apt) => apt.appointmentId === (event as any).appointmentId
+        (apt) => apt.appointmentId === appointmentEvent.appointmentId
       );
       console.log("Selected appointment:", event);
       setSelectedAppointment(selectedAppointment as Appointment);
@@ -678,22 +949,6 @@ export default function AppointmentsPage() {
             </div>
           </div>
         ),
-        event: ({ event }: { event: Event }) => {
-          const appointmentEvent = event as AppointmentEvent;
-          return (
-            <div className="h-full w-full rounded-md p-1 shadow-sm hover:shadow-md transition-shadow duration-200">
-              <div className="text-xs font-medium truncate">
-                {appointmentEvent.patientName}
-              </div>
-              <div className="text-xs opacity-75 truncate">
-                {appointmentEvent.type}
-              </div>
-              <div className="text-xs opacity-60">
-                {appointmentEvent.staffName.split(" ")[0]}
-              </div>
-            </div>
-          );
-        },
       },
       day: {
         header: ({ date, label }: { date: Date; label: string }) => (
@@ -717,20 +972,48 @@ export default function AppointmentsPage() {
           </div>
         ),
         event: ({ event }: { event: Event }) => {
+          // Handle availability events differently
+          if ("type" in event && (event as any).type === "availability") {
+            const availabilityEvent = event as AvailabilityEvent;
+            return (
+              <div className="h-full w-full flex items-center justify-center px-2">
+                <span className="text-xs font-medium opacity-80 text-center truncate">
+                  {availabilityEvent.staffName} - Available
+                </span>
+              </div>
+            );
+          }
+
+          // Handle appointments
           const appointmentEvent = event as AppointmentEvent;
+          
+          // Handle "show more" events
+          if (appointmentEvent.type === "show-more") {
+            return (
+              <div className="h-full w-full flex items-center justify-center">
+                <span className="text-xs font-semibold text-blue-700">
+                  {appointmentEvent.title}
+                </span>
+              </div>
+            );
+          }
+
+          // Regular appointment display
           return (
-            <div className="h-full w-full rounded-lg p-2 shadow-sm hover:shadow-lg transition-all duration-200 border-l-4">
-              <div className="flex flex-col h-full">
-                <div className="text-sm font-semibold truncate">
-                  {appointmentEvent.patientName}
+            <div className="h-full w-full px-2 py-1 shadow-sm hover:shadow-lg transition-all duration-200 bg-white rounded-md border-l-4 border-blue-500">
+              <div className="flex flex-col h-full justify-between">
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-semibold text-gray-900 truncate">
+                    {appointmentEvent.type.charAt(0).toUpperCase() + appointmentEvent.type.slice(1)}
+                  </div>
+                  <div className="text-xs text-gray-600 truncate">
+                    Dr. {appointmentEvent.staffName.split(" ")[0]}
+                  </div>
+                  <div className="text-xs text-gray-500 truncate">
+                    Patient: {appointmentEvent.patientName}
+                  </div>
                 </div>
-                <div className="text-xs text-gray-600 truncate mt-1">
-                  {appointmentEvent.type}
-                </div>
-                <div className="text-xs text-gray-500 truncate">
-                  Dr. {appointmentEvent.staffName.split(" ")[0]}
-                </div>
-                <div className="flex items-center mt-auto">
+                <div className="flex items-center justify-between mt-1">
                   <div
                     className={`text-xs px-2 py-1 rounded-full font-medium ${
                       appointmentEvent.status === "confirmed"
@@ -739,10 +1022,17 @@ export default function AppointmentsPage() {
                         ? "bg-blue-100 text-blue-700"
                         : appointmentEvent.status === "completed"
                         ? "bg-gray-100 text-gray-700"
+                        : appointmentEvent.status === "in-progress"
+                        ? "bg-purple-100 text-purple-700"
+                        : appointmentEvent.status === "cancelled"
+                        ? "bg-red-100 text-red-700"
                         : "bg-yellow-100 text-yellow-700"
                     }`}
                   >
                     {appointmentEvent.status}
+                  </div>
+                  <div className="text-xs text-gray-400">
+                    {appointmentEvent.duration}min
                   </div>
                 </div>
               </div>
@@ -1088,7 +1378,7 @@ export default function AppointmentsPage() {
                 currentView === "day"
                   ? "1200px"
                   : currentView === "week"
-                  ? "1000px"
+                  ? "100%"
                   : "600px",
             }}
           >
@@ -1103,14 +1393,14 @@ export default function AppointmentsPage() {
                   currentView === "day"
                     ? "1200px"
                     : currentView === "week"
-                    ? "1000px"
+                    ? "100%"
                     : "600px",
               }}
               className="custom-calendar"
               onSelectEvent={handleSelectEvent}
               onSelectSlot={handleSelectSlot}
               onShowMore={handleShowMore}
-              selectable
+              selectable={currentView !== "month"}
               view={currentView}
               onView={setCurrentView}
               date={currentDate}

@@ -11,7 +11,16 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Check, X, Calendar, Clock, User, FileText, MapPin, Phone } from "lucide-react";
+import {
+  Check,
+  X,
+  Calendar,
+  Clock,
+  User,
+  FileText,
+  MapPin,
+  Phone,
+} from "lucide-react";
 
 export interface AppointmentDetailsModalProps {
   isAppointmentSheetOpen: boolean;
@@ -61,13 +70,18 @@ const AppointmentDetailsModal = ({
             </SheetDescription>
           </SheetHeader>
 
-          <ScrollArea className="flex-1 px-6 py-4">
+          <ScrollArea className="flex-1 px-6 py-4 custom-scrollbar">
             {selectedAppointment ? (
               <div className="space-y-6">
                 {/* Status Badge */}
                 <div className="flex justify-center">
-                  <Badge className={`px-4 py-2 text-sm font-medium border ${getStatusColor(selectedAppointment.status)}`}>
-                    {selectedAppointment.status.charAt(0).toUpperCase() + selectedAppointment.status.slice(1)}
+                  <Badge
+                    className={`px-4 py-2 text-sm font-medium border ${getStatusColor(
+                      selectedAppointment.status
+                    )}`}
+                  >
+                    {selectedAppointment.status.charAt(0).toUpperCase() +
+                      selectedAppointment.status.slice(1)}
                   </Badge>
                 </div>
 
@@ -86,7 +100,9 @@ const AppointmentDetailsModal = ({
                         <div>
                           <Label className="text-xs text-gray-600">Date</Label>
                           <p className="font-medium">
-                            {new Date(selectedAppointment.appointmentDate).toLocaleDateString("en-US", {
+                            {new Date(
+                              selectedAppointment.appointmentDate
+                            ).toLocaleDateString("en-US", {
                               weekday: "long",
                               year: "numeric",
                               month: "long",
@@ -98,20 +114,29 @@ const AppointmentDetailsModal = ({
                       <div className="flex items-center gap-3 p-3 bg-white rounded-lg">
                         <Clock className="h-5 w-5 text-green-600" />
                         <div>
-                          <Label className="text-xs text-gray-600">Time & Duration</Label>
+                          <Label className="text-xs text-gray-600">
+                            Time & Duration
+                          </Label>
                           <p className="font-medium">
-                            {new Date(selectedAppointment.appointmentDate).toLocaleTimeString("en-US", {
+                            {new Date(
+                              selectedAppointment.appointmentDate
+                            ).toLocaleTimeString("en-US", {
                               hour: "2-digit",
                               minute: "2-digit",
-                            })} • {selectedAppointment.duration} minutes
+                            })}{" "}
+                            • {selectedAppointment.duration} minutes
                           </p>
                         </div>
                       </div>
                       <div className="flex items-center gap-3 p-3 bg-white rounded-lg">
                         <MapPin className="h-5 w-5 text-purple-600" />
                         <div>
-                          <Label className="text-xs text-gray-600">Appointment Type</Label>
-                          <p className="font-medium capitalize">{selectedAppointment.type}</p>
+                          <Label className="text-xs text-gray-600">
+                            Appointment Type
+                          </Label>
+                          <p className="font-medium capitalize">
+                            {selectedAppointment.type}
+                          </p>
                         </div>
                       </div>
                     </div>
@@ -131,7 +156,9 @@ const AppointmentDetailsModal = ({
                       <User className="h-5 w-5 text-green-600" />
                       <div>
                         <Label className="text-xs text-gray-600">
-                          {selectedAppointment?.firstName ? "Patient Name" : "Patient ID"}
+                          {selectedAppointment?.firstName
+                            ? "Patient Name"
+                            : "Patient ID"}
                         </Label>
                         <p className="font-medium">
                           {selectedAppointment.firstName
@@ -154,7 +181,9 @@ const AppointmentDetailsModal = ({
                     </CardHeader>
                     <CardContent className="pt-0">
                       <div className="p-3 bg-white rounded-lg">
-                        <p className="text-sm leading-relaxed">{selectedAppointment.notes}</p>
+                        <p className="text-sm leading-relaxed">
+                          {selectedAppointment.notes}
+                        </p>
                       </div>
                     </CardContent>
                   </Card>
@@ -171,7 +200,9 @@ const AppointmentDetailsModal = ({
                         <Button
                           className="flex-1 bg-green-600 hover:bg-green-700"
                           onClick={() => {
-                            handleAcceptAppointment(selectedAppointment.appointmentId);
+                            handleAcceptAppointment(
+                              selectedAppointment.appointmentId
+                            );
                             setIsAppointmentSheetOpen(false);
                           }}
                         >
@@ -197,7 +228,9 @@ const AppointmentDetailsModal = ({
             ) : (
               <div className="text-center py-12">
                 <Calendar className="mx-auto h-12 w-12 text-gray-400" />
-                <h3 className="mt-4 text-lg font-medium text-gray-900">No appointment selected</h3>
+                <h3 className="mt-4 text-lg font-medium text-gray-900">
+                  No appointment selected
+                </h3>
                 <p className="mt-2 text-sm text-gray-500">
                   Select an appointment to view its details.
                 </p>
