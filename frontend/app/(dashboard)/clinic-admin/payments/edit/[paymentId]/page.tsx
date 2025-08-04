@@ -65,6 +65,23 @@ export default function EditPaymentPage({ params }: EditPaymentPageProps) {
     error: paymentError 
   } = useGetPaymentQuery(params.paymentId);
 
+  // Load payment data into form when available
+  useEffect(() => {
+    if (paymentData?.payment) {
+      const payment = paymentData.payment;
+      setFormData({
+        patientName: payment.patientName,
+        amount: payment.amount,
+        paymentType: payment.paymentType,
+        country: payment.country,
+        description: payment.description,
+        referenceNumber: payment.referenceNumber,
+        status: payment.status as "completed" | "pending" | "failed" | "refunded",
+        notes: payment.notes,
+      });
+    }
+  }, [paymentData]);
+
   // Access control
   if (userRole !== "clinic_admin" && userRole !== "super_admin") {
     return (
@@ -84,23 +101,6 @@ export default function EditPaymentPage({ params }: EditPaymentPageProps) {
 
   const paymentTypes = paymentTypesData?.paymentTypes || [];
   const countries = taxRatesData?.countries || [];
-
-  // Load payment data into form when available
-  useEffect(() => {
-    if (paymentData?.payment) {
-      const payment = paymentData.payment;
-      setFormData({
-        patientName: payment.patientName,
-        amount: payment.amount,
-        paymentType: payment.paymentType,
-        country: payment.country,
-        description: payment.description,
-        referenceNumber: payment.referenceNumber,
-        status: payment.status as "completed" | "pending" | "failed" | "refunded",
-        notes: payment.notes,
-      });
-    }
-  }, [paymentData]);
 
   // Calculate tax and total
   const selectedCountry = countries.find(c => c.code === formData.country);

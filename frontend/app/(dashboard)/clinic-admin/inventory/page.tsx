@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import Image from "next/image";
 import { useAppSelector } from "@/hooks/redux";
 import { selectUserRole, selectUserClinic } from "@/store/slices/authSlice";
 import {
@@ -574,10 +575,12 @@ export default function InventoryPage() {
               {/* Product Image */}
               {selectedProduct.imageUrl && (
                 <div className="aspect-square rounded-lg overflow-hidden bg-gray-100">
-                  <img
+                  <Image
                     src={selectedProduct.imageUrl}
                     alt={selectedProduct.productName}
-                    className="w-full h-full object-cover"
+                    fill
+                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                    className="object-cover"
                   />
                 </div>
               )}

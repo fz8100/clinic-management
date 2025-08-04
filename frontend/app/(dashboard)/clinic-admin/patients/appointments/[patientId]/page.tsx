@@ -57,6 +57,7 @@ import {
   User,
   Activity,
   ChevronLeft,
+  Heart,
   ChevronRight,
   CalendarPlus,
   FileText,
@@ -116,27 +117,12 @@ export default function PatientAppointmentHistoryPage() {
     { skip: !clinicId }
   );
 
-  // Authorization check
-  if (!["clinic_admin", "super_admin", "staff"].includes(userRole || "")) {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-center">
-          <Calendar className="mx-auto h-12 w-12 text-muted-foreground" />
-          <h3 className="mt-2 text-sm font-medium text-foreground">
-            Access Denied
-          </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            You don't have permission to view appointment history.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   const patient = patientData?.patient;
-  const appointments = appointmentsData?.appointments || [];
-  const staffMembers =
-    staffData?.users?.filter((user) => user.role === "staff") || [];
+  const appointments = useMemo(() => appointmentsData?.appointments || [], [appointmentsData?.appointments]);
+  const staffMembers = useMemo(() =>
+    staffData?.users?.filter((user) => user.role === "staff") || [], 
+    [staffData?.users]
+  );
 
   // Filter and search logic
   const filteredAppointments = useMemo(() => {
@@ -149,58 +135,53 @@ export default function PatientAppointmentHistoryPage() {
           (s) => s.userId === appointment.staffId
         );
         const staffName = staff ? `${staff.firstName} ${staff.lastName}` : "";
+        const appointmentType = appointment.type || "";
+        const status = appointment.status || "";
+        const notes = appointment.notes || "";
 
         return (
-          appointment.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          appointment.notes?.toLowerCase().includes(searchTerm.toLowerCase()) ||
           staffName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          appointment.status.toLowerCase().includes(searchTerm.toLowerCase())
+          appointmentType.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          status.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          notes.toLowerCase().includes(searchTerm.toLowerCase())
         );
       });
     }
 
     // Apply filters
-    if (filters.status) {
+    if (filters.status && filters.status !== "all") {
       filtered = filtered.filter(
         (appointment) => appointment.status === filters.status
       );
     }
 
-    if (filters.staffId) {
+    if (filters.type && filters.type !== "all") {
       filtered = filtered.filter(
-        (appointment) => appointment.staffId === filters.staffId
+        (appointment) => appointment.type === filters.type
       );
     }
 
-    if (filters.appointmentType) {
-      filtered = filtered.filter(
-        (appointment) => appointment.type === filters.appointmentType
-      );
-    }
-
-    if (filters.dateRange) {
+    if (filters.dateRange && filters.dateRange !== "all") {
       const now = new Date();
-      let startDate: Date;
+      const filterDate = new Date(now);
 
       switch (filters.dateRange) {
-        case "last7days":
-          startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        case "week":
+          filterDate.setDate(now.getDate() - 7);
           break;
-        case "last30days":
-          startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+        case "month":
+          filterDate.setMonth(now.getMonth() - 1);
           break;
-        case "last90days":
-          startDate = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+        case "quarter":
+          filterDate.setMonth(now.getMonth() - 3);
           break;
-        case "lastyear":
-          startDate = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
+        case "year":
+          filterDate.setFullYear(now.getFullYear() - 1);
           break;
-        default:
-          startDate = new Date(0); // Show all
       }
 
       filtered = filtered.filter(
-        (appointment) => new Date(appointment.appointmentDate) >= startDate
+        (appointment) => new Date(appointment.appointmentDate) >= filterDate
       );
     }
 
@@ -218,6 +199,23 @@ export default function PatientAppointmentHistoryPage() {
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
+
+  // Authorization check
+  if (!["clinic_admin", "super_admin", "staff"].includes(userRole || "")) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="text-center">
+          <Calendar className="mx-auto h-12 w-12 text-muted-foreground" />
+          <h3 className="mt-2 text-sm font-medium text-foreground">
+            Access Denied
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            You don't have permission to view appointment history.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const getStatusBadge = (status: string) => {
     const colorScheme = getColorScheme(status as any);

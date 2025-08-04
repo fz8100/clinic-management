@@ -26,7 +26,7 @@ export interface Appointment {
   createdAt: string;
   updatedAt: string;
   createdBy: string;
-  patientName: string;
+  patientName?: string;
 }
 
 export interface StaffMember {
@@ -35,6 +35,7 @@ export interface StaffMember {
   lastName: string;
   email: string;
   role: string;
+  status?: 'active' | 'inactive' | 'pending' | 'suspended';
 }
 
 // ============ CALENDAR EVENT TYPES ============

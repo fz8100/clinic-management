@@ -358,6 +358,7 @@ interface ModernFormSectionProps {
   description?: string;
   children: React.ReactNode;
   className?: string;
+  icon?: LucideIcon;
 }
 
 export const ModernFormSection: React.FC<ModernFormSectionProps> = ({
@@ -365,11 +366,15 @@ export const ModernFormSection: React.FC<ModernFormSectionProps> = ({
   description,
   children,
   className = "",
+  icon: Icon,
 }) => {
   return (
     <div className={`${getCardClasses("base")} p-6 ${className}`}>
       <div className="mb-6">
-        <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
+        <div className="flex items-center space-x-2">
+          {Icon && <Icon className="h-5 w-5 text-gray-700" />}
+          <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
+        </div>
         {description && (
           <p className="text-sm text-gray-600 mt-1">{description}</p>
         )}

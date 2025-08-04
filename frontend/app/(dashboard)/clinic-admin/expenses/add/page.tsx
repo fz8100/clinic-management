@@ -153,7 +153,7 @@ export default function AddExpensePage() {
   useEffect(() => {
     if (formData.expenseType === 'product' && selectedProduct) {
       const subtotal = selectedProduct.selectedUnitCost * selectedProduct.selectedQuantity;
-      const tax = (subtotal * formData.taxPercentage) / 100;
+      const tax = (subtotal * (formData.taxPercentage || 0)) / 100;
       const total = subtotal + tax;
       setFormData(prev => ({ ...prev, totalAmount: total }));
     }
@@ -417,7 +417,7 @@ export default function AddExpensePage() {
               <div className="space-y-2">
                 <Label htmlFor="taxPercentage">Tax Rate</Label>
                 <Select 
-                  value={formData.taxPercentage.toString()} 
+                  value={(formData.taxPercentage || 0).toString()} 
                   onValueChange={(value) => handleInputChange('taxPercentage', parseFloat(value))}
                 >
                   <SelectTrigger>

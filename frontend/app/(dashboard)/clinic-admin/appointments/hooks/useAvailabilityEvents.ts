@@ -74,7 +74,7 @@ export const useAvailabilityEvents = ({
     Object.entries(staffAvailabilitySlots).forEach(([staffId, slots]) => {
       if (slots.length === 0) return;
 
-      const staffName = slots[0].staffName;
+      const staffName = slots[0].staffName || "Unknown Staff";
 
       // Merge overlapping time slots for the same staff
       const mergedSlots = mergeOverlappingTimeSlots(slots);
@@ -103,7 +103,7 @@ export const useAvailabilityEvents = ({
             start: mergedSlot.start,
             end: mergedSlot.end,
             staffId: staffId,
-            staffName,
+            staffName: staffName,
             isAvailable: true,
           });
         } else {
@@ -122,7 +122,7 @@ export const useAvailabilityEvents = ({
               start: segment.start,
               end: segment.end,
               staffId: staffId,
-              staffName,
+              staffName: staffName,
               isAvailable: true,
             });
           });

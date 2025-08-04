@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useAppSelector } from "@/hooks/redux";
 import { selectUserRole, selectUserClinic } from "@/store/slices/authSlice";
@@ -334,10 +335,12 @@ export default function AddInventoryPage() {
                   {/* Modern Image Preview */}
                   <div className="aspect-square rounded-xl border-2 border-dashed border-gray-300 flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 hover:border-blue-400 transition-colors duration-200">
                     {formData.imageUrl ? (
-                      <img
+                      <Image
                         src={formData.imageUrl}
                         alt="Product preview"
-                        className="w-full h-full object-cover rounded-xl shadow-sm"
+                        fill
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                        className="object-cover rounded-xl shadow-sm"
                       />
                     ) : (
                       <div className="text-center">

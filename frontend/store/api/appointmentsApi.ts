@@ -26,7 +26,8 @@ interface Appointment {
   updatedAt: string;
   createdBy: string;
   firstName?: string;
-  lastNameName?: string;
+  lastName?: string;
+  patientName?: string;
 }
 
 interface CreateAppointmentRequest {

@@ -86,7 +86,7 @@ export const usersApi = createApi({
         { type: "User", id: userId },
         "UserList",
       ],
-      async onQueryStarted({ userId, data }, { dispatch, queryFulfilled }) {
+      async onQueryStarted({ userId, data }, { dispatch, queryFulfilled, getState }) {
         // Optimistic update: Update user in all relevant queries
         const patches: any[] = [];
         
@@ -108,23 +108,27 @@ export const usersApi = createApi({
           )
         );
 
-        // Update in getClinicUsers query
-        patches.push(
-          dispatch(
-            usersApi.util.updateQueryData(
-              'getClinicUsers',
-              {},
-              (draft) => {
-                const user = draft.users.find(u => u.userId === userId);
-                if (user) {
-                  Object.assign(user, data, {
-                    updatedAt: new Date().toISOString()
-                  });
+        // Update in getClinicUsers query if user belongs to a clinic
+        const state = getState() as RootState;
+        const userClinicId = state.auth.user?.clinicId;
+        if (userClinicId) {
+          patches.push(
+            dispatch(
+              usersApi.util.updateQueryData(
+                'getClinicUsers',
+                { clinicId: userClinicId },
+                (draft) => {
+                  const user = draft.users.find(u => u.userId === userId);
+                  if (user) {
+                    Object.assign(user, data, {
+                      updatedAt: new Date().toISOString()
+                    });
+                  }
                 }
-              }
+              )
             )
-          )
-        );
+          );
+        }
 
         // Update in getUserById query
         patches.push(
@@ -186,9 +190,9 @@ export const usersApi = createApi({
         { type: "User", id: userId },
         "UserList",
       ],
-      async onQueryStarted({ userId, action }, { dispatch, queryFulfilled }) {
+      async onQueryStarted({ userId, action }, { dispatch, queryFulfilled, getState }) {
         // Optimistic update: Update user status immediately
-        const optimisticStatus = action === 'approve' ? 'approved' : 'rejected';
+        const optimisticStatus = action === 'approve' ? 'active' : 'inactive';
         const patches: any[] = [];
         
         // Update in getUsers query
@@ -200,7 +204,7 @@ export const usersApi = createApi({
               (draft) => {
                 const user = draft.users.find(u => u.userId === userId);
                 if (user) {
-                  user.status = optimisticStatus;
+                  user.status = optimisticStatus as 'active' | 'inactive' | 'pending' | 'suspended';
                   user.updatedAt = new Date().toISOString();
                 }
               }
@@ -208,22 +212,26 @@ export const usersApi = createApi({
           )
         );
 
-        // Update in getClinicUsers query
-        patches.push(
-          dispatch(
-            usersApi.util.updateQueryData(
-              'getClinicUsers',
-              {},
-              (draft) => {
-                const user = draft.users.find(u => u.userId === userId);
-                if (user) {
-                  user.status = optimisticStatus;
-                  user.updatedAt = new Date().toISOString();
+        // Update in getClinicUsers query if user belongs to a clinic
+        const state = getState() as RootState;
+        const userClinicId = state.auth.user?.clinicId;
+        if (userClinicId) {
+          patches.push(
+            dispatch(
+              usersApi.util.updateQueryData(
+                'getClinicUsers',
+                { clinicId: userClinicId },
+                (draft) => {
+                  const user = draft.users.find(u => u.userId === userId);
+                  if (user) {
+                    user.status = optimisticStatus as 'active' | 'inactive' | 'pending' | 'suspended';
+                    user.updatedAt = new Date().toISOString();
+                  }
                 }
-              }
+              )
             )
-          )
-        );
+          );
+        }
 
         // Update in getUserById query
         patches.push(
@@ -232,7 +240,7 @@ export const usersApi = createApi({
               'getUserById',
               userId,
               (draft) => {
-                draft.user.status = optimisticStatus;
+                draft.user.status = optimisticStatus as 'active' | 'inactive' | 'pending' | 'suspended';
                 draft.user.updatedAt = new Date().toISOString();
               }
             )
@@ -249,7 +257,7 @@ export const usersApi = createApi({
               (draft) => {
                 const user = draft.users.find(u => u.userId === userId);
                 if (user) {
-                  user.status = result.newStatus;
+                  user.status = result.newStatus as 'active' | 'inactive' | 'pending' | 'suspended';
                 }
               }
             )
@@ -274,7 +282,7 @@ export const usersApi = createApi({
         { type: "User", id: userId },
         "UserList",
       ],
-      async onQueryStarted({ userId, permanent }, { dispatch, queryFulfilled }) {
+      async onQueryStarted({ userId, permanent }, { dispatch, queryFulfilled, getState }) {
         // Optimistic update: Remove user from cache or mark as deleted
         const patches: any[] = [];
         
@@ -293,18 +301,23 @@ export const usersApi = createApi({
             )
           );
 
-          patches.push(
-            dispatch(
-              usersApi.util.updateQueryData(
-                'getClinicUsers',
-                {},
-                (draft) => {
-                  draft.users = draft.users.filter(u => u.userId !== userId);
-                  draft.count = Math.max(0, draft.count - 1);
-                }
+          // Update in getClinicUsers query if user belongs to a clinic
+          const state = getState() as RootState;
+          const userClinicId = state.auth.user?.clinicId;
+          if (userClinicId) {
+            patches.push(
+              dispatch(
+                usersApi.util.updateQueryData(
+                  'getClinicUsers',
+                  { clinicId: userClinicId },
+                  (draft) => {
+                    draft.users = draft.users.filter(u => u.userId !== userId);
+                    draft.count = Math.max(0, draft.count - 1);
+                  }
+                )
               )
-            )
-          );
+            );
+          }
         } else {
           // Mark as deleted/inactive
           patches.push(
@@ -315,7 +328,7 @@ export const usersApi = createApi({
                 (draft) => {
                   const user = draft.users.find(u => u.userId === userId);
                   if (user) {
-                    user.status = 'deleted';
+                    user.status = 'inactive';
                     user.updatedAt = new Date().toISOString();
                   }
                 }

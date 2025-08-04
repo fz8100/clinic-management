@@ -1,7 +1,6 @@
 import { useCallback } from "react";
 import { View } from "react-big-calendar";
-import { AppointmentEvent } from "../hooks/useAppointmentEvents";
-import { AvailabilityEvent } from "../hooks/useAvailabilityEvents";
+import { AppointmentEvent, AvailabilityEvent } from "../types";
 
 export const useEventStyleGetter = (currentView: View) => {
   return useCallback(

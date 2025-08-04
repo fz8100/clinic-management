@@ -164,7 +164,7 @@ export default function AdminStaffPage() {
 
       {/* Staff Table */}
       <DataTable
-        data={staffData?.staff || []}
+        data={(staffData?.staff || []) as StaffMember[]}
         columns={columns}
         searchKey="email"
         searchPlaceholder="Search staff by name or email..."

@@ -68,25 +68,6 @@ export default function EditInventoryPage({ params }: EditInventoryPageProps) {
     error: productError 
   } = useGetInventoryItemQuery(params.productId);
 
-  // Access control
-  if (userRole !== "clinic_admin" && userRole !== "super_admin") {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-center">
-          <Package className="mx-auto h-12 w-12 text-muted-foreground" />
-          <h3 className="mt-2 text-sm font-medium text-foreground">
-            Access Denied
-          </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            You don&apos;t have permission to edit inventory items.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  const categories = categoriesData?.categories || [];
-
   // Load product data into form when available
   useEffect(() => {
     if (productData?.product) {
@@ -105,6 +86,25 @@ export default function EditInventoryPage({ params }: EditInventoryPageProps) {
       });
     }
   }, [productData]);
+
+  // Access control
+  if (userRole !== "clinic_admin" && userRole !== "super_admin") {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="text-center">
+          <Package className="mx-auto h-12 w-12 text-muted-foreground" />
+          <h3 className="mt-2 text-sm font-medium text-foreground">
+            Access Denied
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            You don&apos;t have permission to edit inventory items.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const categories = categoriesData?.categories || [];
 
   const handleInputChange = (field: string, value: string | number) => {
     setFormData(prev => ({

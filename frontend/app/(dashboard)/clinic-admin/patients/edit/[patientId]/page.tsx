@@ -117,23 +117,6 @@ export default function EditPatientPage() {
 
   const patient = patientData?.patient;
 
-  // Authorization check
-  if (!["clinic_admin", "super_admin"].includes(userRole || "")) {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-center">
-          <Users className="mx-auto h-12 w-12 text-muted-foreground" />
-          <h3 className="mt-2 text-sm font-medium text-foreground">
-            Access Denied
-          </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            You don't have permission to edit patients.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   // Initialize form when patient data loads
   useEffect(() => {
     if (patient) {
@@ -155,6 +138,24 @@ export default function EditPatientPage() {
       reset(formData);
     }
   }, [patient, reset]);
+
+  // Authorization check
+  if (!["clinic_admin", "super_admin"].includes(userRole || "")) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="text-center">
+          <Users className="mx-auto h-12 w-12 text-muted-foreground" />
+          <h3 className="mt-2 text-sm font-medium text-foreground">
+            Access Denied
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            You don't have permission to edit patients.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
 
   const generateCredentials = async () => {
     setIsGeneratingCredentials(true);
