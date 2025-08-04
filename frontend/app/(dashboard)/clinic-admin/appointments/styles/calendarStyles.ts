@@ -29,12 +29,9 @@ export const getCalendarStyles = () => `
     border-radius: 6px;
   }
   
-  /* Weekly view specific - full width appointments */
-  .rbc-time-view.rbc-week-view .rbc-event {
-    margin: 1px 0 !important;
-    width: calc(100% - 2px) !important;
-    left: 1px !important;
-    right: 1px !important;
+  /* Full-width appointments in weekly view */
+  .rbc-time-view .rbc-event {
+    border-radius: 6px;
   }
   
   /* Weekly appointment styling */

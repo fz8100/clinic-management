@@ -1,8 +1,21 @@
 import React, { useMemo } from "react";
-import { Components, Event } from "react-big-calendar";
+import { Components } from "react-big-calendar";
 import moment from "moment";
 import { useRouter } from "next/navigation";
-import { AppointmentEvent, AvailabilityEvent, CalendarEvent } from "../../types";
+import {
+  AppointmentEvent,
+  AvailabilityEvent,
+  CalendarEvent,
+} from "../../types";
+
+// Utility function to get staff initials
+const getStaffInitials = (fullName: string): string => {
+  const names = fullName.trim().split(" ");
+  if (names.length >= 2) {
+    return `${names[0][0]}. ${names[names.length - 1]}`;
+  }
+  return fullName;
+};
 
 interface CustomShowMoreProps {
   count: number;
@@ -16,7 +29,7 @@ const CustomShowMore: React.FC<CustomShowMoreProps> = ({
   onShowMore,
 }) => {
   const router = useRouter();
-  
+
   return (
     <button
       onClick={(e) => {
@@ -92,26 +105,15 @@ export const useCustomCalendarComponents = (staffMembers: any[]) => {
         ),
         event: ({ event }: { event: CalendarEvent }) => {
           const appointmentEvent = event as AppointmentEvent;
-          const staff = staffMembers.find((s) => s.userId === appointmentEvent.patientName);
-          const staffInitials = staff ? `${staff.firstName[0]}${staff.lastName[0]}` : appointmentEvent.staffName.split(' ').map(n => n[0]).join('');
-          
+
+          const timeRange = `${moment(appointmentEvent.start).format(
+            "h:mm A"
+          )} - ${moment(appointmentEvent.end).format("h:mm A")}`;
+          const staffDisplay = getStaffInitials(appointmentEvent.staffName);
+
           return (
-            <div className="weekly-appointment-block h-full w-full">
-              <div className="flex items-center justify-between">
-                <div className="flex-1 min-w-0">
-                  <div className="text-xs font-semibold truncate">
-                    {moment(appointmentEvent.start).format("h:mm A")}
-                  </div>
-                  <div className="text-xs opacity-90 truncate">
-                    {appointmentEvent.type.charAt(0).toUpperCase() + appointmentEvent.type.slice(1)}
-                  </div>
-                </div>
-                <div className="flex-shrink-0 ml-2">
-                  <div className="w-6 h-6 rounded-full bg-white bg-opacity-20 flex items-center justify-center text-xs font-bold">
-                    {staffInitials}
-                  </div>
-                </div>
-              </div>
+            <div className="h-full w-full px-2 py-1 text-xs font-medium">
+              <div className="truncate">{staffDisplay}</div>
             </div>
           );
         },
@@ -152,7 +154,7 @@ export const useCustomCalendarComponents = (staffMembers: any[]) => {
 
           // Handle appointments
           const appointmentEvent = event as AppointmentEvent;
-          
+
           // Handle "show more" events
           if (appointmentEvent.type === "show-more") {
             return (
@@ -164,42 +166,30 @@ export const useCustomCalendarComponents = (staffMembers: any[]) => {
             );
           }
 
-          // Regular appointment display
+          const timeRange = `${moment(appointmentEvent.start).format(
+            "h:mm A"
+          )} - ${moment(appointmentEvent.end).format("h:mm A")}`;
+          const staffDisplay = getStaffInitials(appointmentEvent.staffName);
+          const typeDisplay =
+            appointmentEvent.type.charAt(0).toUpperCase() +
+            appointmentEvent.type.slice(1);
+          const statusDisplay =
+            appointmentEvent.status.charAt(0).toUpperCase() +
+            appointmentEvent.status.slice(1);
+
+          // Minimalist day view display
           return (
-            <div className="h-full w-full px-2 py-1 shadow-sm hover:shadow-lg transition-all duration-200 bg-white rounded-md border-l-4 border-blue-500">
-              <div className="flex flex-col h-full justify-between">
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-semibold text-gray-900 truncate">
-                    {appointmentEvent.type.charAt(0).toUpperCase() + appointmentEvent.type.slice(1)}
-                  </div>
-                  <div className="text-xs text-gray-600 truncate">
-                    Dr. {appointmentEvent.staffName.split(" ")[0]}
-                  </div>
-                  <div className="text-xs text-gray-500 truncate">
-                    Patient: {appointmentEvent.patientName}
-                  </div>
+            <div className="h-full w-full px-2 py-1 bg-white border-l-2 border-gray-300">
+              <div className="flex items-center justify-between h-full text-xs">
+                <div className="flex-1 truncate">
+                  <span className="font-medium">{timeRange}</span>
+                  <span className="mx-1">-</span>
+                  <span className="font-medium">{staffDisplay}</span>
+                  <span className="mx-1">-</span>
+                  <span>{typeDisplay}</span>
                 </div>
-                <div className="flex items-center justify-between mt-1">
-                  <div
-                    className={`text-xs px-2 py-1 rounded-full font-medium ${
-                      appointmentEvent.status === "confirmed"
-                        ? "bg-green-100 text-green-700"
-                        : appointmentEvent.status === "scheduled"
-                        ? "bg-blue-100 text-blue-700"
-                        : appointmentEvent.status === "completed"
-                        ? "bg-gray-100 text-gray-700"
-                        : appointmentEvent.status === "in-progress"
-                        ? "bg-purple-100 text-purple-700"
-                        : appointmentEvent.status === "cancelled"
-                        ? "bg-red-100 text-red-700"
-                        : "bg-yellow-100 text-yellow-700"
-                    }`}
-                  >
-                    {appointmentEvent.status}
-                  </div>
-                  <div className="text-xs text-gray-400">
-                    {appointmentEvent.duration}min
-                  </div>
+                <div className="ml-2 text-right flex-shrink-0">
+                  <span className="font-medium">{statusDisplay}</span>
                 </div>
               </div>
             </div>

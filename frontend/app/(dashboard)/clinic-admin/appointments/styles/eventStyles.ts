@@ -7,15 +7,14 @@ export const useEventStyleGetter = (currentView: View) => {
     (event: AppointmentEvent | AvailabilityEvent) => {
       let styles: any = {
         border: "none",
-        borderRadius: currentView === "day" ? "8px" : "6px",
-        fontSize: currentView === "day" ? "13px" : "11px",
-        padding: currentView === "day" ? "8px" : "4px",
-        fontWeight: "500",
-        boxShadow:
-          currentView === "day"
-            ? "0 2px 4px rgba(0,0,0,0.1)"
-            : "0 1px 2px rgba(0,0,0,0.1)",
+        borderRadius: currentView === "day" ? "4px" : "4px",
+        fontSize: currentView === "day" ? "12px" : "11px",
+        padding: currentView === "day" ? "4px 6px" : "2px 4px",
+        fontWeight: "400",
+        boxShadow: "none",
         transition: "all 0.2s ease-in-out",
+        width: "100%",
+        margin: "0",
       };
 
       if ("type" in event && event.type === "availability") {
@@ -76,63 +75,24 @@ export const useEventStyleGetter = (currentView: View) => {
           return { style: styles };
         }
 
-        switch (appointmentEvent.status) {
-          case "scheduled":
-            styles = {
-              ...styles,
-              backgroundColor: "#fef3c7",
-              borderLeft: "4px solid #f59e0b",
-              color: "#92400e",
-            };
-            break;
-          case "confirmed":
-            styles = {
-              ...styles,
-              backgroundColor: "#dbeafe",
-              borderLeft: "4px solid #3b82f6",
-              color: "#1e40af",
-            };
-            break;
-          case "in-progress":
-            styles = {
-              ...styles,
-              backgroundColor: "#e9d5ff",
-              borderLeft: "4px solid #8b5cf6",
-              color: "#6b21a8",
-            };
-            break;
-          case "completed":
-            styles = {
-              ...styles,
-              backgroundColor: "#dcfce7",
-              borderLeft: "4px solid #22c55e",
-              color: "#15803d",
-            };
-            break;
-          case "cancelled":
-            styles = {
-              ...styles,
-              backgroundColor: "#fee2e2",
-              borderLeft: "4px solid #ef4444",
-              color: "#dc2626",
-            };
-            break;
-          case "no-show":
-            styles = {
-              ...styles,
-              backgroundColor: "#f3f4f6",
-              borderLeft: "4px solid #6b7280",
-              color: "#374151",
-            };
-            break;
-          default:
-            styles = {
-              ...styles,
-              backgroundColor: "#f3f4f6",
-              borderLeft: "4px solid #6b7280",
-              color: "#374151",
-            };
-        }
+        // Simplified status-based styling
+        const statusColors: Record<string, { bg: string; border: string; color: string }> = {
+          scheduled: { bg: "#fef3c7", border: "#f59e0b", color: "#92400e" },
+          confirmed: { bg: "#dbeafe", border: "#3b82f6", color: "#1e40af" },
+          "in-progress": { bg: "#e9d5ff", border: "#8b5cf6", color: "#6b21a8" },
+          completed: { bg: "#dcfce7", border: "#22c55e", color: "#15803d" },
+          cancelled: { bg: "#fee2e2", border: "#ef4444", color: "#dc2626" },
+          "no-show": { bg: "#f3f4f6", border: "#6b7280", color: "#374151" },
+        };
+        
+        const statusStyle = statusColors[appointmentEvent.status] || statusColors["no-show"];
+        
+        styles = {
+          ...styles,
+          backgroundColor: statusStyle.bg,
+          borderLeft: currentView === "day" ? `2px solid ${statusStyle.border}` : `3px solid ${statusStyle.border}`,
+          color: statusStyle.color,
+        };
       }
 
       return { style: styles };
