@@ -5,7 +5,30 @@ import { useAppSelector } from '@/hooks/redux';
 import { selectCurrentUser } from '@/store/slices/authSlice';
 import { useGetAppointmentsQuery } from '@/store/api/appointmentsApi';
 import { useGetPatientsQuery } from '@/store/api/patientsApi';
-import type { PatientOverview, PatientFilters, PatientStats, PatientSearchResult } from '../types';
+// Define types locally since they may not exist in '../types'
+interface PatientFilters {
+  searchTerm: string;
+  appointmentStatus: string[];
+  hasUpcomingAppointments?: boolean;
+}
+
+interface PatientStats {
+  totalPatients: number;
+  newPatientsThisMonth: number;
+  activePatients: number;
+  upcomingAppointments: number;
+}
+
+interface PatientSearchResult {
+  patientId: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  lastVisit?: string;
+  nextAppointment?: string;
+  totalVisits: number;
+  status: 'active' | 'inactive';
+}
 
 export const useStaffPatients = () => {
   const user = useAppSelector(selectCurrentUser);
@@ -36,24 +59,42 @@ export const useStaffPatients = () => {
     user?.clinicId ? { clinicId: user.clinicId } : undefined,
     {
       skip: !user?.clinicId,
-      refetchOnMount: false,
     }
   );
 
+  // Memoized current date to avoid repeated Date creation
+  const currentDate = useMemo(() => new Date(), []);
+
+  // Memoized patient appointments map for better performance
+  const patientAppointmentsMap = useMemo(() => {
+    if (!appointmentsData?.appointments) return new Map();
+    
+    const map = new Map<string, any[]>();
+    appointmentsData.appointments.forEach((apt: any) => {
+      if (!map.has(apt.patientId)) {
+        map.set(apt.patientId, []);
+      }
+      map.get(apt.patientId)!.push(apt);
+    });
+    
+    return map;
+  }, [appointmentsData?.appointments]);
+
+  // Memoized staff patient IDs for better performance
+  const staffPatientIds = useMemo(() => {
+    if (!appointmentsData?.appointments) return new Set<string>();
+    return new Set(appointmentsData.appointments.map((apt: any) => apt.patientId));
+  }, [appointmentsData?.appointments]);
+
   // Memoized relevant patients (only those with appointments with this staff)
   const relevantPatients = useMemo(() => {
-    if (!appointmentsData?.appointments || !patientsData?.patients) return [];
-
-    // Get unique patient IDs from staff's appointments
-    const staffPatientIds = new Set(
-      appointmentsData.appointments.map((apt) => apt.patientId)
-    );
+    if (!patientsData?.patients || staffPatientIds.size === 0) return [];
 
     // Filter patients to only include those with appointments with this staff member
     return patientsData.patients.filter((patient) =>
       staffPatientIds.has(patient.patientId)
     );
-  }, [appointmentsData, patientsData]);
+  }, [patientsData?.patients, staffPatientIds]);
 
   // Memoized filtered patients with search and filters
   const filteredPatients = useMemo(() => {
@@ -73,12 +114,11 @@ export const useStaffPatients = () => {
 
     // Upcoming appointments filter
     if (filters.hasUpcomingAppointments !== undefined) {
-      const now = new Date();
       filtered = filtered.filter((patient) => {
-        const hasUpcoming = appointmentsData?.appointments?.some(
-          (apt) =>
-            apt.patientId === patient.patientId &&
-            new Date(apt.appointmentDate) > now &&
+        const patientAppointments = patientAppointmentsMap.get(patient.patientId) || [];
+        const hasUpcoming = patientAppointments.some(
+          (apt: any) =>
+            new Date(apt.appointmentDate) > currentDate &&
             apt.status !== 'cancelled'
         );
         return filters.hasUpcomingAppointments ? hasUpcoming : !hasUpcoming;
@@ -88,35 +128,40 @@ export const useStaffPatients = () => {
     // Status filter
     if (filters.appointmentStatus && filters.appointmentStatus.length > 0) {
       filtered = filtered.filter((patient) => {
-        const patientAppointments = appointmentsData?.appointments?.filter(
-          (apt) => apt.patientId === patient.patientId
-        ) || [];
-        return patientAppointments.some((apt) =>
+        const patientAppointments = patientAppointmentsMap.get(patient.patientId) || [];
+        return patientAppointments.some((apt: any) =>
           filters.appointmentStatus!.includes(apt.status)
         );
       });
     }
 
     return filtered;
-  }, [relevantPatients, filters, appointmentsData]);
+  }, [relevantPatients, filters, patientAppointmentsMap, currentDate]);
 
   // Memoized patient search results with additional data
   const patientSearchResults = useMemo((): PatientSearchResult[] => {
     return filteredPatients.map((patient) => {
-      const patientAppointments = appointmentsData?.appointments?.filter(
-        (apt) => apt.patientId === patient.patientId
-      ) || [];
+      const patientAppointments = patientAppointmentsMap.get(patient.patientId) || [];
 
       const completedAppointments = patientAppointments.filter(
-        (apt) => apt.status === 'completed'
+        (apt: any) => apt.status === 'completed'
       );
 
-      const lastVisit = completedAppointments
-        .sort((a, b) => new Date(b.appointmentDate).getTime() - new Date(a.appointmentDate).getTime())[0];
+      const lastVisit = completedAppointments.length > 0
+        ? completedAppointments.reduce((latest: any, apt: any) => 
+            new Date(apt.appointmentDate) > new Date(latest.appointmentDate) ? apt : latest
+          )
+        : undefined;
 
-      const nextAppointment = patientAppointments
-        .filter((apt) => new Date(apt.appointmentDate) > new Date() && apt.status !== 'cancelled')
-        .sort((a, b) => new Date(a.appointmentDate).getTime() - new Date(b.appointmentDate).getTime())[0];
+      const upcomingAppointments = patientAppointments.filter(
+        (apt: any) => new Date(apt.appointmentDate) > currentDate && apt.status !== 'cancelled'
+      );
+      
+      const nextAppointment = upcomingAppointments.length > 0
+        ? upcomingAppointments.reduce((earliest: any, apt: any) => 
+            new Date(apt.appointmentDate) < new Date(earliest.appointmentDate) ? apt : earliest
+          )
+        : undefined;
 
       return {
         patientId: patient.patientId,
@@ -129,16 +174,14 @@ export const useStaffPatients = () => {
         status: patient.status === 'active' ? 'active' : 'inactive',
       };
     });
-  }, [filteredPatients, appointmentsData]);
+  }, [filteredPatients, patientAppointmentsMap, currentDate]);
 
   // Memoized patient statistics
   const patientStats = useMemo((): PatientStats => {
-    const now = new Date();
-    const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const thisMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
 
     const newPatientsThisMonth = relevantPatients.filter((patient) => {
-      const createdDate = new Date(patient.createdAt);
-      return createdDate >= thisMonth;
+      return new Date(patient.createdAt) >= thisMonth;
     }).length;
 
     const activePatients = relevantPatients.filter(
@@ -146,10 +189,10 @@ export const useStaffPatients = () => {
     ).length;
 
     const upcomingAppointments = appointmentsData?.appointments?.filter(
-      (apt) =>
-        new Date(apt.appointmentDate) > now &&
+      (apt: any) =>
+        new Date(apt.appointmentDate) > currentDate &&
         apt.status !== 'cancelled' &&
-        relevantPatients.some((p) => p.patientId === apt.patientId)
+        staffPatientIds.has(apt.patientId)
     ).length || 0;
 
     return {
@@ -158,34 +201,46 @@ export const useStaffPatients = () => {
       activePatients,
       upcomingAppointments,
     };
-  }, [relevantPatients, appointmentsData]);
+  }, [relevantPatients, appointmentsData?.appointments, currentDate, staffPatientIds]);
+
+  // Memoized raw appointments array to prevent unnecessary re-renders
+  const rawAppointments = useMemo(() => {
+    return appointmentsData?.appointments || [];
+  }, [appointmentsData?.appointments]);
 
   // Helper functions
   const getPatientAppointments = useCallback((patientId: string) => {
-    return appointmentsData?.appointments
-      ?.filter((apt) => apt.patientId === patientId)
-      .sort((a, b) => new Date(b.appointmentDate).getTime() - new Date(a.appointmentDate).getTime()) || [];
-  }, [appointmentsData]);
+    const appointments = patientAppointmentsMap.get(patientId) || [];
+    return [...appointments].sort((a, b) => new Date(b.appointmentDate).getTime() - new Date(a.appointmentDate).getTime());
+  }, [patientAppointmentsMap]);
 
   const getNextAppointment = useCallback((patientId: string) => {
-    const appointments = getPatientAppointments(patientId);
-    return appointments.find(
-      (apt) =>
-        new Date(apt.appointmentDate) > new Date() && apt.status !== 'cancelled'
+    const appointments = patientAppointmentsMap.get(patientId) || [];
+    const upcomingAppointments = appointments.filter(
+      (apt: any) => new Date(apt.appointmentDate) > currentDate && apt.status !== 'cancelled'
     );
-  }, [getPatientAppointments]);
+    return upcomingAppointments.length > 0
+      ? upcomingAppointments.reduce((earliest: any, apt: any) => 
+          new Date(apt.appointmentDate) < new Date(earliest.appointmentDate) ? apt : earliest
+        )
+      : undefined;
+  }, [patientAppointmentsMap, currentDate]);
 
   const getLastAppointment = useCallback((patientId: string) => {
-    const appointments = getPatientAppointments(patientId);
-    return appointments.find(
-      (apt) =>
-        new Date(apt.appointmentDate) <= new Date() && apt.status === 'completed'
+    const appointments = patientAppointmentsMap.get(patientId) || [];
+    const completedAppointments = appointments.filter(
+      (apt: any) => new Date(apt.appointmentDate) <= currentDate && apt.status === 'completed'
     );
-  }, [getPatientAppointments]);
+    return completedAppointments.length > 0
+      ? completedAppointments.reduce((latest: any, apt: any) => 
+          new Date(apt.appointmentDate) > new Date(latest.appointmentDate) ? apt : latest
+        )
+      : undefined;
+  }, [patientAppointmentsMap, currentDate]);
 
   // Filter update functions
   const updateFilters = useCallback((newFilters: Partial<PatientFilters>) => {
-    setFilters((prev) => ({ ...prev, ...newFilters }));
+    setFilters((prev: PatientFilters) => ({ ...prev, ...newFilters }));
   }, []);
 
   const resetFilters = useCallback(() => {
@@ -220,6 +275,6 @@ export const useStaffPatients = () => {
     
     // Raw data access if needed
     rawPatients: relevantPatients,
-    rawAppointments: appointmentsData?.appointments || [],
+    rawAppointments,
   };
 };
