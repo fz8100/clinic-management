@@ -29,7 +29,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useGetInvoicesQuery } from "@/store/api/invoicesApi";
 
-interface Invoice {
+interface LocalInvoice {
   id: string;
   date: string;
   amount: number;
@@ -74,12 +74,12 @@ export default function InvoicesSection({ patient }: InvoicesSectionProps) {
     }
   };
 
-  const handlePrintInvoice = (invoice: Invoice) => {
+  const handlePrintInvoice = (invoice: LocalInvoice) => {
     // TODO: Implement print functionality
     console.log('Printing invoice:', invoice.id);
   };
 
-  const handleSendInvoice = (invoice: Invoice) => {
+  const handleSendInvoice = (invoice: LocalInvoice) => {
     // TODO: Implement send functionality
     console.log('Sending invoice:', invoice.id);
   };

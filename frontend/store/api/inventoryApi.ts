@@ -79,7 +79,9 @@ export const inventoryApi = createApi({
         },
       }),
       providesTags: (result, error, { clinicId, category, search }) => {
-        const tags = ["Inventory"];
+        const tags: Array<{ type: "Inventory" | "Categories" | "InventoryAlert"; id?: string }> = [
+          { type: "Inventory" as const }
+        ];
         if (clinicId) {
           tags.push({ type: "Inventory" as const, id: clinicId });
         }

@@ -17,6 +17,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
+  ModernPageHeader,
+  ModernSectionCard,
+  ModernStatsCard,
+  ModernLoadingState,
+  ModernEmptyState,
+} from "@/components/ui/modern/ModernComponents";
+import ProfileAvatar from "@/components/ui/ProfileAvatar";
+import {
   Table,
   TableBody,
   TableCell,
@@ -121,10 +129,9 @@ export default function StaffPatientDetailsPage() {
 
   if (isLoadingPatient) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-center">
-          <Activity className="mx-auto h-8 w-8 text-muted-foreground animate-spin" />
-          <p className="mt-2 text-sm text-muted-foreground">Loading patient details...</p>
+      <div className="flex-1 space-y-6 p-4 sm:p-6">
+        <div className="flex justify-center py-12">
+          <ModernLoadingState title="Loading patient details..." />
         </div>
       </div>
     );
@@ -132,40 +139,35 @@ export default function StaffPatientDetailsPage() {
 
   if (!patient) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-center">
-          <User className="mx-auto h-12 w-12 text-muted-foreground" />
-          <h3 className="mt-2 text-sm font-medium text-foreground">Patient Not Found</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            The patient you&apos;re looking for doesn&apos;t exist or you don&apos;t have permission to view it.
-          </p>
-          <Button 
-            className="mt-4" 
-            onClick={() => router.push("/staff/patients")}
-          >
-            Back to Patients
-          </Button>
-        </div>
+      <div className="flex-1 space-y-6 p-4 sm:p-6">
+        <ModernEmptyState
+          title="Patient Not Found"
+          description="The patient you're looking for doesn't exist or you don't have permission to view it."
+          icon={User}
+          action={
+            <Button onClick={() => router.push("/staff/patients")}>
+              Back to Patients
+            </Button>
+          }
+        />
       </div>
     );
   }
 
   if (!hasAccess) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-center">
-          <AlertTriangle className="mx-auto h-12 w-12 text-muted-foreground" />
-          <h3 className="mt-2 text-sm font-medium text-foreground">Access Denied</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            You can only view patients you have appointments with.
-          </p>
-          <Button 
-            className="mt-4" 
-            onClick={() => router.push("/staff/patients")}
-          >
-            Back to Patients
-          </Button>
-        </div>
+      <div className="flex-1 space-y-6 p-4 sm:p-6">
+        <ModernEmptyState
+          title="Access Denied"
+          description="You can only view patients you have appointments with."
+          icon={AlertTriangle}
+          variant="warning"
+          action={
+            <Button onClick={() => router.push("/staff/patients")}>
+              Back to Patients
+            </Button>
+          }
+        />
       </div>
     );
   }
@@ -190,11 +192,14 @@ export default function StaffPatientDetailsPage() {
         {/* Patient Header */}
         <div className="p-6 border-b">
           <div className="flex items-center space-x-3">
-            <div className="w-12 h-12 bg-medical-500 rounded-full flex items-center justify-center">
-              <span className="text-lg font-medium text-white">
-                {patient.firstName?.charAt(0)}{patient.lastName?.charAt(0)}
-              </span>
-            </div>
+            <ProfileAvatar
+              userId={patientId}
+              userType="patient"
+              firstName={patient.firstName}
+              lastName={patient.lastName}
+              size="lg"
+              fallbackClassName="bg-medical-500"
+            />
             <div>
               <h3 className="font-semibold text-foreground">
                 {patient.firstName} {patient.lastName}
@@ -230,26 +235,17 @@ export default function StaffPatientDetailsPage() {
       {/* Main Content Area */}
       <div className="flex-1">
         <div className="p-6">
-          {/* Header with breadcrumb */}
-          <div className="mb-6">
-            <div className="flex items-center space-x-2 text-sm text-muted-foreground mb-2">
-              <button
-                onClick={() => router.push("/staff/patients")}
-                className="hover:text-foreground"
-              >
-                My Patients
-              </button>
-              <span>/</span>
-              <span>{patient.firstName} {patient.lastName}</span>
-              <span>/</span>
-              <span className="text-foreground font-medium">
-                {navigationItems.find(item => item.id === activeSection)?.label}
-              </span>
-            </div>
-            <h1 className="text-2xl font-bold text-foreground">
-              {navigationItems.find(item => item.id === activeSection)?.label}
-            </h1>
-          </div>
+          {/* Modern Header */}
+          <ModernPageHeader
+            title={navigationItems.find(item => item.id === activeSection)?.label || "Patient Overview"}
+            description={`${patient.firstName} ${patient.lastName} - ${calculateAge(patient.dateOfBirth)} years old`}
+            icon={navigationItems.find(item => item.id === activeSection)?.icon || <User className="h-5 w-5" />}
+            variant="primary"
+            breadcrumbs={[
+              { label: "My Patients", href: "/staff/patients" },
+              { label: `${patient.firstName} ${patient.lastName}`, href: "#" }
+            ]}
+          />
 
           {/* Dynamic Content */}
           <div className="pb-20">
@@ -286,12 +282,12 @@ function PatientOverview({ patient, appointments }: { patient: any; appointments
   return (
     <div className="space-y-6">
       {/* Basic Information */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Patient Information</CardTitle>
-          <CardDescription>Basic patient details and contact information</CardDescription>
-        </CardHeader>
-        <CardContent>
+      <ModernSectionCard
+        title="Patient Information"
+        description="Basic patient details and contact information"
+        icon={User}
+        variant="primary"
+      >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-4">
               <div>
@@ -346,50 +342,33 @@ function PatientOverview({ patient, appointments }: { patient: any; appointments
               </div>
             </div>
           </div>
-        </CardContent>
-      </Card>
+      </ModernSectionCard>
 
       {/* Quick Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Total Visits</p>
-                <p className="text-2xl font-bold">{appointments.length}</p>
-              </div>
-              <Calendar className="h-8 w-8 text-medical-500" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Completed Visits</p>
-                <p className="text-2xl font-bold">
-                  {appointments.filter(apt => apt.status === "completed").length}
-                </p>
-              </div>
-              <Activity className="h-8 w-8 text-green-500" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Upcoming Visits</p>
-                <p className="text-2xl font-bold">
-                  {appointments.filter(apt => new Date(apt.appointmentDate) > new Date() && apt.status !== "cancelled").length}
-                </p>
-              </div>
-              <Clock className="h-8 w-8 text-blue-500" />
-            </div>
-          </CardContent>
-        </Card>
+        <ModernStatsCard
+          title="Total Visits"
+          value={appointments.length.toString()}
+          icon={Calendar}
+          trend={null}
+          className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200"
+        />
+        
+        <ModernStatsCard
+          title="Completed Visits"
+          value={appointments.filter(apt => apt.status === "completed").length.toString()}
+          icon={Activity}
+          trend={null}
+          className="bg-gradient-to-br from-green-50 to-green-100 border-green-200"
+        />
+        
+        <ModernStatsCard
+          title="Upcoming Visits"
+          value={appointments.filter(apt => new Date(apt.appointmentDate) > new Date() && apt.status !== "cancelled").length.toString()}
+          icon={Clock}
+          trend={null}
+          className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200"
+        />
       </div>
 
       {/* Recent Activity */}
@@ -450,14 +429,12 @@ function PatientOverview({ patient, appointments }: { patient: any; appointments
       </div>
 
       {/* Medical Information */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Heart className="h-5 w-5" />
-            Medical Information
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+      <ModernSectionCard
+        title="Medical Information"
+        description="Medical history, allergies, and clinical notes"
+        icon={Heart}
+        variant="info"
+      >
           <div className="space-y-4">
             <div>
               <label className="text-sm font-medium text-muted-foreground">Medical History</label>
@@ -476,8 +453,7 @@ function PatientOverview({ patient, appointments }: { patient: any; appointments
               </div>
             </div>
           </div>
-        </CardContent>
-      </Card>
+      </ModernSectionCard>
     </div>
   );
 }
@@ -505,23 +481,23 @@ function AppointmentsSection({ patient, appointments }: { patient: any; appointm
   };
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <div>
-          <CardTitle>Appointment History</CardTitle>
-          <CardDescription>All appointments with {patient?.firstName} {patient?.lastName}</CardDescription>
-        </div>
+    <ModernSectionCard
+      title="Appointment History"
+      description={`All appointments with ${patient?.firstName} ${patient?.lastName}`}
+      icon={Calendar}
+      variant="secondary"
+      headerActions={
         <select
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          className="px-3 py-2 border rounded-md text-sm"
+          className="px-3 py-2 border rounded-md text-sm bg-white"
         >
           <option value="all">All Appointments</option>
           <option value="past">Past</option>
           <option value="future">Upcoming</option>
         </select>
-      </CardHeader>
-      <CardContent>
+      }
+    >
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
@@ -579,23 +555,19 @@ function AppointmentsSection({ patient, appointments }: { patient: any; appointm
             </TableBody>
           </Table>
         </div>
-      </CardContent>
-    </Card>
+    </ModernSectionCard>
   );
 }
 
 // Treatment Notes Section Component
 function TreatmentNotesSection({ patient, notes }: { patient: any; notes: any[] }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <FileText className="h-5 w-5" />
-          Treatment Notes
-        </CardTitle>
-        <CardDescription>Clinical notes and treatment history for {patient?.firstName} {patient?.lastName}</CardDescription>
-      </CardHeader>
-      <CardContent>
+    <ModernSectionCard
+      title="Treatment Notes"
+      description={`Clinical notes and treatment history for ${patient?.firstName} ${patient?.lastName}`}
+      icon={FileText}
+      variant="info"
+    >
         <div className="space-y-4">
           {notes.length > 0 ? (
             notes.map((note) => (
@@ -619,7 +591,6 @@ function TreatmentNotesSection({ patient, notes }: { patient: any; notes: any[] 
             </div>
           )}
         </div>
-      </CardContent>
-    </Card>
+    </ModernSectionCard>
   );
 }

@@ -1154,11 +1154,11 @@ function RecallsSection({ patient }: { patient: any }) {
   const [statusFilter, setStatusFilter] = useState("all");
   const [sortBy, setSortBy] = useState("dueDate");
   const [newRecall, setNewRecall] = useState({
-    type: "checkup" as const,
+    type: "checkup",
     title: "",
     description: "",
     dueDate: "",
-    priority: "medium" as const,
+    priority: "medium",
   });
   const { toast } = useToast();
 

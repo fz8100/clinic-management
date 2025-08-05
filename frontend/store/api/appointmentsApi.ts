@@ -174,10 +174,10 @@ export const appointmentsApi = createApi({
         body: data,
       }),
       invalidatesTags: (result, error, { appointmentId, data }) => {
-        const tags = [
+        const tags: Array<{ type: "Appointment" | "AppointmentList" | "StaffSchedule"; id?: string }> = [
           { type: "Appointment" as const, id: appointmentId },
-          "AppointmentList",
-          "StaffSchedule",
+          { type: "AppointmentList" as const },
+          { type: "StaffSchedule" as const },
         ];
         
         // If updating appointment date or staff, invalidate specific caches

@@ -461,4 +461,190 @@ router.delete('/:userId', authenticate, authorize('super_admin', 'clinic_admin')
   }
 });
 
+// Get user activity log
+router.get('/:userId/activity', authenticate, async (req, res, next) => {
+  try {
+    const { userId } = req.params;
+    const { page = 1, limit = 10, type, startDate, endDate } = req.query;
+    const user = req.user;
+
+    // Authorization check - users can view their own activity, super_admin can view anyone, clinic_admin can view clinic users
+    if (user.userId !== userId) {
+      if (user.role === 'staff') {
+        const error = new Error('Staff members can only view their own activity');
+        error.statusCode = 403;
+        return next(error);
+      }
+      
+      // For clinic_admin, check if target user is in same clinic
+      if (user.role === 'clinic_admin') {
+        const targetUserParams = {
+          TableName: 'clinic_users',
+          Key: { userId }
+        };
+        const targetUserResult = await docClient.send(new GetCommand(targetUserParams));
+        if (!targetUserResult.Item || targetUserResult.Item.clinicId !== user.clinicId) {
+          const error = new Error('Access denied - different clinic');
+          error.statusCode = 403;
+          return next(error);
+        }
+      }
+    }
+
+    const pageNum = parseInt(page);
+    const limitNum = parseInt(limit);
+    const offset = (pageNum - 1) * limitNum;
+
+    let params = {
+      TableName: 'user_activity',
+      IndexName: 'userId-timestamp-index',
+      KeyConditionExpression: 'userId = :userId',
+      ExpressionAttributeValues: {
+        ':userId': userId
+      },
+      ScanIndexForward: false, // Sort by timestamp descending (newest first)
+      Limit: limitNum
+    };
+
+    // Add type filter if provided
+    if (type) {
+      params.FilterExpression = '#type = :type';
+      params.ExpressionAttributeNames = {
+        '#type': 'type'
+      };
+      params.ExpressionAttributeValues[':type'] = type;
+    }
+
+    // Add date range filter if provided
+    if (startDate || endDate) {
+      const dateFilter = [];
+      if (startDate) {
+        params.ExpressionAttributeValues[':startDate'] = startDate;
+        dateFilter.push('#timestamp >= :startDate');
+      }
+      if (endDate) {
+        params.ExpressionAttributeValues[':endDate'] = endDate;
+        dateFilter.push('#timestamp <= :endDate');
+      }
+      
+      const existingFilter = params.FilterExpression || '';
+      const newFilter = dateFilter.join(' AND ');
+      params.FilterExpression = existingFilter ? `${existingFilter} AND ${newFilter}` : newFilter;
+      
+      if (!params.ExpressionAttributeNames) {
+        params.ExpressionAttributeNames = {};
+      }
+      params.ExpressionAttributeNames['#timestamp'] = 'timestamp';
+    }
+
+    // Handle pagination by scanning through pages
+    let allItems = [];
+    let lastEvaluatedKey = null;
+    let scannedCount = 0;
+
+    do {
+      if (lastEvaluatedKey) {
+        params.ExclusiveStartKey = lastEvaluatedKey;
+      }
+
+      const result = await docClient.send(new QueryCommand(params));
+      allItems = allItems.concat(result.Items || []);
+      lastEvaluatedKey = result.LastEvaluatedKey;
+      scannedCount += result.Count || 0;
+
+      // Stop if we have enough items for pagination
+      if (allItems.length >= offset + limitNum) {
+        break;
+      }
+    } while (lastEvaluatedKey && scannedCount < 1000); // Safety limit
+
+    // Apply pagination
+    const paginatedItems = allItems.slice(offset, offset + limitNum);
+
+    res.json({
+      activities: paginatedItems,
+      total: allItems.length,
+      page: pageNum,
+      limit: limitNum,
+      totalPages: Math.ceil(allItems.length / limitNum)
+    });
+
+  } catch (error) {
+    console.error('Get user activity error:', error);
+    next(error);
+  }
+});
+
+// Log user activity
+router.post('/:userId/activity', authenticate, async (req, res, next) => {
+  try {
+    const { userId } = req.params;
+    const { action, description, type, metadata } = req.body;
+    const user = req.user;
+
+    // Authorization check - users can log their own activity, super_admin can log for anyone, clinic_admin can log for clinic users
+    if (user.userId !== userId) {
+      if (user.role === 'staff') {
+        const error = new Error('Staff members can only log their own activity');
+        error.statusCode = 403;
+        return next(error);
+      }
+      
+      // For clinic_admin, check if target user is in same clinic
+      if (user.role === 'clinic_admin') {
+        const targetUserParams = {
+          TableName: 'clinic_users',
+          Key: { userId }
+        };
+        const targetUserResult = await docClient.send(new GetCommand(targetUserParams));
+        if (!targetUserResult.Item || targetUserResult.Item.clinicId !== user.clinicId) {
+          const error = new Error('Access denied - different clinic');
+          error.statusCode = 403;
+          return next(error);
+        }
+      }
+    }
+
+    // Validate required fields
+    if (!action || !description || !type) {
+      const error = new Error('Missing required fields: action, description, type');
+      error.statusCode = 400;
+      return next(error);
+    }
+
+    const activityId = uuidv4();
+    const timestamp = new Date().toISOString();
+
+    const activityData = {
+      id: activityId,
+      userId: userId,
+      action: action,
+      description: description,
+      type: type, // 'login', 'profile_update', 'appointment', 'patient_interaction', 'system'
+      timestamp: timestamp,
+      ipAddress: req.ip || req.connection.remoteAddress,
+      userAgent: req.get('User-Agent'),
+      metadata: metadata || {},
+      createdBy: user.userId
+    };
+
+    const params = {
+      TableName: 'user_activity',
+      Item: activityData
+    };
+
+    await docClient.send(new PutCommand(params));
+
+    res.status(201).json({
+      success: true,
+      message: 'Activity logged successfully',
+      activityId: activityId
+    });
+
+  } catch (error) {
+    console.error('Log user activity error:', error);
+    next(error);
+  }
+});
+
 module.exports = router;

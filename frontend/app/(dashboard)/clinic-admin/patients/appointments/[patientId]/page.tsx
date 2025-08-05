@@ -155,9 +155,9 @@ export default function PatientAppointmentHistoryPage() {
       );
     }
 
-    if (filters.type && filters.type !== "all") {
+    if (filters.appointmentType && filters.appointmentType !== "all") {
       filtered = filtered.filter(
-        (appointment) => appointment.type === filters.type
+        (appointment) => appointment.type === filters.appointmentType
       );
     }
 
@@ -345,7 +345,7 @@ export default function PatientAppointmentHistoryPage() {
             label: "Upcoming",
             value: stats.upcoming.toString(),
             icon: Clock,
-            color: "purple",
+            color: "blue",
           },
           {
             label: "Cancelled",

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useCallback } from "react";
+import React, { useState, useMemo, useCallback, Suspense } from "react";
 import { Calendar, momentLocalizer, Event, View } from "react-big-calendar";
 import moment from "moment";
 import { useAppSelector } from "@/hooks/redux";
@@ -16,7 +16,25 @@ import {
 } from "@/store/api/staffAvailabilityApi";
 import { useGetClinicUsersQuery } from "@/store/api/usersApi";
 import { Card, CardContent } from "@/components/ui/card";
-import { UserCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  ModernPageHeader,
+  ModernSectionCard,
+  ModernLoadingState,
+} from "@/components/ui/modern/ModernComponents";
+import {
+  Calendar as CalendarIcon,
+  Clock,
+  UserCheck,
+  Shield,
+  Eye,
+  Users,
+  Activity,
+  CheckCircle,
+  AlertCircle,
+  MapPin,
+} from "lucide-react";
 import AvailabilityManagement from "../modals/availability-management";
 import { AppointmentEvent, AvailabilityEvent, CalendarEvent, TimeSlotFormatterProps } from "./types";
 import { getCalendarStyles } from "./utils";
@@ -369,16 +387,30 @@ export default function StaffAvailabilityPage() {
   // Redirect if not staff or admin
   if (userRole !== "staff" && userRole !== "clinic_admin") {
     return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-center">
-          <UserCheck className="mx-auto h-12 w-12 text-muted-foreground" />
-          <h3 className="mt-2 text-sm font-medium text-foreground">
-            Access Denied
-          </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            You don&apos;t have permission to access this page.
-          </p>
-        </div>
+      <div className="flex-1 space-y-6 p-4 sm:p-6">
+        <ModernPageHeader
+          title="Access Denied"
+          description="You don't have permission to access this page"
+          icon={Shield}
+          variant="danger"
+        />
+        <ModernSectionCard
+          title="Authorization Required"
+          description="Please contact your administrator for access"
+          icon={UserCheck}
+          variant="warning"
+          className="max-w-md mx-auto"
+        >
+          <div className="text-center py-8">
+            <AlertCircle className="mx-auto h-12 w-12 text-amber-500 mb-4" />
+            <h3 className="text-lg font-medium text-foreground mb-2">
+              Access Denied
+            </h3>
+            <p className="text-muted-foreground">
+              You don't have permission to access this page.
+            </p>
+          </div>
+        </ModernSectionCard>
       </div>
     );
   }
@@ -423,130 +455,155 @@ export default function StaffAvailabilityPage() {
 
   if (isLoadingAppointments || isLoadingAvailability) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Loading availability...
-          </p>
-        </div>
+      <div className="flex-1 space-y-6 p-4 sm:p-6">
+        <ModernPageHeader
+          title={userRole === "staff" ? "My Availability" : "Staff Availability"}
+          description="Loading your schedule information..."
+          icon={CalendarIcon}
+          variant="primary"
+        />
+        <ModernSectionCard
+          title="Loading Calendar"
+          description="Please wait while we load your availability data"
+          icon={Clock}
+          variant="info"
+        >
+          <div className="flex justify-center py-12">
+            <ModernLoadingState title="Loading availability..." />
+          </div>
+        </ModernSectionCard>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 space-y-6 p-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">
-            {userRole === "staff" ? "My Availability" : "Staff Availability"}
-          </h1>
-          <p className="text-muted-foreground">
-            {userRole === "staff"
-              ? "Manage your availability and view appointments"
-              : "View and manage staff availability schedules"}
-          </p>
-        </div>
-      </div>
+    <div className="flex-1 space-y-6 p-4 sm:p-6 max-w-7xl mx-auto">
+      {/* Modern Header */}
+      <ModernPageHeader
+        title={userRole === "staff" ? "My Availability" : "Staff Availability"}
+        description={userRole === "staff"
+          ? "Manage your availability and view appointments"
+          : "View and manage staff availability schedules"}
+        icon={CalendarIcon}
+        variant="primary"
+        stats={[
+          { 
+            label: "Today's Appointments", 
+            value: appointmentEvents.filter(apt => 
+              moment(apt.start).format('YYYY-MM-DD') === moment().format('YYYY-MM-DD')
+            ).length.toString()
+          },
+          { 
+            label: "This Week", 
+            value: appointmentEvents.filter(apt => 
+              moment(apt.start).isSame(moment(), 'week')
+            ).length.toString()
+          }
+        ]}
+      />
 
-      {/* Controls */}
-      <div className="flex items-center justify-between">
-        {/* Legend */}
-        <div className="flex items-center space-x-4 text-sm">
-          <div className="flex items-center space-x-2">
-            <div className="w-3 h-3 bg-cyan-500 rounded"></div>
-            <span>Appointments</span>
+      {/* Modern Controls */}
+      <ModernSectionCard
+        title="Calendar Controls"
+        description="Legend and view options"
+        icon={Activity}
+        variant="secondary"
+        className="lg:col-span-full"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {/* Legend */}
+          <div className="flex flex-wrap items-center gap-4 text-sm">
+            <div className="flex items-center gap-2 bg-gradient-to-r from-cyan-50 to-cyan-100 px-3 py-2 rounded-lg border border-cyan-200">
+              <div className="w-3 h-3 bg-gradient-to-br from-cyan-500 to-cyan-600 rounded-full shadow-sm"></div>
+              <span className="font-medium text-cyan-800">Appointments</span>
+            </div>
+            <div className="flex items-center gap-2 bg-gradient-to-r from-emerald-50 to-emerald-100 px-3 py-2 rounded-lg border border-emerald-200">
+              <div className="w-3 h-3 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-full shadow-sm"></div>
+              <span className="font-medium text-emerald-800">Available</span>
+            </div>
+            <div className="flex items-center gap-2 bg-gradient-to-r from-red-50 to-red-100 px-3 py-2 rounded-lg border border-red-200">
+              <div className="w-3 h-3 bg-gradient-to-br from-red-500 to-red-600 rounded-full shadow-sm"></div>
+              <span className="font-medium text-red-800">Busy</span>
+            </div>
           </div>
-          <div className="flex items-center space-x-2">
-            <div className="w-3 h-3 bg-green-500 rounded"></div>
-            <span>Available</span>
-          </div>
-          <div className="flex items-center space-x-2">
-            <div className="w-3 h-3 bg-red-500 rounded"></div>
-            <span>Busy</span>
+
+          {/* View Controls */}
+          <div className="flex items-center gap-2 bg-gray-50 p-1 rounded-lg border">
+            {(['month', 'week', 'day'] as const).map((view) => (
+              <Button
+                key={view}
+                onClick={() => setCurrentView(view)}
+                size="sm"
+                variant={currentView === view ? "default" : "ghost"}
+                className={currentView === view 
+                  ? "bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-lg"
+                  : "hover:bg-white hover:shadow-sm"
+                }
+              >
+                <Eye className="h-4 w-4 mr-2" />
+                {view.charAt(0).toUpperCase() + view.slice(1)}
+              </Button>
+            ))}
           </div>
         </div>
+      </ModernSectionCard>
 
-        {/* View Controls */}
-        <div className="flex items-center space-x-2">
-          <button
-            onClick={() => setCurrentView("month")}
-            className={`px-3 py-1 text-sm rounded ${
-              currentView === "month"
-                ? "bg-blue-500 text-white"
-                : "bg-gray-200 text-gray-700 hover:bg-gray-300"
-            }`}
-          >
-            Month
-          </button>
-          <button
-            onClick={() => setCurrentView("week")}
-            className={`px-3 py-1 text-sm rounded ${
-              currentView === "week"
-                ? "bg-blue-500 text-white"
-                : "bg-gray-200 text-gray-700 hover:bg-gray-300"
-            }`}
-          >
-            Week
-          </button>
-          <button
-            onClick={() => setCurrentView("day")}
-            className={`px-3 py-1 text-sm rounded ${
-              currentView === "day"
-                ? "bg-blue-500 text-white"
-                : "bg-gray-200 text-gray-700 hover:bg-gray-300"
-            }`}
-          >
-            Day
-          </button>
+      {/* Modern Calendar */}
+      <ModernSectionCard
+        title={`${currentView.charAt(0).toUpperCase() + currentView.slice(1)} View`}
+        description={`${moment(currentDate).format('MMMM YYYY')} - Click on time slots to manage availability`}
+        icon={CalendarIcon}
+        variant="primary"
+        className="overflow-hidden"
+      >
+        <div className="bg-gradient-to-br from-white to-gray-50 rounded-xl border border-gray-200 overflow-hidden">
+          <Suspense fallback={
+            <div className="flex justify-center items-center h-96">
+              <ModernLoadingState title="Loading calendar..." />
+            </div>
+          }>
+            <div style={{ overflow: "hidden", minHeight: "600px" }}>
+              {currentView === "month" ? (
+                <CustomMonthView
+                  currentDate={currentDate}
+                  onNavigate={setCurrentDate}
+                  appointmentEvents={appointmentEvents}
+                  availabilityEvents={availabilityEvents}
+                  onSelectSlot={handleSelectSlot}
+                  onSelectEvent={handleSelectEvent}
+                />
+              ) : (
+                <Calendar<CalendarEvent>
+                  localizer={localizer}
+                  events={calendarEvents}
+                  startAccessor={(event) => event.start}
+                  endAccessor={(event) => event.end}
+                  style={{ height: "100%", minHeight: "600px" }}
+                  onSelectEvent={handleSelectEvent}
+                  onSelectSlot={handleSelectSlot}
+                  selectable
+                  view={currentView}
+                  onView={setCurrentView}
+                  date={currentDate}
+                  onNavigate={setCurrentDate}
+                  formats={formats}
+                  step={15}
+                  timeslots={2}
+                  min={new Date(2024, 0, 1, 0, 0)} // 12:00 AM (midnight)
+                  max={new Date(2024, 0, 1, 23, 59)} // 11:59 PM
+                  views={["month", "week", "day"]}
+                  eventPropGetter={(event) => {
+                    const className = eventStyleGetter(
+                      event as AppointmentEvent | AvailabilityEvent
+                    );
+                    return { className };
+                  }}
+                />
+              )}
+            </div>
+          </Suspense>
         </div>
-      </div>
-
-      {/* Calendar */}
-      <Card>
-        <CardContent className="p-6">
-          <div style={{ overflow: "hidden" }}>
-            {currentView === "month" ? (
-              <CustomMonthView
-                currentDate={currentDate}
-                onNavigate={setCurrentDate}
-                appointmentEvents={appointmentEvents}
-                availabilityEvents={availabilityEvents}
-                onSelectSlot={handleSelectSlot}
-                onSelectEvent={handleSelectEvent}
-              />
-            ) : (
-              <Calendar<CalendarEvent>
-                localizer={localizer}
-                events={calendarEvents}
-                startAccessor={(event) => event.start}
-                endAccessor={(event) => event.end}
-                style={{ height: "100%", minHeight: "600px" }}
-                onSelectEvent={handleSelectEvent}
-                onSelectSlot={handleSelectSlot}
-                selectable
-                view={currentView}
-                onView={setCurrentView}
-                date={currentDate}
-                onNavigate={setCurrentDate}
-                formats={formats}
-                step={15}
-                timeslots={2}
-                min={new Date(2024, 0, 1, 0, 0)} // 12:00 AM (midnight)
-                max={new Date(2024, 0, 1, 23, 59)} // 11:59 PM
-                views={["month", "week", "day"]}
-                eventPropGetter={(event) => {
-                  const className = eventStyleGetter(
-                    event as AppointmentEvent | AvailabilityEvent
-                  );
-                  return { className };
-                }}
-              />
-            )}
-          </div>
-        </CardContent>
-      </Card>
+      </ModernSectionCard>
 
       {/* Appointments Sidebar */}
       <AppointmentManagement

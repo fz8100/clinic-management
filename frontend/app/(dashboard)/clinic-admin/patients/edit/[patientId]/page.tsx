@@ -232,6 +232,8 @@ export default function EditPatientPage() {
         patientId,
         data: {
           ...data,
+          // Ensure gender is properly typed
+          gender: data.gender as "male" | "female" | "other" | undefined,
           // Include generated credentials if they exist
           ...(generatedCredentials && {
             generateCredentials: true,

@@ -260,6 +260,18 @@ export default function UnifiedFileUpload({
                     "object-cover border-2 border-border",
                     config.circular ? "w-32 h-32 rounded-full" : "w-32 h-32 rounded-lg"
                   )}
+                  onError={(e) => {
+                    // Silently handle image loading errors by hiding the image
+                    const img = e.target as HTMLImageElement;
+                    img.style.display = 'none';
+                    // Reset preview URL to show fallback
+                    setPreviewUrl(null);
+                  }}
+                  onLoad={() => {
+                    // Ensure image is visible on successful load
+                    const img = document.querySelector('img[alt="Preview"]') as HTMLImageElement;
+                    if (img) img.style.display = 'block';
+                  }}
                 />
                 {!isUploading && config.allowDelete && !disabled && (
                   <Button

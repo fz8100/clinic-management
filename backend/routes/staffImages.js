@@ -35,7 +35,7 @@ const upload = multer({
 });
 
 // Upload staff profile image
-router.post('/upload/:userId', authenticate, authorize('super_admin', 'clinic_admin'), (req, res, next) => {
+router.post('/upload/:userId', authenticate, (req, res, next) => {
   upload.single('profileImage')(req, res, async (err) => {
     if (err instanceof multer.MulterError) {
       if (err.code === 'LIMIT_FILE_SIZE') {
@@ -77,10 +77,15 @@ router.post('/upload/:userId', authenticate, authorize('super_admin', 'clinic_ad
 
       const targetUser = userResult.Item;
 
-      // Authorization check - super_admin can update anyone, clinic_admin can update clinic staff
-      if (user.role !== 'super_admin') {
-        if (user.clinicId !== targetUser.clinicId) {
-          const error = new Error('Access denied');
+      // Authorization check - users can update their own image, super_admin can update anyone, clinic_admin can update clinic staff
+      if (user.userId !== userId) { // Not updating own profile
+        if (user.role === 'staff') {
+          const error = new Error('Staff members can only update their own profile image');
+          error.statusCode = 403;
+          return next(error);
+        }
+        if (user.role === 'clinic_admin' && user.clinicId !== targetUser.clinicId) {
+          const error = new Error('Access denied - different clinic');
           error.statusCode = 403;
           return next(error);
         }
@@ -163,11 +168,18 @@ router.get('/:userId/image', authenticate, async (req, res, next) => {
 
     const targetUser = userResult.Item;
 
-    // Authorization check
-    if (user.role !== 'super_admin' && user.clinicId !== targetUser.clinicId) {
-      const error = new Error('Access denied');
-      error.statusCode = 403;
-      return next(error);
+    // Authorization check - users can access their own image, super_admin can access anyone, clinic_admin can access clinic staff
+    if (user.userId !== userId) { // Not accessing own profile
+      if (user.role === 'staff') {
+        const error = new Error('Staff members can only access their own profile image');
+        error.statusCode = 403;
+        return next(error);
+      }
+      if (user.role === 'clinic_admin' && user.clinicId !== targetUser.clinicId) {
+        const error = new Error('Access denied - different clinic');
+        error.statusCode = 403;
+        return next(error);
+      }
     }
 
     // Check if user has profile image
@@ -198,7 +210,7 @@ router.get('/:userId/image', authenticate, async (req, res, next) => {
 });
 
 // Delete staff profile image
-router.delete('/:userId/image', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res, next) => {
+router.delete('/:userId', authenticate, async (req, res, next) => {
   try {
     const { userId } = req.params;
     const user = req.user;
@@ -218,11 +230,18 @@ router.delete('/:userId/image', authenticate, authorize('super_admin', 'clinic_a
 
     const targetUser = userResult.Item;
 
-    // Authorization check
-    if (user.role !== 'super_admin' && user.clinicId !== targetUser.clinicId) {
-      const error = new Error('Access denied');
-      error.statusCode = 403;
-      return next(error);
+    // Authorization check - users can access their own image, super_admin can access anyone, clinic_admin can access clinic staff
+    if (user.userId !== userId) { // Not accessing own profile
+      if (user.role === 'staff') {
+        const error = new Error('Staff members can only access their own profile image');
+        error.statusCode = 403;
+        return next(error);
+      }
+      if (user.role === 'clinic_admin' && user.clinicId !== targetUser.clinicId) {
+        const error = new Error('Access denied - different clinic');
+        error.statusCode = 403;
+        return next(error);
+      }
     }
 
     // Check if user has profile image

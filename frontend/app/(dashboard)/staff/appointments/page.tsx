@@ -1,20 +1,17 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { useAppSelector } from "@/hooks/redux";
-import { selectCurrentUser } from "@/store/slices/authSlice";
-import { useGetAppointmentsQuery } from "@/store/api/appointmentsApi";
-import { useGetPatientsQuery } from "@/store/api/patientsApi";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import React, { Suspense } from "react";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import OptimizedImageDisplay from "@/components/OptimizedImageDisplay";
+import {
+  ModernPageHeader,
+  ModernSectionCard,
+  ModernStatsCard,
+  ModernEmptyState,
+  ModernLoadingState,
+} from "@/components/ui/modern/ModernComponents";
 import {
   Select,
   SelectContent,
@@ -22,14 +19,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import {
   Calendar,
   Search,
@@ -39,444 +28,388 @@ import {
   ChevronRight,
   Filter,
   CalendarDays,
+  CheckCircle,
+  XCircle,
+  AlertCircle,
+  Stethoscope,
 } from "lucide-react";
+import { useStaffAppointments, type AppointmentFilterType } from "../hooks";
+import type { AppointmentWithPatient } from "../types";
 
-type FilterType = "all" | "past" | "future";
+// Lazy-loaded components
+const AppointmentFilters = React.lazy(() => import("./components/AppointmentFilters"));
+const AppointmentDetails = React.lazy(() => import("./components/AppointmentDetails"));
 
-export default function MyAppointmentsPage() {
-  const user = useAppSelector(selectCurrentUser);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [filter, setFilter] = useState<FilterType>("all");
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+// Mobile-first appointment item component
+const AppointmentItem: React.FC<{
+  appointment: AppointmentWithPatient;
+  onViewDetails?: (appointment: AppointmentWithPatient) => void;
+  getStatusColor: (status: string) => string;
+}> = ({ appointment, onViewDetails, getStatusColor }) => {
+  const isToday = new Date(appointment.appointmentDate).toDateString() === new Date().toDateString();
+  const isPast = new Date(appointment.appointmentDate) < new Date();
 
-  // Get all appointments for this staff member
-  const { data: appointmentsData, isLoading: isLoadingAppointments } =
-    useGetAppointmentsQuery(
-      user?.userId ? { staffId: user.userId } : undefined,
-      { skip: !user?.userId }
-    );
+  return (
+    <div
+      className={`group relative p-4 bg-gradient-to-br from-white to-gray-50/50 rounded-xl border transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 ${
+        isToday ? 'border-blue-300 bg-blue-50/30' : 'border-gray-200'
+      } ${onViewDetails ? 'cursor-pointer' : ''}`}
+      onClick={() => onViewDetails?.(appointment)}
+    >
+      <div className="flex items-center justify-between">
+        {/* Appointment Info */}
+        <div className="flex items-center space-x-3 flex-1 min-w-0">
+          {/* Time Badge */}
+          <div className={`flex flex-col items-center px-3 py-2 rounded-xl text-white shadow-lg ${
+            isToday ? 'bg-gradient-to-br from-blue-500 to-blue-600' :
+            isPast ? 'bg-gradient-to-br from-gray-400 to-gray-500' :
+            'bg-gradient-to-br from-green-500 to-green-600'
+          }`}>
+            <Clock className="h-4 w-4 mb-1" />
+            <span className="text-xs font-bold">
+              {new Date(appointment.appointmentDate).toLocaleTimeString('en-US', {
+                hour: '2-digit',
+                minute: '2-digit',
+              })}
+            </span>
+          </div>
 
-  // Get all patients to get patient names
-  const { data: patientsData, isLoading: isLoadingPatients } =
-    useGetPatientsQuery(
-      user?.clinicId ? { clinicId: user.clinicId } : undefined,
-      { skip: !user?.clinicId }
-    );
+          <div className="flex-1 min-w-0">
+            {/* Date and Patient */}
+            <div className="flex items-center gap-2 mb-1">
+              <span className="font-semibold text-gray-900">
+                {new Date(appointment.appointmentDate).toLocaleDateString('en-US', {
+                  weekday: 'short',
+                  month: 'short',
+                  day: 'numeric',
+                })}
+              </span>
+              {isToday && (
+                <Badge variant="secondary" className="bg-blue-100 text-blue-700 text-xs">
+                  Today
+                </Badge>
+              )}
+            </div>
 
-  // Create a map of patient ID to patient info for quick lookup
-  const patientsMap = useMemo(() => {
-    const map = new Map();
-    if (patientsData?.patients) {
-      patientsData.patients.forEach((patient) => {
-        map.set(patient.patientId, patient);
-      });
-    }
-    return map;
-  }, [patientsData]);
+            {/* Patient Info */}
+            <div className="flex items-center space-x-2 mb-2">
+              <OptimizedImageDisplay
+                src=""
+                alt={appointment.patientName || 'Patient'}
+                fallback={
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-purple-600 flex items-center justify-center">
+                    <User className="h-4 w-4 text-white" />
+                  </div>
+                }
+                className="w-8 h-8 rounded-full"
+                suppressErrors={true}
+              />
+              <div className="flex-1 min-w-0">
+                <p className="font-medium text-gray-900 truncate">
+                  {appointment.patientName || `Patient ${appointment.patientId.slice(-8)}`}
+                </p>
+                <p className="text-sm text-gray-600 capitalize">
+                  {appointment.type} • {appointment.duration} min
+                </p>
+              </div>
+            </div>
 
-  // Filter appointments based on time filter
-  const filteredByTime = useMemo(() => {
-    if (!appointmentsData?.appointments || !Array.isArray(appointmentsData.appointments)) {
-      return [];
-    }
-
-    const now = new Date();
-    let filtered = [...appointmentsData.appointments];
-
-    switch (filter) {
-      case "past":
-        filtered = appointmentsData.appointments.filter(
-          (apt) => new Date(apt.appointmentDate) < now
-        );
-        break;
-      case "future":
-        filtered = appointmentsData.appointments.filter(
-          (apt) => new Date(apt.appointmentDate) >= now
-        );
-        break;
-      default:
-        break;
-    }
-
-    return filtered.sort(
-      (a, b) =>
-        new Date(b.appointmentDate).getTime() -
-        new Date(a.appointmentDate).getTime()
-    );
-  }, [appointmentsData, filter]);
-
-  // Filter by search term
-  const filteredAppointments = useMemo(() => {
-    if (!searchTerm.trim()) return filteredByTime;
-
-    const searchLower = searchTerm.toLowerCase();
-    return filteredByTime.filter((appointment) => {
-      const patient = patientsMap.get(appointment.patientId);
-      const patientName = patient
-        ? `${patient.firstName} ${patient.lastName}`
-        : "";
-
-      return (
-        patientName.toLowerCase().includes(searchLower) ||
-        appointment.type.toLowerCase().includes(searchLower) ||
-        appointment.status.toLowerCase().includes(searchLower) ||
-        appointment.notes?.toLowerCase().includes(searchLower) ||
-        appointment.patientId.includes(searchTerm)
-      );
-    });
-  }, [filteredByTime, searchTerm, patientsMap]);
-
-  // Pagination
-  const totalPages = Math.ceil(filteredAppointments.length / itemsPerPage);
-  const paginatedAppointments = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredAppointments.slice(start, start + itemsPerPage);
-  }, [filteredAppointments, currentPage]);
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "completed":
-        return "bg-success-100 text-success-700 border-success-200";
-      case "confirmed":
-        return "bg-blue-100 text-blue-700 border-blue-200";
-      case "in-progress":
-        return "bg-medical-100 text-medical-700 border-medical-200";
-      case "cancelled":
-        return "bg-error-100 text-error-700 border-error-200";
-      case "no-show":
-        return "bg-gray-100 text-gray-700 border-gray-200";
-      default:
-        return "bg-warning-100 text-warning-700 border-warning-200";
-    }
-  };
-
-  const getPatientName = (patientId: string) => {
-    const patient = patientsMap.get(patientId);
-    return patient
-      ? `${patient.firstName} ${patient.lastName}`
-      : `Patient ${patientId.slice(-8)}`;
-  };
-
-  if (isLoadingAppointments || isLoadingPatients) {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-medical-600 mx-auto"></div>
-          <p className="mt-4 text-muted-foreground">Loading appointments...</p>
+            {/* Notes Preview */}
+            {appointment.notes && (
+              <p className="text-xs text-gray-500 truncate mt-1">
+                {appointment.notes}
+              </p>
+            )}
+          </div>
         </div>
+
+        {/* Status and Actions */}
+        <div className="flex flex-col items-end space-y-2">
+          <Badge className={`${getStatusColor(appointment.status)} text-xs`}>
+            {appointment.status.replace('-', ' ')}
+          </Badge>
+          
+          {onViewDetails && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6 p-0"
+            >
+              <ChevronRight className="h-3 w-3" />
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Main component
+export default function StaffAppointmentsPage() {
+  const {
+    appointments,
+    stats,
+    filters,
+    currentPage,
+    totalPages,
+    totalItems,
+    isLoading,
+    error,
+    updateFilters,
+    resetFilters,
+    goToPage,
+    nextPage,
+    prevPage,
+    getStatusColor,
+  } = useStaffAppointments();
+
+  if (error) {
+    return (
+      <div className="flex-1 space-y-6 p-4 sm:p-6">
+        <ModernPageHeader
+          title="My Appointments"
+          description="Unable to load appointment data"
+          icon={Calendar}
+          variant="danger"
+        />
+        <ModernEmptyState
+          title="Error Loading Appointments"
+          description="There was an error loading your appointment data. Please try again."
+          icon={Calendar}
+          action={{
+            label: "Retry",
+            onClick: () => window.location.reload(),
+          }}
+        />
       </div>
     );
   }
 
   return (
-    <div className="flex-1 space-y-6 p-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold text-foreground">My Appointments</h1>
-        <p className="text-muted-foreground">
-          View and manage all your past and future appointments
-        </p>
+    <div className="flex-1 space-y-6 p-4 sm:p-6 max-w-7xl mx-auto">
+      {/* Modern Header */}
+      <ModernPageHeader
+        title="My Appointments"
+        description="View and manage all your appointments and schedule"
+        icon={Stethoscope}
+        variant="primary"
+        stats={[
+          { label: "Total", value: stats.total },
+          { label: "Completion Rate", value: `${stats.completionRate}%` },
+        ]}
+      />
+
+      {/* Modern Stats Cards - Mobile Responsive Grid */}
+      <div className="grid gap-4 sm:gap-6 grid-cols-2 lg:grid-cols-4">
+        <ModernStatsCard
+          title="Total Appointments"
+          value={stats.total}
+          description="All time appointments"
+          icon={Calendar}
+          variant="primary"
+        />
+        
+        <ModernStatsCard
+          title="Completed"
+          value={stats.completed}
+          description="Successfully finished"
+          icon={CheckCircle}
+          variant="success"
+          trend={{ value: `${stats.completionRate}%`, isPositive: stats.completionRate > 80 }}
+        />
+        
+        <ModernStatsCard
+          title="Upcoming"
+          value={stats.upcoming}
+          description="Scheduled ahead"
+          icon={Clock}
+          variant="info"
+        />
+        
+        <ModernStatsCard
+          title="Cancelled"
+          value={stats.cancelled}
+          description="Cancelled appointments"
+          icon={XCircle}
+          variant="warning"
+        />
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-4">
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">
-                  Total
-                </p>
-                <p className="text-2xl font-bold">
-                  {appointmentsData?.appointments?.length || 0}
-                </p>
-              </div>
-              <Calendar className="h-8 w-8 text-muted-foreground" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">
-                  Completed
-                </p>
-                <p className="text-2xl font-bold text-success-600">
-                  {appointmentsData?.appointments?.filter(
-                    (apt) => apt.status === "completed"
-                  ).length || 0}
-                </p>
-              </div>
-              <CalendarDays className="h-8 w-8 text-success-600" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">
-                  Upcoming
-                </p>
-                <p className="text-2xl font-bold text-blue-600">
-                  {appointmentsData?.appointments?.filter(
-                    (apt) =>
-                      new Date(apt.appointmentDate) >= new Date() &&
-                      apt.status !== "cancelled"
-                  ).length || 0}
-                </p>
-              </div>
-              <Clock className="h-8 w-8 text-blue-600" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">
-                  Cancelled
-                </p>
-                <p className="text-2xl font-bold text-error-600">
-                  {appointmentsData?.appointments?.filter(
-                    (apt) => apt.status === "cancelled"
-                  ).length || 0}
-                </p>
-              </div>
-              <Filter className="h-8 w-8 text-error-600" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Filters and Search */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="relative flex-1 max-w-sm">
+      {/* Search and Filters - Mobile Responsive */}
+      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+        <div className="relative flex-1 max-w-md w-full">
           <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Search by patient name, type, or status..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            value={filters.searchTerm || ""}
+            onChange={(e) => updateFilters({ searchTerm: e.target.value })}
             className="pl-10"
           />
         </div>
-        <div className="flex items-center space-x-2">
+        
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           <Select
-            value={filter}
-            onValueChange={(value: FilterType) => {
-              setFilter(value);
-              setCurrentPage(1);
-            }}
+            value={filters.type}
+            onValueChange={(value: AppointmentFilterType) => updateFilters({ type: value })}
           >
             <SelectTrigger className="w-40">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Appointments</SelectItem>
-              <SelectItem value="future">Future</SelectItem>
+              <SelectItem value="today">Today</SelectItem>
+              <SelectItem value="upcoming">Upcoming</SelectItem>
               <SelectItem value="past">Past</SelectItem>
+              <SelectItem value="completed">Completed</SelectItem>
+              <SelectItem value="pending">Pending</SelectItem>
+              <SelectItem value="cancelled">Cancelled</SelectItem>
             </SelectContent>
           </Select>
+          
+          <Suspense fallback={<div className="w-8 h-8 bg-gray-200 rounded animate-pulse" />}>
+            <AppointmentFilters
+              filters={filters}
+              onFiltersChange={updateFilters}
+              onReset={resetFilters}
+            />
+          </Suspense>
+          
+          <div className="text-sm text-muted-foreground hidden sm:block">
+            {totalItems} appointments
+          </div>
         </div>
       </div>
 
-      {/* Appointments Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Calendar className="h-5 w-5" />
-            Appointments ({filteredAppointments.length})
-          </CardTitle>
-          <CardDescription>
-            {filter === "all" && "All your appointments"}
-            {filter === "future" && "Your upcoming appointments"}
-            {filter === "past" && "Your past appointments"}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {paginatedAppointments.length === 0 ? (
-            <div className="text-center py-12">
-              <Calendar className="mx-auto h-12 w-12 text-muted-foreground" />
-              <h3 className="mt-4 text-lg font-medium">
-                {searchTerm ? "No appointments found" : "No appointments"}
-              </h3>
-              <p className="text-muted-foreground">
-                {searchTerm
-                  ? "Try adjusting your search criteria"
-                  : filter === "future"
-                  ? "You have no upcoming appointments"
-                  : filter === "past"
-                  ? "You have no past appointments"
-                  : "You have no appointments yet"}
-              </p>
+      {/* Appointments List - Modern Card Layout */}
+      <ModernSectionCard
+        title="Appointments"
+        description={`${totalItems} appointments ${filters.type !== 'all' ? `(${filters.type})` : ''}`}
+        icon={Calendar}
+        variant="secondary"
+        className="min-h-96"
+      >
+        {isLoading ? (
+          <ModernLoadingState 
+            title="Loading appointments..." 
+            description="Please wait while we fetch your appointment data"
+          />
+        ) : appointments.length === 0 ? (
+          <ModernEmptyState
+            title={filters.searchTerm ? "No appointments found" : "No appointments"}
+            description={
+              filters.searchTerm
+                ? "Try adjusting your search criteria or filters"
+                : filters.type === "upcoming"
+                ? "You have no upcoming appointments"
+                : filters.type === "past"
+                ? "You have no past appointments"
+                : "You have no appointments scheduled"
+            }
+            icon={Calendar}
+            action={
+              filters.searchTerm || filters.type !== 'all'
+                ? {
+                    label: "Clear Filters",
+                    onClick: resetFilters,
+                  }
+                : undefined
+            }
+          />
+        ) : (
+          <div className="space-y-4">
+            {/* Appointments Grid */}
+            <div className="space-y-4">
+              {appointments.map((appointment) => (
+                <Suspense 
+                  key={appointment.appointmentId}
+                  fallback={
+                    <div className="h-24 bg-gray-100 rounded-xl animate-pulse" />
+                  }
+                >
+                  <AppointmentItem
+                    appointment={appointment}
+                    getStatusColor={getStatusColor}
+                  />
+                </Suspense>
+              ))}
             </div>
-          ) : (
-            <>
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Date & Time</TableHead>
-                      <TableHead>Patient</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Duration</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Notes</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {paginatedAppointments.map((appointment) => (
-                      <TableRow
-                        key={appointment.appointmentId}
-                        className="hover:bg-muted/50"
-                      >
-                        <TableCell>
-                          <div className="space-y-1">
-                            <div className="font-medium">
-                              {new Date(
-                                appointment.appointmentDate
-                              ).toLocaleDateString("en-US", {
-                                weekday: "short",
-                                year: "numeric",
-                                month: "short",
-                                day: "numeric",
-                              })}
-                            </div>
-                            <div className="text-sm text-muted-foreground flex items-center">
-                              <Clock className="h-3 w-3 mr-1" />
-                              {new Date(
-                                appointment.appointmentDate
-                              ).toLocaleTimeString("en-US", {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })}
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center space-x-3">
-                            <div className="h-8 w-8 rounded-full bg-medical-100 flex items-center justify-center">
-                              <User className="h-4 w-4 text-medical-600" />
-                            </div>
-                            <div>
-                              <div className="font-medium">
-                                {getPatientName(appointment.patientId)}
-                              </div>
-                              <div className="text-sm text-muted-foreground">
-                                ID: {appointment.patientId.slice(-8)}
-                              </div>
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <span className="capitalize">{appointment.type}</span>
-                        </TableCell>
-                        <TableCell>
-                          <span className="text-sm">
-                            {appointment.duration} min
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          <Badge className={getStatusColor(appointment.status)}>
-                            {appointment.status.replace("-", " ")}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <div className="max-w-xs">
-                            {appointment.notes ? (
-                              <p
-                                className="text-sm text-muted-foreground truncate"
-                                title={appointment.notes}
-                              >
-                                {appointment.notes}
-                              </p>
-                            ) : (
-                              <span className="text-sm text-muted-foreground italic">
-                                No notes
-                              </span>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
 
-              {/* Pagination */}
-              {totalPages > 1 && (
-                <div className="flex items-center justify-between pt-4">
-                  <div className="text-sm text-muted-foreground">
-                    Showing {(currentPage - 1) * itemsPerPage + 1} to{" "}
-                    {Math.min(
-                      currentPage * itemsPerPage,
-                      filteredAppointments.length
-                    )}{" "}
-                    of {filteredAppointments.length} appointments
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        setCurrentPage((page) => Math.max(1, page - 1))
-                      }
-                      disabled={currentPage === 1}
-                    >
-                      <ChevronLeft className="h-4 w-4 mr-1" />
-                      Previous
-                    </Button>
-                    <div className="flex items-center space-x-1">
-                      {Array.from(
-                        { length: Math.min(5, totalPages) },
-                        (_, i) => {
-                          let pageNum;
-                          if (totalPages <= 5) {
-                            pageNum = i + 1;
-                          } else if (currentPage <= 3) {
-                            pageNum = i + 1;
-                          } else if (currentPage >= totalPages - 2) {
-                            pageNum = totalPages - 4 + i;
-                          } else {
-                            pageNum = currentPage - 2 + i;
-                          }
-
-                          return (
-                            <Button
-                              key={pageNum}
-                              variant={
-                                currentPage === pageNum ? "default" : "outline"
-                              }
-                              size="sm"
-                              onClick={() => setCurrentPage(pageNum)}
-                              className="w-10"
-                            >
-                              {pageNum}
-                            </Button>
-                          );
-                        }
-                      )}
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        setCurrentPage((page) => Math.min(totalPages, page + 1))
-                      }
-                      disabled={currentPage === totalPages}
-                    >
-                      Next
-                      <ChevronRight className="h-4 w-4 ml-1" />
-                    </Button>
-                  </div>
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <div className="flex flex-col sm:flex-row gap-4 items-center justify-between pt-6 border-t">
+                <div className="text-sm text-muted-foreground">
+                  Showing {(currentPage - 1) * 10 + 1} to{" "}
+                  {Math.min(currentPage * 10, totalItems)} of {totalItems} appointments
                 </div>
-              )}
-            </>
-          )}
-        </CardContent>
-      </Card>
+                
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={prevPage}
+                    disabled={currentPage === 1}
+                    className="hidden sm:flex"
+                  >
+                    <ChevronLeft className="h-4 w-4 mr-1" />
+                    Previous
+                  </Button>
+                  
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={prevPage}
+                    disabled={currentPage === 1}
+                    className="sm:hidden"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                  
+                  {/* Page Numbers - Mobile: Show current page, Desktop: Show range */}
+                  <div className="flex items-center gap-1">
+                    {Array.from({ length: Math.min(3, totalPages) }, (_, i) => {
+                      const pageNum = Math.max(1, Math.min(totalPages, currentPage - 1 + i));
+                      if (pageNum > totalPages) return null;
+                      
+                      return (
+                        <Button
+                          key={pageNum}
+                          variant={currentPage === pageNum ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => goToPage(pageNum)}
+                          className="w-10"
+                        >
+                          {pageNum}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                  
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={nextPage}
+                    disabled={currentPage === totalPages}
+                    className="hidden sm:flex"
+                  >
+                    Next
+                    <ChevronRight className="h-4 w-4 ml-1" />
+                  </Button>
+                  
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={nextPage}
+                    disabled={currentPage === totalPages}
+                    className="sm:hidden"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </ModernSectionCard>
     </div>
   );
 }

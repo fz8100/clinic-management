@@ -110,12 +110,14 @@ export const patientsApi = createApi({
           params: params || {},
         }),
         providesTags: (result, error, params) => {
-          const tags = ["PatientList"];
+          const tags: Array<{ type: "Patient" | "PatientList" | "PatientSearch"; id?: string }> = [
+            { type: "PatientList" as const }
+          ];
           if (params?.clinicId) {
             tags.push({ type: "PatientList" as const, id: params.clinicId });
           }
           if (params?.search) {
-            tags.push("PatientSearch");
+            tags.push({ type: "PatientSearch" as const });
             tags.push({ type: "PatientSearch" as const, id: params.search });
           }
           return [...tags, ...((result?.patients ?? []).map((patient) => ({ type: "Patient" as const, id: patient.patientId })))];

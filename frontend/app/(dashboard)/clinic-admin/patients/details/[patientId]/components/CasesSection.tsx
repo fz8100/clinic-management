@@ -51,7 +51,16 @@ export default function CasesSection({ patient }: CasesSectionProps) {
   const [isAdding, setIsAdding] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [selectedCase, setSelectedCase] = useState<Case | null>(null);
-  const [newCase, setNewCase] = useState({
+  const [newCase, setNewCase] = useState<{
+    caseName: string;
+    type: string;
+    includeCancelled: boolean;
+    includeNoShow: boolean;
+    referral: boolean;
+    notes: string;
+    appointments: any[];
+    files: any[];
+  }>({
     caseName: '',
     type: '',
     includeCancelled: false,

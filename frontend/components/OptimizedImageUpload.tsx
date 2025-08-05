@@ -28,8 +28,10 @@ export default function OptimizedImageUpload({
   // RTK Query hooks
   const [uploadStaffImage] = useUploadStaffImageMutation();
   const [deleteStaffImage] = useDeleteStaffImageMutation();
-  const { data: imageData, refetch: refetchImage } = useGetStaffImageQuery(userId, {
+  const { data: imageData, refetch: refetchImage, error: imageError } = useGetStaffImageQuery(userId, {
     skip: !userId,
+    // Suppress error logging for missing images since we have fallback UI
+    errorPolicy: 'ignore',
   });
 
   const config: FileUploadConfig = {
@@ -45,29 +47,45 @@ export default function OptimizedImageUpload({
     const file = files[0];
     if (!file) return;
 
-    const result = await uploadStaffImage({ userId, file }).unwrap();
-    
-    // Refetch the image to get the new signed URL
-    const imageResult = await refetchImage();
-    
-    if (imageResult.data?.signedUrl) {
-      onImageUploaded(imageResult.data.signedUrl);
-    } else {
-      // Fallback: create object URL from file
+    try {
+      const result = await uploadStaffImage({ userId, file }).unwrap();
+      
+      // Refetch the image to get the new signed URL
+      const imageResult = await refetchImage();
+      
+      if (imageResult.data?.signedUrl) {
+        onImageUploaded(imageResult.data.signedUrl);
+      } else {
+        // Fallback: create object URL from file
+        const objectUrl = URL.createObjectURL(file);
+        onImageUploaded(objectUrl);
+      }
+    } catch (error) {
+      console.error('Image upload failed:', error);
+      // Still show the image locally for better UX
       const objectUrl = URL.createObjectURL(file);
       onImageUploaded(objectUrl);
     }
   };
 
   const handleDelete = async () => {
-    await deleteStaffImage(userId).unwrap();
-    onImageUploaded('');
+    try {
+      await deleteStaffImage(userId).unwrap();
+      onImageUploaded('');
+    } catch (error) {
+      console.error('Image delete failed:', error);
+      // Still remove the image from UI
+      onImageUploaded('');
+    }
   };
+
+  // Determine the current image URL with proper fallback
+  const displayImageUrl = currentImageUrl || imageData?.signedUrl || '';
 
   return (
     <UnifiedFileUpload
       config={config}
-      currentImageUrl={currentImageUrl || imageData?.signedUrl}
+      currentImageUrl={displayImageUrl}
       onUpload={handleUpload}
       onDelete={handleDelete}
       disabled={disabled}

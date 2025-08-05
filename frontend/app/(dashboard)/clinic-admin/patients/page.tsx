@@ -488,7 +488,10 @@ export default function PatientsManagement() {
               patients.length > 0
                 ? Math.round(
                     patients.reduce(
-                      (sum, p) => sum + calculateAge(p.dateOfBirth),
+                      (sum, p) => {
+                        const age = calculateAge(p.dateOfBirth);
+                        return sum + (typeof age === 'number' ? age : 0);
+                      },
                       0
                     ) / patients.length
                   )

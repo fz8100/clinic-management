@@ -8,6 +8,7 @@ import { useLogoutMutation } from '@/store/api/authApi'
 import { logout } from '@/store/slices/authSlice'
 import { useGetAlertsQuery, useMarkAlertAsReadMutation, useClearAllAlertsMutation, useDismissAlertMutation } from '@/store/api/alertsApi'
 import { useRouter } from 'next/navigation'
+import ProfileAvatar from '@/components/ui/ProfileAvatar'
 import {
   Bars3Icon,
   MagnifyingGlassIcon,
@@ -166,10 +167,17 @@ export const Header: React.FC = () => {
         </div>
         <div className="relative" ref={profileRef}>
           <button
-            className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold hover:bg-blue-200 focus:outline-none"
+            className="hover:opacity-80 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 rounded-full transition-all"
             onClick={() => setShowProfileMenu(!showProfileMenu)}
           >
-{user.firstName.charAt(0)}{user.lastName.charAt(0)}
+            <ProfileAvatar
+              userId={user.userId}
+              userType="user"
+              firstName={user.firstName}
+              lastName={user.lastName}
+              size="md"
+              showOnlineStatus={true}
+            />
           </button>
           
           {/* Profile Dropdown */}
@@ -177,9 +185,13 @@ export const Header: React.FC = () => {
             <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
               <div className="p-4 border-b border-gray-200">
                 <div className="flex items-center space-x-3">
-                  <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold">
-        {user.firstName.charAt(0)}{user.lastName.charAt(0)}
-                  </div>
+                  <ProfileAvatar
+                    userId={user.userId}
+                    userType="user"
+                    firstName={user.firstName}
+                    lastName={user.lastName}
+                    size="lg"
+                  />
                   <div>
                     <p className="font-semibold text-gray-900">
 {user.firstName} {user.lastName}
