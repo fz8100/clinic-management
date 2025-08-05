@@ -8,6 +8,7 @@ import {
   selectCurrentUser,
   selectUserClinic,
 } from "@/store/slices/authSlice";
+import { usePermissions } from "@/contexts/permissions-context";
 import {
   useGetPatientsQuery,
   useDeletePatientMutation,
@@ -97,6 +98,7 @@ export default function PatientsManagement() {
   const userRole = useAppSelector(selectUserRole);
   const user = useAppSelector(selectCurrentUser);
   const clinicId = useAppSelector(selectUserClinic);
+  const { hasAnyRole, canRead, canWrite } = usePermissions();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedPatient, setSelectedPatient] = useState<any>(null);
   const [showViewDialog, setShowViewDialog] = useState(false);
@@ -122,8 +124,10 @@ export default function PatientsManagement() {
     { skip: !clinicId }
   );
 
-  // Redirect if not authorized
-  if (!["clinic_admin", "super_admin", "staff"].includes(userRole || "")) {
+  // Check authorization - user must have admin role OR patients read permission
+  const hasAccess = hasAnyRole(["clinic_admin", "super_admin"]) || canRead("patients");
+  
+  if (!hasAccess) {
     return (
       <div className="flex items-center justify-center h-96">
         <div className="text-center">
@@ -484,13 +488,15 @@ export default function PatientsManagement() {
         icon={Users}
         variant="primary"
         actions={
-          <Button
-            onClick={() => router.push("/clinic-admin/patients/new")}
-            className="h-11 px-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Add New Patient
-          </Button>
+          canWrite("patients") ? (
+            <Button
+              onClick={() => router.push("/clinic-admin/patients/new")}
+              className="h-11 px-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Add New Patient
+            </Button>
+          ) : null
         }
         stats={[
           {

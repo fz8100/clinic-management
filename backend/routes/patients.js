@@ -12,6 +12,7 @@ const { docClient } = require("../config/database");
 const {
   authenticate,
   authorize,
+  authorizeRoleOrPermission,
   authorizePatientAccess,
 } = require("../middleware/auth");
 const { encryptPHI } = require("../utils/encryption");
@@ -28,7 +29,7 @@ const router = express.Router();
 router.get(
   "/",
   authenticate,
-  authorize("super_admin", "clinic_admin", "staff"),
+  authorizeRoleOrPermission(["super_admin", "clinic_admin"], ["patients:read", "appointments:read", "appointments:write"]),
   async (req, res, next) => {
     try {
       const { 
@@ -172,7 +173,7 @@ router.get(
 router.get(
   "/:patientId",
   authenticate,
-  authorize("super_admin", "clinic_admin", "staff"),
+  authorizeRoleOrPermission(["super_admin", "clinic_admin"], ["patients:read", "appointments:read", "appointments:write"]),
   async (req, res, next) => {
     try {
       const { patientId } = req.params;
@@ -254,7 +255,7 @@ router.post(
   "/",
   [
     authenticate,
-    authorize("super_admin", "clinic_admin", "staff"),
+    authorizeRoleOrPermission(["super_admin", "clinic_admin"], ["patients:write"]),
     body("firstName").notEmpty().trim().isLength({ min: 1, max: 50 }),
     body("lastName").notEmpty().trim().isLength({ min: 1, max: 50 }),
     body("email").optional().isEmail().normalizeEmail(),
@@ -418,7 +419,7 @@ router.put(
   "/:patientId",
   [
     authenticate,
-    authorize("super_admin", "clinic_admin", "staff"),
+    authorizeRoleOrPermission(["super_admin", "clinic_admin"], ["patients:write"]),
     body("firstName").optional().trim().isLength({ min: 1, max: 50 }),
     body("lastName").optional().trim().isLength({ min: 1, max: 50 }),
     body("email").optional().isEmail().normalizeEmail(),
@@ -588,7 +589,7 @@ router.put(
 router.delete(
   "/:patientId",
   authenticate,
-  authorize("super_admin", "clinic_admin"),
+  authorizeRoleOrPermission(["super_admin", "clinic_admin"], ["patients:write"]),
   async (req, res, next) => {
     try {
       const { patientId } = req.params;

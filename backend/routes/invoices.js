@@ -2,7 +2,7 @@ const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand } = r
 const express = require('express');
 const { body, validationResult, query } = require('express-validator');
 const { docClient } = require('../config/database');
-const { authenticate, authorize } = require('../middleware/auth');
+const { authenticate, authorize, authorizeRoleOrPermission } = require('../middleware/auth');
 const { generateInvoicePDF } = require('../utils/pdfGenerator');
 const { v4: uuidv4 } = require('uuid');
 
@@ -81,7 +81,7 @@ router.get('/patient/:patientId', authenticate, authorize('super_admin', 'clinic
 // Generate PDF for invoice
 router.get('/:invoiceId/pdf', [
   authenticate,
-  authorize('super_admin', 'clinic_admin')
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['invoices:read', 'invoices:write', 'invoices:complete'])
 ], async (req, res, next) => {
   try {
     const { invoiceId } = req.params;
@@ -161,7 +161,7 @@ router.get('/:invoiceId/pdf', [
 // Send invoice via email with PDF attachment
 router.post('/:invoiceId/send-email', [
   authenticate,
-  authorize('super_admin', 'clinic_admin'),
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['invoices:read', 'invoices:write', 'invoices:complete']),
   body('recipientEmail').optional().isEmail().normalizeEmail(),
   body('subject').optional().trim().isLength({ max: 200 }),
   body('message').optional().trim().isLength({ max: 1000 })
@@ -304,7 +304,7 @@ router.post('/:invoiceId/send-email', [
 // Get invoices with search, sorting, and pagination (UPDATED with pagination)
 router.get('/', [
   authenticate, 
-  authorize('super_admin', 'clinic_admin'),
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['invoices:read', 'invoices:write', 'invoices:complete']),
   query('search').optional().isString(),
   query('sortBy').optional().isIn(['overdue', 'createdAt', 'totalAmount', 'patientName']),
   query('sortOrder').optional().isIn(['asc', 'desc']),
@@ -426,7 +426,7 @@ router.get('/', [
 // Get single invoice (ORIGINAL)
 router.get('/:invoiceId', [
   authenticate, 
-  authorize('super_admin', 'clinic_admin')
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['invoices:read', 'invoices:write', 'invoices:complete'])
 ], async (req, res, next) => {
   try {
     const { invoiceId } = req.params;
@@ -460,7 +460,7 @@ router.get('/:invoiceId', [
 // Create invoice (UPDATED with INVENTORY MANAGEMENT)
 router.post('/', [
   authenticate,
-  authorize('super_admin', 'clinic_admin'),
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['invoices:read', 'invoices:write', 'invoices:complete']),
   body('patientId').isUUID(),
   body('patientName').isString().isLength({ min: 1, max: 100 }),
   body('items').isArray({ min: 1 }),
@@ -602,7 +602,7 @@ router.post('/', [
 // Create invoice for patient (NEW - for patient details page)
 router.post('/patient/:patientId', [
   authenticate,
-  authorize('super_admin', 'clinic_admin'),
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['invoices:read', 'invoices:write', 'invoices:complete']),
   body('description').notEmpty().trim().isLength({ min: 1, max: 200 }),
   body('amount').isFloat({ min: 0.01 }),
   body('dueDate').isISO8601(),
@@ -678,7 +678,7 @@ router.post('/patient/:patientId', [
 // Update invoice (ORIGINAL with TAXATION)
 router.put('/:invoiceId', [
   authenticate,
-  authorize('super_admin', 'clinic_admin'),
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['invoices:read', 'invoices:write', 'invoices:complete']),
   body('patientName').optional().isString().isLength({ min: 1, max: 100 }),
   body('items').optional().isArray({ min: 1 }),
   body('items.*.description').optional().isString().isLength({ min: 1 }),
@@ -780,7 +780,7 @@ router.put('/:invoiceId', [
 // Send invoice (update status) (ORIGINAL)
 router.post('/:invoiceId/send', [
   authenticate,
-  authorize('super_admin', 'clinic_admin')
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['invoices:read', 'invoices:write', 'invoices:complete'])
 ], async (req, res, next) => {
   try {
     const { invoiceId } = req.params;
@@ -834,7 +834,7 @@ router.post('/:invoiceId/send', [
 // Delete invoice (ORIGINAL)
 router.delete('/:invoiceId', [
   authenticate,
-  authorize('super_admin', 'clinic_admin')
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['invoices:read', 'invoices:write', 'invoices:complete'])
 ], async (req, res, next) => {
   try {
     const { invoiceId } = req.params;
@@ -887,7 +887,7 @@ router.delete('/:invoiceId', [
 // Get tax rates (ORIGINAL)
 router.get('/tax/rates', [
   authenticate, 
-  authorize('super_admin', 'clinic_admin')
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['invoices:read', 'invoices:write', 'invoices:complete'])
 ], async (req, res, next) => {
   try {
     const countries = Object.keys(TAX_RATES).map(code => ({

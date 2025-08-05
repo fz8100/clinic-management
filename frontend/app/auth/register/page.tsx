@@ -137,25 +137,30 @@ export default function RegisterPage() {
 
   if (isRegistrationSuccessful) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-cyan-50 to-cyan-100 px-4">
-        <div className="w-full max-w-md space-y-6">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-cyan-50 to-blue-50 px-4 relative overflow-hidden">
+        {/* Background decoration */}
+        <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
+        <div className="absolute top-1/4 -left-12 w-64 h-64 bg-gradient-to-r from-green-300 to-emerald-300 rounded-full opacity-20 blur-3xl animate-pulse"></div>
+        <div className="absolute bottom-1/4 -right-12 w-64 h-64 bg-gradient-to-l from-emerald-300 to-teal-300 rounded-full opacity-20 blur-3xl animate-pulse delay-1000"></div>
+        
+        <div className="w-full max-w-md space-y-8 relative z-10">
           <div className="text-center">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-cyan-500 rounded-2xl mb-4">
-              <Stethoscope className="w-8 h-8 text-white" />
+            <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-3xl mb-6 shadow-lg shadow-cyan-500/25 hover:shadow-xl hover:shadow-cyan-500/30 transition-all duration-300 hover:scale-105">
+              <Stethoscope className="w-10 h-10 text-white" />
             </div>
-            <h1 className="text-2xl font-bold text-foreground">ClinicCare</h1>
-            <p className="text-muted-foreground">Management System</p>
+            <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">ClinicCare</h1>
+            <p className="text-gray-600 text-lg mt-2">Management System</p>
           </div>
 
-          <Card className="border-green-200 bg-green-50">
-            <CardHeader className="text-center pb-4">
-              <div className="flex justify-center mb-4">
-                <div className="flex items-center justify-center w-16 h-16 bg-green-100 rounded-full">
-                  <CheckCircle className="w-8 h-8 text-green-600" />
+          <Card className="backdrop-blur-sm bg-gradient-to-br from-green-50/80 to-emerald-50/80 border-0 shadow-2xl shadow-green-500/10">
+            <CardHeader className="text-center pb-6">
+              <div className="flex justify-center mb-6">
+                <div className="flex items-center justify-center w-16 h-16 bg-gradient-to-br from-green-500 to-emerald-600 rounded-full shadow-lg shadow-green-500/25">
+                  <CheckCircle className="w-8 h-8 text-white" />
                 </div>
               </div>
-              <CardTitle className="text-green-800">Registration Successful!</CardTitle>
-              <CardDescription className="text-green-700">
+              <CardTitle className="text-2xl font-bold text-green-800 mb-2">Registration Successful!</CardTitle>
+              <CardDescription className="text-green-700 text-base">
                 Your clinic admin account has been created
               </CardDescription>
             </CardHeader>
@@ -187,17 +192,17 @@ export default function RegisterPage() {
                   </div>
                 </div>
 
-                <div className="flex space-x-3 pt-4">
+                <div className="flex space-x-3 pt-6">
                   <Button
                     onClick={() => router.push("/auth/login")}
-                    className="flex-1"
+                    className="flex-1 h-11 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-semibold shadow-lg shadow-green-500/25 hover:shadow-xl hover:shadow-green-500/30 transition-all duration-300 hover:scale-[1.02]"
                   >
                     Go to Login
                   </Button>
                   <Button
                     variant="outline"
                     onClick={() => router.push("/")}
-                    className="flex-1"
+                    className="flex-1 h-11 border-2 border-gray-300 hover:border-gray-400 bg-white/80 hover:bg-white transition-all duration-300 hover:scale-[1.02]"
                   >
                     Back to Home
                   </Button>
@@ -211,26 +216,31 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-cyan-50 to-cyan-100 px-4 py-8">
-      <div className="w-full max-w-md space-y-6">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-cyan-50 to-blue-50 px-4 py-8 relative overflow-hidden">
+      {/* Background decoration */}
+      <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
+      <div className="absolute top-1/4 -left-12 w-64 h-64 bg-gradient-to-r from-cyan-300 to-blue-300 rounded-full opacity-20 blur-3xl animate-pulse"></div>
+      <div className="absolute bottom-1/4 -right-12 w-64 h-64 bg-gradient-to-l from-blue-300 to-indigo-300 rounded-full opacity-20 blur-3xl animate-pulse delay-1000"></div>
+      
+      <div className="w-full max-w-md space-y-8 relative z-10">
         {/* Logo */}
         <div className="text-center">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-cyan-500 rounded-2xl mb-4">
-            <Stethoscope className="w-8 h-8 text-white" />
+          <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-3xl mb-6 shadow-lg shadow-cyan-500/25 hover:shadow-xl hover:shadow-cyan-500/30 transition-all duration-300 hover:scale-105">
+            <Stethoscope className="w-10 h-10 text-white" />
           </div>
-          <h1 className="text-2xl font-bold text-foreground">ClinicCare</h1>
-          <p className="text-muted-foreground">Management System</p>
+          <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">ClinicCare</h1>
+          <p className="text-gray-600 text-lg mt-2">Management System</p>
         </div>
 
         {/* Registration Form */}
-        <Card>
-          <CardHeader className="text-center">
-            <CardTitle>Create Clinic Admin Account</CardTitle>
-            <CardDescription>
+        <Card className="backdrop-blur-sm bg-white/80 border-0 shadow-2xl shadow-gray-500/10 hover:shadow-3xl hover:shadow-gray-500/15 transition-all duration-500">
+          <CardHeader className="text-center pb-6">
+            <CardTitle className="text-2xl font-bold text-gray-900 mb-2">Create Admin Account</CardTitle>
+            <CardDescription className="text-gray-600 text-base">
               Set up your healthcare practice management system
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-8 pb-8">
             {registrationError && (
               <Alert className="mb-6 border-red-300 bg-red-50">
                 <AlertCircle className="h-4 w-4 text-red-600" />
@@ -481,23 +491,37 @@ export default function RegisterPage() {
         </Card>
 
         {/* Security Notice */}
-        <Card className="border-blue-200 bg-blue-50">
+        <Card className="backdrop-blur-sm bg-gradient-to-br from-blue-50/80 to-indigo-50/80 border-0 shadow-lg">
           <CardContent className="pt-6">
-            <div className="flex items-start space-x-3">
-              <Shield className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
+            <div className="flex items-start space-x-4">
+              <div className="flex-shrink-0 w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center">
+                <Shield className="h-5 w-5 text-white" />
+              </div>
               <div>
-                <h4 className="text-sm font-medium text-blue-800">
+                <h4 className="text-base font-semibold text-gray-800">
                   Healthcare Security & Compliance
                 </h4>
-                <div className="text-sm text-blue-700 mt-1 space-y-1">
+                <div className="text-sm text-gray-600 mt-2 space-y-2 leading-relaxed">
                   <p>Your account will be reviewed for security compliance:</p>
-                  <ul className="list-disc list-inside space-y-1 mt-2">
-                    <li>HIPAA compliance verification</li>
-                    <li>Identity and credentials validation</li>
-                    <li>Healthcare licensing verification</li>
-                    <li>Security audit trail establishment</li>
+                  <ul className="space-y-1.5 mt-3">
+                    <li className="flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
+                      HIPAA compliance verification
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
+                      Identity and credentials validation
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
+                      Healthcare licensing verification
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
+                      Security audit trail establishment
+                    </li>
                   </ul>
-                  <p className="mt-3 font-medium">
+                  <p className="mt-4 font-semibold text-gray-800">
                     Account activation typically takes 24-48 hours.
                   </p>
                 </div>
@@ -507,13 +531,15 @@ export default function RegisterPage() {
         </Card>
 
         {/* Terms Notice */}
-        <div className="text-center text-xs text-muted-foreground">
+        <div className="text-center text-sm text-gray-600 leading-relaxed">
           By creating an account, you agree to our{" "}
-          <button className="underline hover:no-underline">Terms of Service</button>{" "}
+          <button className="text-cyan-600 hover:text-cyan-700 underline hover:no-underline font-medium transition-colors">Terms of Service</button>{" "}
           and{" "}
-          <button className="underline hover:no-underline">Privacy Policy</button>.
+          <button className="text-cyan-600 hover:text-cyan-700 underline hover:no-underline font-medium transition-colors">Privacy Policy</button>.
           <br />
-          This system complies with HIPAA and healthcare data protection standards.
+          <span className="text-xs text-gray-500 mt-2 block">
+            This system complies with HIPAA and healthcare data protection standards.
+          </span>
         </div>
       </div>
     </div>

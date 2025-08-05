@@ -45,7 +45,46 @@ router.get('/', authenticate, authorize('super_admin', 'clinic_admin'), async (r
 
     // Query all staff first (we'll handle pagination in memory for simplicity)
     const result = await docClient.send(new QueryCommand(params));
-    let staff = result.Items.map(({ password, encryptedData, refreshToken, ...user }) => user);
+    let staff = result.Items.map(({ password, refreshToken, ...user }) => {
+      // Decrypt sensitive data for display
+      if (user.encryptedData) {
+        try {
+          const sensitiveData = JSON.parse(
+            require('../utils/encryption').decryptPHI(user.encryptedData)
+          );
+          return {
+            ...user,
+            phoneNumber: sensitiveData.phoneNumber || "",
+            specialization: sensitiveData.specialization || "",
+            department: sensitiveData.department || "",
+            staffRole: sensitiveData.staffRole || "",
+            bio: sensitiveData.bio || "",
+            encryptedData: undefined, // Remove encrypted data from response
+          };
+        } catch (error) {
+          console.error("Error decrypting staff data:", error);
+          // Return staff with default values if decryption fails
+          return {
+            ...user,
+            phoneNumber: "",
+            specialization: "",
+            department: "",
+            staffRole: "",
+            bio: "",
+            encryptedData: undefined,
+          };
+        }
+      }
+      return {
+        ...user,
+        phoneNumber: "",
+        specialization: "",
+        department: "",
+        staffRole: "",
+        bio: "",
+        encryptedData: undefined,
+      };
+    });
     
     // Apply search filter if provided
     if (search && search.trim()) {
@@ -134,8 +173,47 @@ router.get('/:staffId', authenticate, authorize('super_admin', 'clinic_admin'), 
       return next(error);
     }
 
-    // Remove sensitive data
-    const { password, refreshToken, ...safeStaff } = staff;
+    // Decrypt sensitive data and remove password/refreshToken
+    const { password, refreshToken, ...staffData } = staff;
+    
+    let safeStaff = { ...staffData };
+    if (staffData.encryptedData) {
+      try {
+        const sensitiveData = JSON.parse(
+          require('../utils/encryption').decryptPHI(staffData.encryptedData)
+        );
+        safeStaff = {
+          ...staffData,
+          phoneNumber: sensitiveData.phoneNumber || "",
+          specialization: sensitiveData.specialization || "",
+          department: sensitiveData.department || "",
+          staffRole: sensitiveData.staffRole || "",
+          bio: sensitiveData.bio || "",
+          encryptedData: undefined,
+        };
+      } catch (error) {
+        console.error("Error decrypting staff data:", error);
+        safeStaff = {
+          ...staffData,
+          phoneNumber: "",
+          specialization: "",
+          department: "",
+          staffRole: "",
+          bio: "",
+          encryptedData: undefined,
+        };
+      }
+    } else {
+      safeStaff = {
+        ...staffData,
+        phoneNumber: "",
+        specialization: "",
+        department: "",
+        staffRole: "",
+        bio: "",
+        encryptedData: undefined,
+      };
+    }
 
     res.json({ staff: safeStaff });
 
@@ -258,6 +336,7 @@ router.post('/', [
       role: role || 'staff',
       status: 'active',
       clinicId: finalClinicId,
+      permissions: [], // Default empty permissions for new staff
       encryptedData: encryptPHI(JSON.stringify(sensitiveData)),
       createdAt: now,
       updatedAt: now,
@@ -308,7 +387,8 @@ router.put('/:staffId', [
   body('specialization').optional().trim().isLength({ max: 100 }),
   body('department').optional().trim().isLength({ max: 50 }),
   body('staffRole').optional().isIn(['Doctor', 'Nurse', 'Medical Staff', 'Non medical staff']),
-  body('status').optional().isIn(['active', 'inactive', 'suspended'])
+  body('status').optional().isIn(['active', 'inactive', 'suspended']),
+  body('permissions').optional().isArray()
 ], async (req, res, next) => {
   try {
     const errors = validationResult(req);
@@ -377,7 +457,7 @@ router.put('/:staffId', [
     let expressionAttributeNames = {};
 
     // Basic fields
-    const basicFields = ['firstName', 'lastName', 'email', 'status'];
+    const basicFields = ['firstName', 'lastName', 'email', 'status', 'permissions'];
     basicFields.forEach(field => {
       if (updateData[field] !== undefined) {
         updateExpression += `, #${field} = :${field}`;
@@ -471,9 +551,13 @@ router.delete('/:staffId', authenticate, authorize('super_admin', 'clinic_admin'
     const updateParams = {
       TableName: 'clinic_users',
       Key: { userId: staffId },
-      UpdateExpression: 'SET #status = :status, updatedAt = :now, deactivatedBy = :deactivatedBy, deactivatedAt = :deactivatedAt, refreshToken = :null',
+      UpdateExpression: 'SET #status = :status, #updatedAt = :now, #deactivatedBy = :deactivatedBy, #deactivatedAt = :deactivatedAt, #refreshToken = :null',
       ExpressionAttributeNames: {
-        '#status': 'status'
+        '#status': 'status',
+        '#updatedAt': 'updatedAt',
+        '#deactivatedBy': 'deactivatedBy', 
+        '#deactivatedAt': 'deactivatedAt',
+        '#refreshToken': 'refreshToken'
       },
       ExpressionAttributeValues: {
         ':status': 'inactive',
@@ -489,6 +573,143 @@ router.delete('/:staffId', authenticate, authorize('super_admin', 'clinic_admin'
 
   } catch (error) {
     console.error('Delete staff error:', error);
+    next(error);
+  }
+});
+
+// Get available permissions
+router.get('/permissions/available', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res, next) => {
+  try {
+    // Define available permissions grouped by module
+    const availablePermissions = {
+      patients: [
+        { key: 'patients:read', name: 'View Patients', description: 'View patient information and records' },
+        { key: 'patients:write', name: 'Manage Patients', description: 'Create, edit, and update patient information' }
+      ],
+      appointments: [
+        { key: 'appointments:read', name: 'View Appointments', description: 'View appointment schedules and details' },
+        { key: 'appointments:write', name: 'Manage Appointments', description: 'Create, edit, and cancel appointments' }
+      ],
+      inventory: [
+        { key: 'inventory:read', name: 'View Inventory', description: 'View inventory items and stock levels' },
+        { key: 'inventory:write', name: 'Update Inventory', description: 'Add, edit, update, and manage inventory items' }
+      ],
+      invoices: [
+        { key: 'invoices:read', name: 'View Invoices', description: 'View billing and invoice information' },
+        { key: 'invoices:write', name: 'Manage Invoices', description: 'Create, edit, and process invoices' },
+        { key: 'invoices:complete', name: 'Complete Invoice Management', description: 'Full invoice operations including send, approve, and delete' }
+      ],
+      payments: [
+        { key: 'payments:read', name: 'View Payments', description: 'View payment records and transactions' },
+        { key: 'payments:write', name: 'Process Payments', description: 'Record and process payments' },
+        { key: 'payments:complete', name: 'Complete Payments Module', description: 'Full payment operations including refunds, adjustments, and reports' }
+      ],
+      expenses: [
+        { key: 'expenses:read', name: 'View Expenses', description: 'View clinic expenses and reports' },
+        { key: 'expenses:write', name: 'Manage Expenses', description: 'Add and manage clinic expenses' }
+      ]
+    };
+
+    res.json({ availablePermissions });
+  } catch (error) {
+    console.error('Get available permissions error:', error);
+    next(error);
+  }
+});
+
+// Update staff permissions
+router.put('/:staffId/permissions', [
+  authenticate,
+  authorize('super_admin', 'clinic_admin'),
+  body('permissions').isArray().withMessage('Permissions must be an array')
+], async (req, res, next) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
+    }
+
+    const { staffId } = req.params;
+    const { permissions } = req.body;
+    const user = req.user;
+
+    // Get existing staff member
+    const params = {
+      TableName: 'clinic_users',
+      Key: { userId: staffId }
+    };
+
+    const result = await docClient.send(new GetCommand(params));
+    if (!result.Item) {
+      const error = new Error('Staff member not found');
+      error.statusCode = 404;
+      return next(error);
+    }
+
+    const existingStaff = result.Item;
+    
+    // Check if user is staff role
+    if (existingStaff.role !== 'staff') {
+      const error = new Error('Can only update permissions for staff members');
+      error.statusCode = 400;
+      return next(error);
+    }
+
+    // Check clinic access for non-super admins
+    if (user.role !== 'super_admin' && user.clinicId !== existingStaff.clinicId) {
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
+    }
+
+    // Define valid permissions for validation
+    const validPermissions = [
+      'patients:read', 'patients:write',
+      'appointments:read', 'appointments:write',
+      'inventory:read', 'inventory:write',
+      'invoices:read', 'invoices:write', 'invoices:complete',
+      'payments:read', 'payments:write', 'payments:complete',
+      'expenses:read', 'expenses:write'
+    ];
+
+    // Validate permissions
+    const invalidPermissions = permissions.filter(perm => !validPermissions.includes(perm));
+    if (invalidPermissions.length > 0) {
+      const error = new Error(`Invalid permissions: ${invalidPermissions.join(', ')}`);
+      error.statusCode = 400;
+      return next(error);
+    }
+
+    // Update permissions
+    const updateParams = {
+      TableName: 'clinic_users',
+      Key: { userId: staffId },
+      UpdateExpression: 'SET #permissions = :permissions, updatedAt = :now',
+      ExpressionAttributeNames: {
+        '#permissions': 'permissions'
+      },
+      ExpressionAttributeValues: {
+        ':permissions': permissions,
+        ':now': new Date().toISOString()
+      },
+      ReturnValues: 'ALL_NEW'
+    };
+
+    const updateResult = await docClient.send(new UpdateCommand(updateParams));
+    
+    // Remove sensitive data from response
+    const { password, encryptedData, refreshToken, ...safeStaff } = updateResult.Attributes;
+
+    res.json({
+      message: 'Staff permissions updated successfully',
+      staff: safeStaff
+    });
+
+  } catch (error) {
+    console.error('Update staff permissions error:', error);
     next(error);
   }
 });

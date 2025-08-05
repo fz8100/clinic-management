@@ -38,6 +38,7 @@ const navigationItems: NavigationItem[] = [
     href: "/clinic-admin/appointments",
     icon: CalendarIcon,
     roles: ["clinic_admin"],
+    permissions: ["appointments:read", "appointments:write"],
   },
   {
     name: "Staff",
@@ -50,30 +51,35 @@ const navigationItems: NavigationItem[] = [
     href: "/clinic-admin/patients",
     icon: UserIcon,
     roles: ["super_admin", "clinic_admin"],
+    permissions: ["patients:read", "patients:write"],
   },
   {
     name: "Inventory",
     href: "/clinic-admin/inventory",
     icon: CubeIcon,
     roles: ["super_admin", "clinic_admin"],
+    permissions: ["inventory:read", "inventory:write"],
   },
   {
     name: "Invoices",
     href: "/clinic-admin/invoices",
     icon: DocumentTextIcon,
     roles: ["super_admin", "clinic_admin"],
+    permissions: ["invoices:read", "invoices:write", "invoices:complete"],
   },
   {
     name: "Payments",
     href: "/clinic-admin/payments",
     icon: CreditCardIcon,
     roles: ["super_admin", "clinic_admin"],
+    permissions: ["payments:read", "payments:write", "payments:complete"],
   },
   {
     name: "Expenses",
     href: "/clinic-admin/expenses",
     icon: ArrowTrendingDownIcon,
     roles: ["super_admin", "clinic_admin"],
+    permissions: ["expenses:read", "expenses:write"],
   },
   {
     name: "Communications",
@@ -115,9 +121,21 @@ export const Sidebar: React.FC = () => {
   const user = useAppSelector(selectCurrentUser);
   const isCollapsed = useAppSelector(selectSidebarCollapsed);
   const isMobileOpen = useAppSelector(selectMobileSidebarOpen);
-  const filteredItems = navigationItems.filter(
-    (item) => userRole && item.roles.includes(userRole)
-  );
+  const filteredItems = navigationItems.filter((item) => {
+    if (!userRole) return false;
+    
+    // Check role-based access
+    if (item.roles.includes(userRole)) {
+      return true;
+    }
+    
+    // Check permission-based access for staff users
+    if (userRole === 'staff' && item.permissions && user?.permissions) {
+      return item.permissions.some(permission => user.permissions.includes(permission));
+    }
+    
+    return false;
+  });
 
   const handleMobileLinkClick = () => {
     dispatch(setMobileSidebarOpen(false));

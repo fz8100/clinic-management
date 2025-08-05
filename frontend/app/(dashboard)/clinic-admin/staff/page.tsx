@@ -9,6 +9,7 @@ import {
   selectUserClinic,
 } from "@/store/slices/authSlice";
 import { useGetStaffQuery } from "@/store/api/staffApi";
+import { useGetAvailablePermissionsQuery, useUpdateStaffPermissionsMutation } from "@/store/api/permissionsApi";
 import {
   Card,
   CardContent,
@@ -64,6 +65,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/useToast";
 import BlockCard from "@/components/ui/block-card";
 import { ClipboardDocumentCheckIcon } from "@heroicons/react/24/outline";
@@ -97,6 +99,11 @@ export default function StaffManagement() {
   }, {
     skip: !clinicId,
   });
+
+  // Permission management
+  const { data: availablePermissions } = useGetAvailablePermissionsQuery();
+  const [updateStaffPermissions, { isLoading: isUpdatingPermissions }] = useUpdateStaffPermissionsMutation();
+  const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
 
   // Redirect if not clinic admin or super admin
   if (userRole !== "clinic_admin" && userRole !== "super_admin") {
@@ -140,7 +147,33 @@ export default function StaffManagement() {
 
   const handleManagePermissions = (staff: any) => {
     setSelectedStaff(staff);
+    setSelectedPermissions(staff.permissions || []);
     setShowPermissionsDialog(true);
+  };
+
+  const handlePermissionToggle = (permissionKey: string, checked: boolean) => {
+    if (checked) {
+      setSelectedPermissions(prev => [...prev, permissionKey]);
+    } else {
+      setSelectedPermissions(prev => prev.filter(p => p !== permissionKey));
+    }
+  };
+
+  const handleSavePermissions = async () => {
+    if (!selectedStaff) return;
+
+    try {
+      await updateStaffPermissions({
+        staffId: selectedStaff.userId,
+        permissions: selectedPermissions
+      }).unwrap();
+
+      toast.success("Permissions updated successfully");
+      setShowPermissionsDialog(false);
+    } catch (error) {
+      console.error('Failed to update permissions:', error);
+      toast.error("Failed to update permissions");
+    }
   };
 
   const handleDeactivateStaff = async (staff: any) => {
@@ -239,7 +272,7 @@ export default function StaffManagement() {
           {searchTerm && pagination && (
             <div className="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
               <p className="text-sm text-blue-800">
-                🔍 Showing {staff.length} of {pagination.totalItems} result{pagination.totalItems !== 1 ? 's' : ''} for "<strong>{searchTerm}</strong>"
+                🔍 Showing {staff.length} of {pagination.totalItems} result{pagination.totalItems !== 1 ? 's' : ''} for &quot;<strong>{searchTerm}</strong>&quot;
               </p>
             </div>
           )}
@@ -585,77 +618,68 @@ export default function StaffManagement() {
               {selectedStaff?.lastName}.
             </DialogDescription>
           </DialogHeader>
-          {selectedStaff && (
-            <div className="space-y-4">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label className="text-sm font-medium">
-                      Patient Records Access
-                    </Label>
-                    <p className="text-xs text-muted-foreground">
-                      View and edit patient medical records
-                    </p>
+          {selectedStaff && availablePermissions && (
+            <div className="space-y-6">
+              <div className="max-h-96 overflow-y-auto space-y-4">
+                {Object.entries(availablePermissions.availablePermissions).map(([category, permissions]) => (
+                  <div key={category} className="space-y-3">
+                    <h4 className="font-semibold text-sm text-gray-900 capitalize border-b pb-1">
+                      {category.replace('_', ' ')} Management
+                    </h4>
+                    <div className="space-y-3 pl-2">
+                      {permissions.map((permission) => {
+                        const isSelected = selectedPermissions.includes(permission.key);
+                        return (
+                          <div key={permission.key} className="flex items-center justify-between">
+                            <div className="flex-1">
+                              <Label className="text-sm font-medium cursor-pointer">
+                                {permission.name}
+                              </Label>
+                              <p className="text-xs text-muted-foreground">
+                                {permission.description}
+                              </p>
+                            </div>
+                            <Switch
+                              checked={isSelected}
+                              onCheckedChange={(checked) => handlePermissionToggle(permission.key, checked)}
+                              className="ml-4"
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                  <Button size="sm" variant="outline">
-                    Configure
-                  </Button>
-                </div>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label className="text-sm font-medium">
-                      Appointment Management
-                    </Label>
-                    <p className="text-xs text-muted-foreground">
-                      Schedule and modify appointments
-                    </p>
-                  </div>
-                  <Button size="sm" variant="outline">
-                    Configure
-                  </Button>
-                </div>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label className="text-sm font-medium">
-                      Billing Access
-                    </Label>
-                    <p className="text-xs text-muted-foreground">
-                      View and process billing information
-                    </p>
-                  </div>
-                  <Button size="sm" variant="outline">
-                    Configure
-                  </Button>
-                </div>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label className="text-sm font-medium">
-                      Inventory Management
-                    </Label>
-                    <p className="text-xs text-muted-foreground">
-                      Manage clinic inventory and supplies
-                    </p>
-                  </div>
-                  <Button size="sm" variant="outline">
-                    Configure
-                  </Button>
-                </div>
+                ))}
               </div>
 
-              <div className="flex justify-end space-x-2 pt-4">
+              {selectedPermissions.length > 0 && (
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                  <p className="text-sm text-blue-800 font-medium mb-2">
+                    Selected Permissions ({selectedPermissions.length}):
+                  </p>
+                  <div className="flex flex-wrap gap-1">
+                    {selectedPermissions.map((permission) => (
+                      <span key={permission} className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                        {permission.split(':')[0]} {permission.split(':')[1] === 'write' ? '✏️' : '👁️'}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex justify-end space-x-2 pt-4 border-t">
                 <Button
                   variant="outline"
                   onClick={() => setShowPermissionsDialog(false)}
+                  disabled={isUpdatingPermissions}
                 >
                   Cancel
                 </Button>
                 <Button
-                  onClick={() => {
-                    toast.success("Permissions updated successfully");
-                    setShowPermissionsDialog(false);
-                  }}
+                  onClick={handleSavePermissions}
+                  disabled={isUpdatingPermissions}
                 >
-                  Save Changes
+                  {isUpdatingPermissions ? "Saving..." : "Save Changes"}
                 </Button>
               </div>
             </div>

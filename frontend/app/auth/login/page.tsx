@@ -136,29 +136,35 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-cyan-50 to-cyan-100 px-4">
-      <div className="w-full max-w-md space-y-6">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-cyan-50 to-blue-50 px-4 relative overflow-hidden">
+      {/* Background decoration */}
+      <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
+      <div className="absolute top-1/4 -left-12 w-64 h-64 bg-gradient-to-r from-cyan-300 to-blue-300 rounded-full opacity-20 blur-3xl animate-pulse"></div>
+      <div className="absolute bottom-1/4 -right-12 w-64 h-64 bg-gradient-to-l from-blue-300 to-indigo-300 rounded-full opacity-20 blur-3xl animate-pulse delay-1000"></div>
+      
+      <div className="w-full max-w-md space-y-8 relative z-10">
         {/* Logo */}
         <div className="text-center">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-cyan-500 rounded-2xl mb-4">
-            <Stethoscope className="w-8 h-8 text-white" />
+          <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-3xl mb-6 shadow-lg shadow-cyan-500/25 hover:shadow-xl hover:shadow-cyan-500/30 transition-all duration-300 hover:scale-105">
+            <Stethoscope className="w-10 h-10 text-white" />
           </div>
-          <h1 className="text-2xl font-bold text-foreground">ClinicCare</h1>
-          <p className="text-muted-foreground">Management System</p>
+          <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">ClinicCare</h1>
+          <p className="text-gray-600 text-lg mt-2">Management System</p>
         </div>
 
         {/* Login Form */}
-        <Card>
-          <CardHeader className="text-center">
-            <CardTitle>Welcome Back</CardTitle>
-            <CardDescription>
+        <Card className="backdrop-blur-sm bg-white/80 border-0 shadow-2xl shadow-gray-500/10 hover:shadow-3xl hover:shadow-gray-500/15 transition-all duration-500">
+          <CardHeader className="text-center pb-8">
+            <CardTitle className="text-2xl font-bold text-gray-900 mb-2">Welcome Back</CardTitle>
+            <CardDescription className="text-gray-600 text-base">
               Sign in to your account to continue
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-              <div className="space-y-2">
-                <label htmlFor="email" className="text-sm font-medium">
+          <CardContent className="px-8 pb-8">
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+              <div className="space-y-3">
+                <label htmlFor="email" className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                  <div className="w-2 h-2 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full"></div>
                   Email Address
                 </label>
                 <Input
@@ -166,6 +172,7 @@ export default function LoginPage() {
                   type="email"
                   placeholder="Enter your email"
                   error={errors.email?.message}
+                  className="h-12 text-base transition-all duration-200 focus:scale-[1.02] focus:shadow-lg focus:shadow-cyan-500/20"
                   {...register("email", {
                     required: "Email is required",
                     pattern: {
@@ -176,8 +183,9 @@ export default function LoginPage() {
                 />
               </div>
 
-              <div className="space-y-2">
-                <label htmlFor="password" className="text-sm font-medium">
+              <div className="space-y-3">
+                <label htmlFor="password" className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                  <div className="w-2 h-2 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full"></div>
                   Password
                 </label>
                 <div className="relative">
@@ -186,6 +194,7 @@ export default function LoginPage() {
                     type={showPassword ? "text" : "password"}
                     placeholder="Enter your password"
                     error={errors.password?.message}
+                    className="h-12 text-base transition-all duration-200 focus:scale-[1.02] focus:shadow-lg focus:shadow-cyan-500/20 pr-12"
                     {...register("password", {
                       required: "Password is required",
                       minLength: {
@@ -198,23 +207,23 @@ export default function LoginPage() {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="absolute right-0 top-0 h-full px-3"
+                    className="absolute right-0 top-0 h-full px-3 hover:bg-transparent text-gray-500 hover:text-gray-700"
                     onClick={() => setShowPassword(!showPassword)}
                   >
                     {showPassword ? (
-                      <EyeOff className="h-4 w-4" />
+                      <EyeOff className="h-5 w-5" />
                     ) : (
-                      <Eye className="h-4 w-4" />
+                      <Eye className="h-5 w-5" />
                     )}
                   </Button>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between py-2">
                 <Button
                   type="button"
                   variant="link"
-                  className="px-0 text-sm"
+                  className="px-0 text-sm text-cyan-600 hover:text-cyan-700 font-medium"
                   onClick={() => router.push("/auth/forgot-password")}
                 >
                   Forgot password?
@@ -223,7 +232,7 @@ export default function LoginPage() {
 
               <Button
                 type="submit"
-                className="w-full"
+                className="w-full h-12 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-lg shadow-cyan-500/25 hover:shadow-xl hover:shadow-cyan-500/30 transition-all duration-300 hover:scale-[1.02]"
                 loading={isLoading}
                 disabled={isLoading}
               >
@@ -231,12 +240,12 @@ export default function LoginPage() {
               </Button>
             </form>
 
-            <div className="mt-6 text-center">
-              <p className="text-sm text-muted-foreground">
+            <div className="mt-8 text-center">
+              <p className="text-gray-600">
                 Don't have an account?{" "}
                 <Button
                   variant="link"
-                  className="p-0 font-medium"
+                  className="p-0 font-semibold text-cyan-600 hover:text-cyan-700 hover:underline"
                   onClick={() => router.push("/auth/register")}
                 >
                   Sign up
@@ -247,22 +256,33 @@ export default function LoginPage() {
         </Card>
 
         {/* Security Notice */}
-        <Card className="border-cyan-200 bg-cyan-50">
+        <Card className="backdrop-blur-sm bg-gradient-to-br from-cyan-50/80 to-blue-50/80 border-0 shadow-lg">
           <CardContent className="pt-6">
-            <div className="flex items-start space-x-3">
-              <Shield className="h-5 w-5 text-cyan-600 mt-0.5 flex-shrink-0" />
+            <div className="flex items-start space-x-4">
+              <div className="flex-shrink-0 w-10 h-10 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-xl flex items-center justify-center">
+                <Shield className="h-5 w-5 text-white" />
+              </div>
               <div>
-                <h4 className="text-sm font-medium text-cyan-800">
+                <h4 className="text-base font-semibold text-gray-800">
                   Secure Healthcare Platform
                 </h4>
-                <p className="text-sm text-cyan-700 mt-1">
+                <p className="text-sm text-gray-600 mt-2 leading-relaxed">
                   This system is HIPAA compliant and uses enterprise-grade
                   security to protect patient data.
                 </p>
-                <div className="flex items-center gap-4 mt-3 text-xs text-cyan-600">
-                  <span>✓ HIPAA Compliant</span>
-                  <span>✓ End-to-End Encrypted</span>
-                  <span>✓ Audit Logged</span>
+                <div className="flex flex-wrap items-center gap-4 mt-4 text-xs text-gray-700">
+                  <div className="flex items-center gap-1">
+                    <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
+                    <span>HIPAA Compliant</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
+                    <span>End-to-End Encrypted</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
+                    <span>Audit Logged</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -270,31 +290,34 @@ export default function LoginPage() {
         </Card>
 
         {/* Demo Accounts */}
-        <Card className="border-dashed">
-          <CardHeader>
-            <CardTitle className="text-sm">Demo Accounts</CardTitle>
+        <Card className="backdrop-blur-sm bg-white/60 border-2 border-dashed border-gray-300 hover:border-gray-400 transition-colors duration-300">
+          <CardHeader className="pb-4">
+            <CardTitle className="text-base font-semibold text-gray-800 flex items-center gap-2">
+              <div className="w-2 h-2 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full"></div>
+              Demo Accounts
+            </CardTitle>
           </CardHeader>
           <CardContent className="pt-0">
-            <div className="grid gap-2 text-xs">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Super Admin:</span>
-                <span className="font-mono">admin@clinic.com</span>
+            <div className="grid gap-3 text-sm">
+              <div className="flex justify-between items-center py-1">
+                <span className="text-gray-600 font-medium">Super Admin:</span>
+                <span className="font-mono text-gray-800 bg-gray-100 px-2 py-1 rounded text-xs">admin@clinic.com</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Clinic Admin:</span>
-                <span className="font-mono">clinic@example.com</span>
+              <div className="flex justify-between items-center py-1">
+                <span className="text-gray-600 font-medium">Clinic Admin:</span>
+                <span className="font-mono text-gray-800 bg-gray-100 px-2 py-1 rounded text-xs">clinic@example.com</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Staff:</span>
-                <span className="font-mono">staff@example.com</span>
+              <div className="flex justify-between items-center py-1">
+                <span className="text-gray-600 font-medium">Staff:</span>
+                <span className="font-mono text-gray-800 bg-gray-100 px-2 py-1 rounded text-xs">staff@example.com</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Patient:</span>
-                <span className="font-mono">patient@example.com</span>
+              <div className="flex justify-between items-center py-1">
+                <span className="text-gray-600 font-medium">Patient:</span>
+                <span className="font-mono text-gray-800 bg-gray-100 px-2 py-1 rounded text-xs">patient@example.com</span>
               </div>
-              <div className="flex justify-between mt-2 pt-2 border-t">
-                <span className="text-muted-foreground">Password:</span>
-                <span className="font-mono">Demo123!@#</span>
+              <div className="flex justify-between items-center mt-3 pt-3 border-t border-gray-200">
+                <span className="text-gray-600 font-medium">Password:</span>
+                <span className="font-mono text-gray-800 bg-gray-100 px-2 py-1 rounded text-xs">Demo123!@#</span>
               </div>
             </div>
           </CardContent>

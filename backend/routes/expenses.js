@@ -2,14 +2,14 @@ const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand, Scan
 const express = require('express');
 const { body, validationResult, query } = require('express-validator');
 const { docClient } = require('../config/database');
-const { authenticate, authorize } = require('../middleware/auth');
+const { authenticate, authorize, authorizeRoleOrPermission } = require('../middleware/auth');
 const { v4: uuidv4 } = require('uuid');
 const router = express.Router();
 
 // Get expenses with search, pagination, and filtering
 router.get('/', [
   authenticate, 
-  authorize('super_admin', 'clinic_admin', 'staff'),
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['expenses:read', 'expenses:write']),
   query('search').optional().isString(),
   query('category').optional().isString(),
   query('vendor').optional().isString(),
@@ -117,7 +117,7 @@ router.get('/', [
 // Get single expense
 router.get('/:expenseId', [
   authenticate, 
-  authorize('super_admin', 'clinic_admin', 'staff')
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['expenses:read', 'expenses:write'])
 ], async (req, res, next) => {
   try {
     const { expenseId } = req.params;
@@ -151,7 +151,7 @@ router.get('/:expenseId', [
 // Create expense
 router.post('/', [
   authenticate,
-  authorize('super_admin', 'clinic_admin', 'staff'),
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['expenses:write']),
   body('date').isISO8601(),
   body('vendor').isString().isLength({ min: 1, max: 100 }),
   body('category').isString().isIn(['office_supplies', 'medical_supplies', 'equipment', 'utilities', 'rent', 'insurance', 'marketing', 'maintenance', 'software', 'training', 'travel', 'meals', 'other']),
@@ -269,7 +269,7 @@ router.post('/', [
 // Update expense
 router.put('/:expenseId', [
   authenticate,
-  authorize('super_admin', 'clinic_admin', 'staff'),
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['expenses:write']),
   body('date').optional().isISO8601(),
   body('vendor').optional().isString().isLength({ min: 1, max: 100 }),
   body('category').optional().isString().isIn(['office_supplies', 'medical_supplies', 'equipment', 'utilities', 'rent', 'insurance', 'marketing', 'maintenance', 'software', 'training', 'travel', 'meals', 'other']),
@@ -348,7 +348,7 @@ router.put('/:expenseId', [
 // Delete expense
 router.delete('/:expenseId', [
   authenticate,
-  authorize('super_admin', 'clinic_admin', 'staff')
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['expenses:write'])
 ], async (req, res, next) => {
   try {
     const { expenseId } = req.params;
@@ -420,7 +420,7 @@ router.delete('/:expenseId', [
 // Get expense categories
 router.get('/categories/list', [
   authenticate, 
-  authorize('super_admin', 'clinic_admin', 'staff')
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['expenses:read', 'expenses:write'])
 ], async (req, res, next) => {
   try {
     const categories = [
@@ -449,7 +449,7 @@ router.get('/categories/list', [
 // Get tax rates
 router.get('/tax-rates/list', [
   authenticate, 
-  authorize('super_admin', 'clinic_admin', 'staff')
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['expenses:read', 'expenses:write'])
 ], async (req, res, next) => {
   try {
     const taxRates = [

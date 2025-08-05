@@ -10,7 +10,7 @@ export function Skeleton({ className, ...props }: SkeletonProps) {
   return (
     <div
       className={cn(
-        "animate-pulse rounded-md bg-gray-200/60",
+        "relative overflow-hidden rounded-md bg-gray-200/60 before:absolute before:inset-0 before:-translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent before:animate-shimmer",
         className
       )}
       {...props}
@@ -43,7 +43,7 @@ export function TableSkeleton({ rows = 5, columns = 4 }: { rows?: number; column
 
 export function CardSkeleton() {
   return (
-    <div className="p-6 space-y-4 bg-white rounded-lg border border-gray-200">
+    <div className="p-6 space-y-4 bg-white rounded-lg border border-gray-200 shadow-sm">
       <div className="flex items-center space-x-4">
         <Skeleton className="h-12 w-12 rounded-full" />
         <div className="space-y-2 flex-1">
@@ -55,6 +55,34 @@ export function CardSkeleton() {
         <Skeleton className="h-4 w-full" />
         <Skeleton className="h-4 w-3/4" />
         <Skeleton className="h-4 w-1/2" />
+      </div>
+    </div>
+  );
+}
+
+export function ModernCardSkeleton() {
+  return (
+    <div className="p-6 space-y-4 bg-gradient-to-br from-white to-gray-50/50 rounded-2xl border border-gray-200/60 shadow-lg backdrop-blur-sm">
+      <div className="flex items-center space-x-4">
+        <div className="relative">
+          <Skeleton className="h-14 w-14 rounded-2xl" />
+          <div className="absolute -top-1 -right-1 w-4 h-4 bg-green-100 rounded-full flex items-center justify-center">
+            <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+          </div>
+        </div>
+        <div className="space-y-3 flex-1">
+          <Skeleton className="h-5 w-2/3" />
+          <Skeleton className="h-3 w-1/2" />
+        </div>
+      </div>
+      <div className="space-y-3">
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-4/5" />
+        <Skeleton className="h-4 w-3/5" />
+      </div>
+      <div className="flex space-x-2 pt-2">
+        <Skeleton className="h-8 w-20 rounded-full" />
+        <Skeleton className="h-8 w-16 rounded-full" />
       </div>
     </div>
   );
@@ -255,6 +283,62 @@ export function InventorySkeleton() {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+// Enhanced loading state components
+export function PageLoadingSkeleton() {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-6">
+      <div className="max-w-7xl mx-auto space-y-8">
+        {/* Header */}
+        <div className="flex justify-between items-center">
+          <div className="space-y-3">
+            <Skeleton className="h-10 w-64" />
+            <Skeleton className="h-5 w-96" />
+          </div>
+          <Skeleton className="h-12 w-32 rounded-xl" />
+        </div>
+        
+        {/* Stats Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <ModernCardSkeleton key={i} />
+          ))}
+        </div>
+        
+        {/* Main Content */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2">
+            <ModernCardSkeleton />
+          </div>
+          <div className="space-y-6">
+            <ModernCardSkeleton />
+            <ModernCardSkeleton />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ListLoadingSkeleton({ items = 5 }: { items?: number }) {
+  return (
+    <div className="space-y-4">
+      {Array.from({ length: items }).map((_, i) => (
+        <div key={i} className="flex items-center space-x-4 p-4 bg-white rounded-xl border border-gray-200/60 shadow-sm">
+          <Skeleton className="h-12 w-12 rounded-xl" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-5 w-3/4" />
+            <Skeleton className="h-3 w-1/2" />
+          </div>
+          <div className="flex space-x-2">
+            <Skeleton className="h-8 w-8 rounded-lg" />
+            <Skeleton className="h-8 w-8 rounded-lg" />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

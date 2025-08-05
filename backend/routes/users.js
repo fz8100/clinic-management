@@ -2,7 +2,7 @@ const express = require('express');
 const { body, validationResult } = require('express-validator');
 const { docClient } = require('../config/database');
 const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand, ScanCommand } = require('@aws-sdk/lib-dynamodb');
-const { authenticate, authorize, authorizeClinicAccess } = require('../middleware/auth');
+const { authenticate, authorize, authorizeRoleOrPermission, authorizeClinicAccess } = require('../middleware/auth');
 const { encryptPHI, decryptPHI } = require('../utils/encryption');
 const { v4: uuidv4 } = require('uuid');
 
@@ -85,7 +85,7 @@ router.get('/', authenticate, authorize('super_admin'), async (req, res, next) =
 });
 
 // Get users by clinic (Clinic Admin and above)
-router.get('/clinic/:clinicId', authenticate, authorize('super_admin', 'clinic_admin'), authorizeClinicAccess, async (req, res, next) => {
+router.get('/clinic/:clinicId', authenticate, authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['appointments:read', 'appointments:write']), authorizeClinicAccess, async (req, res, next) => {
   try {
     const { clinicId } = req.params;
     const { limit = 50, lastEvaluatedKey, role } = req.query;

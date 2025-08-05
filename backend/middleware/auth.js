@@ -89,6 +89,78 @@ const authorize = (...roles) => {
   };
 };
 
+// Permission-based authorization middleware
+const authorizePermission = (...requiredPermissions) => {
+  return (req, res, next) => {
+    if (!req.user) {
+      const error = new Error('Access denied. User not authenticated.');
+      error.statusCode = 401;
+      return next(error);
+    }
+
+    const user = req.user;
+    
+    // Super admin and clinic admin have all permissions
+    if (['super_admin', 'clinic_admin'].includes(user.role)) {
+      return next();
+    }
+
+    // Check if user has the required permissions
+    const userPermissions = user.permissions || [];
+    const hasPermission = requiredPermissions.some(permission => 
+      userPermissions.includes(permission)
+    );
+
+    if (!hasPermission) {
+      const error = new Error('Access denied. Insufficient permissions.');
+      error.statusCode = 403;
+      error.userRole = user.role;
+      error.userPermissions = userPermissions;
+      error.requiredPermissions = requiredPermissions;
+      return next(error);
+    }
+
+    next();
+  };
+};
+
+// Combined authorization middleware (role OR permission)
+const authorizeRoleOrPermission = (roles = [], permissions = []) => {
+  return (req, res, next) => {
+    if (!req.user) {
+      const error = new Error('Access denied. User not authenticated.');
+      error.statusCode = 401;
+      return next(error);
+    }
+
+    const user = req.user;
+    
+    // Check role-based access
+    if (roles.length > 0 && roles.includes(user.role)) {
+      return next();
+    }
+
+    // Check permission-based access
+    if (permissions.length > 0) {
+      const userPermissions = user.permissions || [];
+      const hasPermission = permissions.some(permission => 
+        userPermissions.includes(permission)
+      );
+      
+      if (hasPermission) {
+        return next();
+      }
+    }
+
+    const error = new Error('Access denied. Insufficient permissions.');
+    error.statusCode = 403;
+    error.userRole = user.role;
+    error.requiredRoles = roles;
+    error.requiredPermissions = permissions;
+    return next(error);
+  };
+};
+
 // Clinic access authorization
 const authorizeClinicAccess = async (req, res, next) => {
   try {
@@ -186,6 +258,8 @@ const checkSessionTimeout = (req, res, next) => {
 module.exports = {
   authenticate,
   authorize,
+  authorizePermission,
+  authorizeRoleOrPermission,
   authorizeClinicAccess,
   authorizePatientAccess,
   checkSessionTimeout

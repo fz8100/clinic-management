@@ -12,6 +12,7 @@ const { docClient } = require("../config/database");
 const {
   authenticate,
   authorize,
+  authorizeRoleOrPermission,
   authorizeClinicAccess,
   authorizePatientAccess,
 } = require("../middleware/auth");
@@ -24,7 +25,7 @@ router.post(
   "/",
   [
     authenticate,
-    authorize("super_admin", "clinic_admin", "staff", "patient"),
+    authorizeRoleOrPermission(["super_admin", "clinic_admin", "patient"], ["appointments:write"]),
     body("patientId").isUUID(),
     body("staffId").isUUID(),
     body("clinicId").isUUID(),
@@ -114,7 +115,7 @@ router.post(
 );
 
 // Get appointments
-router.get("/", authenticate, async (req, res, next) => {
+router.get("/", authenticate, authorizeRoleOrPermission(["super_admin", "clinic_admin"], ["appointments:read"]), async (req, res, next) => {
   try {
     const {
       clinicId,
@@ -250,7 +251,7 @@ router.put(
   "/:appointmentId",
   [
     authenticate,
-    authorize("super_admin", "clinic_admin", "staff"),
+    authorizeRoleOrPermission(["super_admin", "clinic_admin"], ["appointments:write"]),
     body("status")
       .optional()
       .isIn([

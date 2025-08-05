@@ -9,6 +9,11 @@ export interface User {
   role: 'super_admin' | 'clinic_admin' | 'staff' | 'patient'
   clinicId?: string
   specialization?: string
+  phoneNumber?: string // Decrypted phone number for staff
+  department?: string // Decrypted department for staff
+  staffRole?: string // Decrypted staff role for staff
+  bio?: string // Decrypted bio for staff
+  permissions?: string[] // Add permissions field for staff users
   status: 'active' | 'inactive' | 'pending' | 'suspended'
   createdAt: string
   updatedAt: string

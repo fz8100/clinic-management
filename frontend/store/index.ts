@@ -20,6 +20,7 @@ import { alertsApi } from './api/alertsApi'
 import { staffImagesApi } from './api/staffImagesApi'
 import { patientImagesApi } from './api/patientImagesApi'
 import { userActivityApi } from './api/userActivityApi'
+import { permissionsApi } from './api/permissionsApi'
 import authReducer from './slices/authSlice'
 import uiReducer from './slices/uiSlice'
 import { rtkQueryErrorLogger } from './middleware/errorMiddleware'
@@ -75,6 +76,7 @@ export const store = configureStore({
     [staffImagesApi.reducerPath]: staffImagesApi.reducer,
     [patientImagesApi.reducerPath]: patientImagesApi.reducer,
     [userActivityApi.reducerPath]: userActivityApi.reducer,
+    [permissionsApi.reducerPath]: permissionsApi.reducer,
     
     // Regular slices
     auth: persistedAuthReducer,
@@ -117,6 +119,7 @@ export const store = configureStore({
       staffImagesApi.middleware,
       patientImagesApi.middleware,
       userActivityApi.middleware,
+      permissionsApi.middleware,
       
       // Custom middleware
       rtkQueryErrorLogger

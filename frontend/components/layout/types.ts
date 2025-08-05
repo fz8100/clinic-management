@@ -4,5 +4,6 @@ export interface NavigationItem {
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   roles: string[];
+  permissions?: string[]; // Optional permissions for staff access
   badge?: string;
 }

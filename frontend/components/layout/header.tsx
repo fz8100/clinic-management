@@ -10,14 +10,18 @@ import { useGetAlertsQuery, useMarkAlertAsReadMutation, useClearAllAlertsMutatio
 import { useRouter } from 'next/navigation'
 import ProfileAvatar from '@/components/ui/ProfileAvatar'
 import {
-  Bars3Icon,
-  MagnifyingGlassIcon,
-  PowerIcon,
-  BellIcon,
-  UserIcon,
-  CogIcon,
-  ArrowRightOnRectangleIcon,
-} from '@heroicons/react/24/outline'
+  Menu,
+  Search,
+  Power,
+  Bell,
+  User,
+  Settings,
+  LogOut,
+  CheckCircle,
+  AlertTriangle,
+  Info,
+  X
+} from 'lucide-react'
 
 export const Header: React.FC = () => {
   const dispatch = useAppDispatch()
@@ -82,90 +86,107 @@ export const Header: React.FC = () => {
   if (!user) return null
 
   return (
-    <header className="bg-white border-b border-gray-200 flex items-center justify-between p-4 flex-shrink-0">
+    <header className="bg-white/80 backdrop-blur-md border-b border-gray-200/60 flex items-center justify-between px-6 py-4 flex-shrink-0 shadow-sm">
       <div className="flex items-center">
         {/* Mobile menu button */}
         <button 
-          className="text-gray-500 focus:outline-none lg:hidden"
+          className="text-gray-600 hover:text-gray-800 hover:bg-gray-100 p-2 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 lg:hidden"
           onClick={() => dispatch(toggleMobileSidebar())}
         >
-          <Bars3Icon className="h-6 w-6" />
+          <Menu className="h-5 w-5" />
         </button>
         
         {/* Desktop sidebar toggle */}
         <button 
-          className="text-gray-500 focus:outline-none hidden lg:block"
+          className="text-gray-600 hover:text-gray-800 hover:bg-gray-100 p-2 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 hidden lg:block"
           onClick={() => dispatch(toggleSidebar())}
         >
-          <Bars3Icon className="h-5 w-5" />
+          <Menu className="h-5 w-5" />
         </button>
         
         {/* Search bar - responsive */}
         <div className="relative ml-4">
-          <MagnifyingGlassIcon className="h-5 w-5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <div className="absolute left-3 top-1/2 -translate-y-1/2">
+            <Search className="h-4 w-4 text-gray-400" />
+          </div>
           <input 
-            className="bg-gray-100 border border-gray-200 rounded-lg py-2 pl-10 pr-4 w-48 sm:w-64 md:w-80 lg:w-96 focus:outline-none focus:ring-2 focus:ring-blue-500" 
+            className="bg-gray-50/80 backdrop-blur-sm border border-gray-200/60 rounded-xl py-2.5 pl-10 pr-4 w-48 sm:w-64 md:w-80 lg:w-96 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:bg-white focus:border-cyan-300 transition-all duration-200 text-gray-700 placeholder-gray-500" 
             placeholder="Search patients, appointments..." 
             type="text"
           />
         </div>
       </div>
-      <div className="flex items-center space-x-3 sm:space-x-6">
+      <div className="flex items-center space-x-2 sm:space-x-4">
         {/* Session indicator - hidden on small screens */}
-        <button className="hidden sm:flex text-green-500 bg-green-100 px-3 py-1 rounded-full text-sm font-semibold items-center">
-          <PowerIcon className="h-4 w-4 mr-1" />
+        <div className="hidden sm:flex items-center bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200/60 text-green-700 px-3 py-2 rounded-xl text-sm font-medium shadow-sm">
+          <div className="w-2 h-2 bg-green-500 rounded-full mr-2 animate-pulse"></div>
           <span className="hidden md:inline">Session Active</span>
-          <span className="sm:hidden md:hidden">Active</span>
-        </button>
+          <span className="sm:inline md:hidden">Active</span>
+        </div>
+        
         <div className="relative" ref={notificationRef}>
           <button 
-            className="text-gray-500 focus:outline-none hover:text-gray-700"
+            className="relative text-gray-600 hover:text-gray-800 hover:bg-gray-100 p-2.5 rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-cyan-500/20"
             onClick={() => setShowNotifications(!showNotifications)}
           >
-            <BellIcon className="h-5 w-5" />
+            <Bell className="h-5 w-5" />
+            {unreadAlerts.length > 0 && (
+              <span className="absolute -top-1 -right-1 h-5 w-5 bg-gradient-to-r from-red-500 to-red-600 text-white text-xs rounded-full flex items-center justify-center font-semibold shadow-lg">
+                {unreadAlerts.length > 9 ? '9+' : unreadAlerts.length}
+              </span>
+            )}
           </button>
-          {unreadAlerts.length > 0 && (
-            <span className="absolute -top-2 -right-2 h-5 w-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
-              {unreadAlerts.length > 9 ? '9+' : unreadAlerts.length}
-            </span>
-          )}
           
           {/* Notifications Dropdown */}
           {showNotifications && (
-            <div className="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
-              <div className="p-4 border-b border-gray-200 flex items-center justify-between">
-                <h3 className="font-semibold text-gray-900">Notifications</h3>
-                {unreadAlerts.length > 0 && (
+            <div className="absolute right-0 mt-3 w-80 bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-gray-200/60 z-50 animate-in slide-in-from-top-2 duration-200">
+              <div className="p-5 border-b border-gray-200/60 flex items-center justify-between">
+                <h3 className="font-semibold text-gray-900 text-base">Notifications</h3>
+                <div className="flex items-center gap-2">
+                  {unreadAlerts.length > 0 && (
+                    <button
+                      onClick={handleClearAllNotifications}
+                      className="text-sm text-cyan-600 hover:text-cyan-700 font-medium px-2 py-1 rounded-md hover:bg-cyan-50 transition-colors"
+                    >
+                      Clear all
+                    </button>
+                  )}
                   <button
-                    onClick={handleClearAllNotifications}
-                    className="text-sm text-blue-600 hover:text-blue-800"
+                    onClick={() => setShowNotifications(false)}
+                    className="text-gray-400 hover:text-gray-600 p-1 rounded-md hover:bg-gray-100 transition-colors"
                   >
-                    Clear all
+                    <X className="h-4 w-4" />
                   </button>
-                )}
+                </div>
               </div>
               <div className="max-h-96 overflow-y-auto">
                 {unreadAlerts.length === 0 ? (
-                  <div className="p-4 text-gray-500 text-center">
-                    No new notifications
+                  <div className="p-8 text-gray-500 text-center">
+                    <Bell className="h-8 w-8 text-gray-300 mx-auto mb-3" />
+                    <p className="text-sm">No new notifications</p>
                   </div>
                 ) : (
                   unreadAlerts.map((alert) => (
                     <div
                       key={alert.id}
-                      className="p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer"
+                      className="p-4 border-b border-gray-100/60 hover:bg-gray-50/80 cursor-pointer transition-colors group"
                       onClick={() => handleNotificationClick(alert.id)}
                     >
                       <div className="flex items-start space-x-3">
-                        <div className={`w-2 h-2 rounded-full mt-2 ${
-                          alert.type === 'error' ? 'bg-red-500' :
-                          alert.type === 'warning' ? 'bg-yellow-500' :
-                          alert.type === 'success' ? 'bg-green-500' :
-                          'bg-blue-500'
-                        }`} />
-                        <div className="flex-1">
-                          <p className="font-medium text-gray-900">{alert.title}</p>
-                          <p className="text-sm text-gray-600 mt-1">{alert.message}</p>
+                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${
+                          alert.type === 'error' ? 'bg-red-100 text-red-600' :
+                          alert.type === 'warning' ? 'bg-yellow-100 text-yellow-600' :
+                          alert.type === 'success' ? 'bg-green-100 text-green-600' :
+                          'bg-blue-100 text-blue-600'
+                        }`}>
+                          {alert.type === 'error' ? <AlertTriangle className="h-4 w-4" /> :
+                           alert.type === 'warning' ? <AlertTriangle className="h-4 w-4" /> :
+                           alert.type === 'success' ? <CheckCircle className="h-4 w-4" /> :
+                           <Info className="h-4 w-4" />}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-gray-900 text-sm group-hover:text-gray-800">{alert.title}</p>
+                          <p className="text-sm text-gray-600 mt-1 line-clamp-2">{alert.message}</p>
                           <p className="text-xs text-gray-400 mt-2">
                             {new Date(alert.createdAt).toLocaleString()}
                           </p>
@@ -180,7 +201,7 @@ export const Header: React.FC = () => {
         </div>
         <div className="relative" ref={profileRef}>
           <button
-            className="hover:opacity-80 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 rounded-full transition-all"
+            className="hover:ring-2 hover:ring-cyan-500/20 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 rounded-full transition-all duration-200"
             onClick={() => setShowProfileMenu(!showProfileMenu)}
           >
             <ProfileAvatar
@@ -195,8 +216,8 @@ export const Header: React.FC = () => {
           
           {/* Profile Dropdown */}
           {showProfileMenu && (
-            <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
-              <div className="p-4 border-b border-gray-200">
+            <div className="absolute right-0 mt-3 w-64 bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-gray-200/60 z-50 animate-in slide-in-from-top-2 duration-200">
+              <div className="p-5 border-b border-gray-200/60">
                 <div className="flex items-center space-x-3">
                   <ProfileAvatar
                     userId={user.userId}
@@ -206,13 +227,13 @@ export const Header: React.FC = () => {
                     size="lg"
                   />
                   <div>
-                    <p className="font-semibold text-gray-900">
-{user.firstName} {user.lastName}
+                    <p className="font-semibold text-gray-900 text-base">
+                      {user.firstName} {user.lastName}
                     </p>
-                    <p className="text-sm text-gray-500">
-{user.role === "clinic_admin"
+                    <p className="text-sm text-gray-600">
+                      {user.role === "clinic_admin"
                         ? "Clinic Admin"
-: user.role.replace("_", " ").charAt(0).toUpperCase() +
+                        : user.role.replace("_", " ").charAt(0).toUpperCase() +
                           user.role.replace("_", " ").slice(1)}
                     </p>
                   </div>
@@ -224,32 +245,38 @@ export const Header: React.FC = () => {
                     setShowProfileMenu(false)
                     router.push('/profile')
                   }}
-                  className="w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100 flex items-center space-x-2"
+                  className="w-full text-left px-4 py-3 text-gray-700 hover:bg-gray-50/80 flex items-center space-x-3 transition-colors group"
                 >
-                  <UserIcon className="h-4 w-4" />
-                  <span>My Profile</span>
+                  <div className="w-8 h-8 bg-gray-100 group-hover:bg-cyan-100 rounded-xl flex items-center justify-center transition-colors">
+                    <User className="h-4 w-4 text-gray-600 group-hover:text-cyan-600 transition-colors" />
+                  </div>
+                  <span className="font-medium">My Profile</span>
                 </button>
                 <button
                   onClick={() => {
                     setShowProfileMenu(false)
                     router.push('/settings')
                   }}
-                  className="w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100 flex items-center space-x-2"
+                  className="w-full text-left px-4 py-3 text-gray-700 hover:bg-gray-50/80 flex items-center space-x-3 transition-colors group"
                 >
-                  <CogIcon className="h-4 w-4" />
-                  <span>Settings</span>
+                  <div className="w-8 h-8 bg-gray-100 group-hover:bg-cyan-100 rounded-xl flex items-center justify-center transition-colors">
+                    <Settings className="h-4 w-4 text-gray-600 group-hover:text-cyan-600 transition-colors" />
+                  </div>
+                  <span className="font-medium">Settings</span>
                 </button>
-                <hr className="my-2" />
+                <hr className="my-2 border-gray-200/60" />
                 <button
                   onClick={() => {
                     setShowProfileMenu(false)
                     handleLogout()
                   }}
                   disabled={isLoggingOut}
-                  className="w-full text-left px-4 py-2 text-red-600 hover:bg-red-50 flex items-center space-x-2 disabled:opacity-50"
+                  className="w-full text-left px-4 py-3 text-red-600 hover:bg-red-50/80 flex items-center space-x-3 disabled:opacity-50 transition-colors group"
                 >
-                  <ArrowRightOnRectangleIcon className="h-4 w-4" />
-                  <span>{isLoggingOut ? 'Logging out...' : 'Logout'}</span>
+                  <div className="w-8 h-8 bg-red-100 group-hover:bg-red-200 rounded-xl flex items-center justify-center transition-colors disabled:bg-gray-100">
+                    <LogOut className="h-4 w-4 text-red-600 group-hover:text-red-700 transition-colors disabled:text-gray-400" />
+                  </div>
+                  <span className="font-medium">{isLoggingOut ? 'Logging out...' : 'Logout'}</span>
                 </button>
               </div>
             </div>

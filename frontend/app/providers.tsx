@@ -7,6 +7,7 @@ import { store, persistor } from '@/store'
 import { ThemeProvider } from '@/components/theme-provider'
 import { Toaster } from '@/components/ui/toaster'
 import { AuthProvider } from '@/contexts/auth-context'
+import { PermissionsProvider } from '@/contexts/permissions-context'
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -26,8 +27,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
           disableTransitionOnChange
         >
           <AuthProvider>
-            {children}
-            <Toaster />
+            <PermissionsProvider>
+              {children}
+              <Toaster />
+            </PermissionsProvider>
           </AuthProvider>
         </ThemeProvider>
       </PersistGate>

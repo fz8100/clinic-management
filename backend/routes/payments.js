@@ -2,7 +2,7 @@ const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand, Scan
 const express = require('express');
 const { body, validationResult, query } = require('express-validator');
 const { docClient } = require('../config/database');
-const { authenticate, authorize } = require('../middleware/auth');
+const { authenticate, authorize, authorizeRoleOrPermission } = require('../middleware/auth');
 const { v4: uuidv4 } = require('uuid');
 const router = express.Router();
 
@@ -93,7 +93,7 @@ router.get('/patient/:patientId', authenticate, authorize('super_admin', 'clinic
 // Get payments with search, filtering, and sorting (ORIGINAL)
 router.get('/', [
   authenticate, 
-  authorize('super_admin', 'clinic_admin'),
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['payments:read', 'payments:write', 'payments:complete']),
   query('search').optional().isString(),
   query('paymentType').optional().isString(),
   query('sortBy').optional().isIn(['createdAt', 'amount', 'patientName']),
@@ -214,7 +214,7 @@ router.get('/', [
 // Get single payment (ORIGINAL)
 router.get('/:paymentId', [
   authenticate, 
-  authorize('super_admin', 'clinic_admin')
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['payments:read', 'payments:write', 'payments:complete'])
 ], async (req, res, next) => {
   try {
     const { paymentId } = req.params;
@@ -248,7 +248,7 @@ router.get('/:paymentId', [
 // Create payment (ORIGINAL with TAXATION)
 router.post('/', [
   authenticate,
-  authorize('super_admin', 'clinic_admin'),
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['payments:read', 'payments:write', 'payments:complete']),
   body('patientId').isUUID(),
   body('patientName').isString().isLength({ min: 1, max: 100 }),
   body('amount').isFloat({ min: 0 }),
@@ -443,7 +443,7 @@ router.post('/', [
 // Update payment (ORIGINAL with TAXATION)
 router.put('/:paymentId', [
   authenticate,
-  authorize('super_admin', 'clinic_admin'),
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['payments:read', 'payments:write', 'payments:complete']),
   body('patientName').optional().isString().isLength({ min: 1, max: 100 }),
   body('amount').optional().isFloat({ min: 0 }),
   body('paymentType').optional().isIn(['cash', 'credit_card', 'debit_card', 'bank_transfer', 'check', 'insurance', 'other']),
@@ -540,7 +540,7 @@ router.put('/:paymentId', [
 // Delete payment (ORIGINAL)
 router.delete('/:paymentId', [
   authenticate,
-  authorize('super_admin', 'clinic_admin')
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['payments:read', 'payments:write', 'payments:complete'])
 ], async (req, res, next) => {
   try {
     const { paymentId } = req.params;
@@ -593,7 +593,7 @@ router.delete('/:paymentId', [
 // Get payment types (ORIGINAL)
 router.get('/types/list', [
   authenticate, 
-  authorize('super_admin', 'clinic_admin')
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['payments:read', 'payments:write', 'payments:complete'])
 ], async (req, res, next) => {
   try {
     res.json({ paymentTypes: PAYMENT_TYPES });
@@ -606,7 +606,7 @@ router.get('/types/list', [
 // Get tax rates (ORIGINAL)
 router.get('/tax/rates', [
   authenticate, 
-  authorize('super_admin', 'clinic_admin')
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['payments:read', 'payments:write', 'payments:complete'])
 ], async (req, res, next) => {
   try {
     const countries = Object.keys(TAX_RATES).map(code => ({

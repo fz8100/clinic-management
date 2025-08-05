@@ -2,14 +2,14 @@ const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand, Scan
 const express = require('express');
 const { body, validationResult, query } = require('express-validator');
 const { docClient } = require('../config/database');
-const { authenticate, authorize } = require('../middleware/auth');
+const { authenticate, authorize, authorizeRoleOrPermission } = require('../middleware/auth');
 const { v4: uuidv4 } = require('uuid');
 const router = express.Router();
 
 // Get inventory items with search, pagination, and filtering
 router.get('/', [
   authenticate, 
-  authorize('super_admin', 'clinic_admin'),
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['inventory:read']),
   query('search').optional().isString(),
   query('category').optional().isString(),
   query('sortBy').optional().isIn(['lowStock', 'createdAt', 'productName', 'quantity']),
@@ -143,7 +143,7 @@ router.get('/', [
 // Get single inventory item
 router.get('/:productId', [
   authenticate, 
-  authorize('super_admin', 'clinic_admin')
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['inventory:read', 'inventory:write'])
 ], async (req, res, next) => {
   try {
     const { productId } = req.params;
@@ -177,7 +177,7 @@ router.get('/:productId', [
 // Create inventory item
 router.post('/', [
   authenticate,
-  authorize('super_admin', 'clinic_admin'),
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['inventory:write']),
   body('productName').isString().isLength({ min: 1, max: 100 }),
   body('category').isString().isIn(['medical_devices', 'medications', 'supplies', 'equipment', 'consumables', 'other']),
   body('description').optional().isString().isLength({ max: 500 }),
@@ -247,7 +247,7 @@ router.post('/', [
 // Update inventory item
 router.put('/:productId', [
   authenticate,
-  authorize('super_admin', 'clinic_admin'),
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['inventory:write']),
   body('productName').optional().isString().isLength({ min: 1, max: 100 }),
   body('category').optional().isString().isIn(['medical_devices', 'medications', 'supplies', 'equipment', 'consumables', 'other']),
   body('description').optional().isString().isLength({ max: 500 }),
@@ -330,7 +330,7 @@ router.put('/:productId', [
 // Delete inventory item
 router.delete('/:productId', [
   authenticate,
-  authorize('super_admin', 'clinic_admin')
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['inventory:write'])
 ], async (req, res, next) => {
   try {
     const { productId } = req.params;
@@ -383,7 +383,7 @@ router.delete('/:productId', [
 // Get inventory categories
 router.get('/categories/list', [
   authenticate, 
-  authorize('super_admin', 'clinic_admin')
+  authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['inventory:read', 'inventory:write'])
 ], async (req, res, next) => {
   try {
     const categories = [
