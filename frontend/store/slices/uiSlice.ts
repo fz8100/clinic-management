@@ -18,6 +18,7 @@ interface Modal {
 
 interface UiState {
   sidebarCollapsed: boolean;
+  mobileSidebarOpen: boolean;
   theme: "light" | "dark" | "system";
   toasts: Toast[];
   modals: Modal[];
@@ -54,6 +55,7 @@ interface UiState {
 
 const initialState: UiState = {
   sidebarCollapsed: false,
+  mobileSidebarOpen: false,
   theme: "light",
   toasts: [],
   modals: [],
@@ -91,6 +93,14 @@ const uiSlice = createSlice({
 
     setSidebarCollapsed: (state, action: PayloadAction<boolean>) => {
       state.sidebarCollapsed = action.payload;
+    },
+
+    toggleMobileSidebar: (state) => {
+      state.mobileSidebarOpen = !state.mobileSidebarOpen;
+    },
+
+    setMobileSidebarOpen: (state, action: PayloadAction<boolean>) => {
+      state.mobileSidebarOpen = action.payload;
     },
 
     setTheme: (state, action: PayloadAction<"light" | "dark" | "system">) => {
@@ -223,6 +233,8 @@ const uiSlice = createSlice({
 export const {
   toggleSidebar,
   setSidebarCollapsed,
+  toggleMobileSidebar,
+  setMobileSidebarOpen,
   setTheme,
   addToast,
   removeToast,
@@ -248,6 +260,8 @@ export default uiSlice.reducer;
 // Selectors
 export const selectSidebarCollapsed = (state: { ui: UiState }) =>
   state.ui.sidebarCollapsed;
+export const selectMobileSidebarOpen = (state: { ui: UiState }) =>
+  state.ui.mobileSidebarOpen;
 export const selectTheme = (state: { ui: UiState }) => state.ui.theme;
 export const selectToasts = (state: { ui: UiState }) => state.ui.toasts;
 export const selectModals = (state: { ui: UiState }) => state.ui.modals;

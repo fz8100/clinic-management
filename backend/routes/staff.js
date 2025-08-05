@@ -28,7 +28,10 @@ router.get('/', authenticate, authorize('super_admin', 'clinic_admin'), async (r
     let params = {
       TableName: 'clinic_users',
       IndexName: 'role-index',
-      KeyConditionExpression: 'role = :role',
+      KeyConditionExpression: '#role = :role',
+      ExpressionAttributeNames: {
+        '#role': 'role'
+      },
       ExpressionAttributeValues: {
         ':role': 'staff'
       }

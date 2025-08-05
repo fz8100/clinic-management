@@ -587,17 +587,32 @@ export default function PaymentsPage() {
       <Sheet open={viewSidebarOpen} onOpenChange={setViewSidebarOpen}>
         <SheetContent
           side="right"
-          className="w-96 overflow-y-auto custom-scrollbar"
+          className="w-96 p-0 flex flex-col h-full"
         >
-          <SheetHeader>
-            <SheetTitle>Payment Details</SheetTitle>
-            <SheetDescription>
-              View detailed information about this payment
-            </SheetDescription>
-          </SheetHeader>
+          {/* Fixed Header */}
+          <div className="px-6 py-4 border-b bg-gradient-to-r from-blue-50 to-indigo-50 flex-shrink-0">
+            <SheetHeader>
+              <SheetTitle className="flex items-center gap-2 text-xl">
+                <CreditCard className="h-6 w-6 text-blue-600" />
+                Payment Details
+              </SheetTitle>
+              <SheetDescription>
+                View detailed information about this payment
+              </SheetDescription>
+            </SheetHeader>
+          </div>
 
-          {selectedPayment && (
-            <div className="mt-6 space-y-6">
+          {/* Scrollable Content */}
+          <div className="flex-1 overflow-y-auto custom-scrollbar px-6 py-4 min-h-0">
+            {!selectedPayment ? (
+              <div className="flex items-center justify-center h-32">
+                <div className="text-center">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+                  <p className="mt-2 text-sm text-muted-foreground">Loading payment details...</p>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-6">
               {/* Payment Status */}
               <div className="text-center">
                 <Badge
@@ -757,8 +772,9 @@ export default function PaymentsPage() {
                   </div>
                 </CardContent>
               </Card>
-            </div>
-          )}
+              </div>
+            )}
+          </div>
         </SheetContent>
       </Sheet>
 

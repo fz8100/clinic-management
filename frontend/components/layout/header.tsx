@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react'
 import { useAppDispatch, useAppSelector } from '@/hooks/redux'
-import { toggleSidebar } from '@/store/slices/uiSlice'
+import { toggleSidebar, toggleMobileSidebar } from '@/store/slices/uiSlice'
 import { selectCurrentUser, selectUserClinic } from '@/store/slices/authSlice'
 import { useLogoutMutation } from '@/store/api/authApi'
 import { logout } from '@/store/slices/authSlice'
@@ -84,25 +84,38 @@ export const Header: React.FC = () => {
   return (
     <header className="bg-white border-b border-gray-200 flex items-center justify-between p-4 flex-shrink-0">
       <div className="flex items-center">
+        {/* Mobile menu button */}
         <button 
-          className="text-gray-500 focus:outline-none"
+          className="text-gray-500 focus:outline-none lg:hidden"
+          onClick={() => dispatch(toggleMobileSidebar())}
+        >
+          <Bars3Icon className="h-6 w-6" />
+        </button>
+        
+        {/* Desktop sidebar toggle */}
+        <button 
+          className="text-gray-500 focus:outline-none hidden lg:block"
           onClick={() => dispatch(toggleSidebar())}
         >
           <Bars3Icon className="h-5 w-5" />
         </button>
+        
+        {/* Search bar - responsive */}
         <div className="relative ml-4">
           <MagnifyingGlassIcon className="h-5 w-5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input 
-            className="bg-gray-100 border border-gray-200 rounded-lg py-2 pl-10 pr-4 w-96 focus:outline-none focus:ring-2 focus:ring-blue-500" 
+            className="bg-gray-100 border border-gray-200 rounded-lg py-2 pl-10 pr-4 w-48 sm:w-64 md:w-80 lg:w-96 focus:outline-none focus:ring-2 focus:ring-blue-500" 
             placeholder="Search patients, appointments..." 
             type="text"
           />
         </div>
       </div>
-      <div className="flex items-center space-x-6">
-        <button className="text-green-500 bg-green-100 px-3 py-1 rounded-full text-sm font-semibold flex items-center">
+      <div className="flex items-center space-x-3 sm:space-x-6">
+        {/* Session indicator - hidden on small screens */}
+        <button className="hidden sm:flex text-green-500 bg-green-100 px-3 py-1 rounded-full text-sm font-semibold items-center">
           <PowerIcon className="h-4 w-4 mr-1" />
-          Session Active
+          <span className="hidden md:inline">Session Active</span>
+          <span className="sm:hidden md:hidden">Active</span>
         </button>
         <div className="relative" ref={notificationRef}>
           <button 

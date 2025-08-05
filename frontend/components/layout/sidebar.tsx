@@ -5,9 +5,9 @@ import { usePathname } from "next/navigation";
 import OptimizedLink from "@/components/navigation/OptimizedLink";
 import { PrefetchTrigger } from "@/components/optimization/DataPrefetcher";
 import { cn } from "@/lib/utils";
-import { useAppSelector } from "@/hooks/redux";
+import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import { selectCurrentUser, selectUserRole } from "@/store/slices/authSlice";
-import { selectSidebarCollapsed } from "@/store/slices/uiSlice";
+import { selectSidebarCollapsed, selectMobileSidebarOpen, setMobileSidebarOpen } from "@/store/slices/uiSlice";
 import {
   HomeIcon,
   CalendarIcon,
@@ -110,22 +110,42 @@ const navigationItems: NavigationItem[] = [
 
 export const Sidebar: React.FC = () => {
   const pathname = usePathname();
+  const dispatch = useAppDispatch();
   const userRole = useAppSelector(selectUserRole);
   const user = useAppSelector(selectCurrentUser);
   const isCollapsed = useAppSelector(selectSidebarCollapsed);
+  const isMobileOpen = useAppSelector(selectMobileSidebarOpen);
   const filteredItems = navigationItems.filter(
     (item) => userRole && item.roles.includes(userRole)
   );
 
+  const handleMobileLinkClick = () => {
+    dispatch(setMobileSidebarOpen(false));
+  };
+
   if (!user) return null;
 
   return (
-    <aside
-      className={cn(
-        "bg-gradient-to-b from-white to-gray-50/50 border-r border-gray-200/50 flex flex-col transition-all duration-300 h-screen shadow-xl",
-        isCollapsed ? "w-16" : "w-72"
+    <>
+      {/* Mobile overlay */}
+      {isMobileOpen && (
+        <div 
+          className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
+          onClick={() => dispatch(setMobileSidebarOpen(false))}
+        />
       )}
-    >
+      
+      <aside
+        className={cn(
+          "bg-gradient-to-b from-white to-gray-50/50 border-r border-gray-200/50 flex flex-col transition-all duration-300 h-screen shadow-xl",
+          // Desktop behavior - always visible, positioned relative
+          "lg:relative lg:translate-x-0",
+          isCollapsed ? "lg:w-16" : "lg:w-72",
+          // Mobile behavior - fixed positioning, controlled by state
+          "fixed left-0 top-0 z-50 w-80 lg:w-auto",
+          isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+        )}
+      >
       {/* Modern Logo/Brand */}
       <div className="relative p-4 border-b border-gray-200/50">
         <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-600 opacity-5 rounded-t-lg"></div>
@@ -195,6 +215,7 @@ export const Sidebar: React.FC = () => {
                 )}
                 showLoader={false}
                 prefetch={true}
+                onClick={handleMobileLinkClick}
               >
               {/* Active indicator */}
               {isActive && !isCollapsed && (
@@ -203,9 +224,8 @@ export const Sidebar: React.FC = () => {
               
               {/* Icon */}
               <div className={cn(
-                "flex items-center justify-center",
-                isActive ? "text-white" : "text-gray-600 group-hover:text-gray-800",
-                isCollapsed ? "w-6 h-6" : "w-5 h-5"
+                "flex items-center justify-center w-5 h-5",
+                isActive ? "text-white" : "text-gray-600 group-hover:text-gray-800"
               )}>
                 <item.icon className="w-full h-full" />
               </div>
@@ -238,11 +258,11 @@ export const Sidebar: React.FC = () => {
             )}
             showLoader={false}
             prefetch={true}
+            onClick={handleMobileLinkClick}
           >
             {/* Icon */}
             <div className={cn(
-              "flex items-center justify-center text-gray-600 group-hover:text-gray-800",
-              isCollapsed ? "w-6 h-6" : "w-5 h-5"
+              "flex items-center justify-center w-5 h-5 text-gray-600 group-hover:text-gray-800"
             )}>
               <CogIcon className="w-full h-full" />
             </div>
@@ -266,11 +286,11 @@ export const Sidebar: React.FC = () => {
             )}
             showLoader={false}
             prefetch={true}
+            onClick={handleMobileLinkClick}
           >
             {/* Icon */}
             <div className={cn(
-              "flex items-center justify-center text-gray-600 group-hover:text-gray-800",
-              isCollapsed ? "w-6 h-6" : "w-5 h-5"
+              "flex items-center justify-center w-5 h-5 text-gray-600 group-hover:text-gray-800"
             )}>
               <QuestionMarkCircleIcon className="w-full h-full" />
             </div>
@@ -288,5 +308,6 @@ export const Sidebar: React.FC = () => {
         </div>
       </div>
     </aside>
+    </>
   );
 };

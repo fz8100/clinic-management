@@ -305,4 +305,39 @@
   .rbc-time-view .rbc-event-label {
     @apply !pt-[5px];
   }
+
+  /* Mobile optimizations */
+  @media (max-width: 1024px) {
+    .custom-scrollbar {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    
+    .custom-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  /* Ensure mobile sidebar overlay doesn't interfere with content */
+  .mobile-sidebar-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 40;
+  }
+
+  /* Mobile responsive improvements */
+  @media (max-width: 640px) {
+    .dashboard-card {
+      @apply p-4;
+    }
+    
+    .data-table th,
+    .data-table td {
+      @apply text-xs px-2 py-2;
+    }
+  }
 }

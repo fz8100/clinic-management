@@ -99,6 +99,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/useToast";
+import { StockTrendsChart } from "@/components/ui/charts/StockTrendsChart";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -636,16 +637,31 @@ export default function InventoryPage() {
 
       {/* View Product Sidebar */}
       <Sheet open={viewSidebarOpen} onOpenChange={setViewSidebarOpen}>
-        <SheetContent side="right" className="w-96 overflow-y-auto">
-          <SheetHeader>
-            <SheetTitle>Product Details</SheetTitle>
-            <SheetDescription>
-              View detailed information about this product
-            </SheetDescription>
-          </SheetHeader>
+        <SheetContent side="right" className="w-96 p-0 flex flex-col h-full">
+          {/* Fixed Header */}
+          <div className="px-6 py-4 border-b bg-gradient-to-r from-blue-50 to-indigo-50 flex-shrink-0">
+            <SheetHeader>
+              <SheetTitle className="flex items-center gap-2 text-xl">
+                <Package className="h-6 w-6 text-blue-600" />
+                Product Details
+              </SheetTitle>
+              <SheetDescription>
+                View detailed information and stock trends
+              </SheetDescription>
+            </SheetHeader>
+          </div>
 
-          {selectedProduct && (
-            <div className="mt-6 space-y-6">
+          {/* Scrollable Content */}
+          <div className="flex-1 overflow-y-auto custom-scrollbar px-6 py-4 min-h-0">
+            {!selectedProduct ? (
+              <div className="flex items-center justify-center h-32">
+                <div className="text-center">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+                  <p className="mt-2 text-sm text-muted-foreground">Loading product details...</p>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-6">
               {/* Product Image */}
               {selectedProduct.imageUrl && (
                 <div className="aspect-square rounded-lg overflow-hidden bg-gray-100">
@@ -716,20 +732,20 @@ export default function InventoryPage() {
                 </div>
               </div>
 
-              {/* Stock Chart Placeholder */}
+              {/* Stock Trends Chart */}
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center text-sm">
                     <BarChart3 className="h-4 w-4 mr-2" />
-                    Stock Level Chart
+                    Stock Trends (30 Days)
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="h-32 bg-gray-50 rounded flex items-center justify-center">
-                    <p className="text-sm text-muted-foreground">
-                      Chart visualization placeholder
-                    </p>
-                  </div>
+                  <StockTrendsChart 
+                    data={[]}
+                    productName={selectedProduct.productName}
+                    height={180}
+                  />
                 </CardContent>
               </Card>
 
@@ -791,8 +807,9 @@ export default function InventoryPage() {
                   </div>
                 </CollapsibleContent>
               </Collapsible>
-            </div>
-          )}
+              </div>
+            )}
+          </div>
         </SheetContent>
       </Sheet>
 

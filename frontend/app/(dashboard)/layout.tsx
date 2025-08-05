@@ -43,9 +43,9 @@ export default function DashboardLayout({
       <DataPrefetcher>
         <div className="flex h-screen overflow-hidden">
           <Sidebar />
-          <div className="flex-1 flex flex-col">
+          <div className="flex-1 flex flex-col min-w-0">
             <Header />
-            <main className="flex-1 overflow-y-auto custom-scrollbar p-4">
+            <main className="flex-1 overflow-y-auto custom-scrollbar p-2 sm:p-4">
               <PageErrorBoundary>
                 <PageTransition>
                   {children}
