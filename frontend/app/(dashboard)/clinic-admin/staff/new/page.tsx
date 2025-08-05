@@ -15,7 +15,7 @@ import { useRouter } from 'next/navigation';
 import { useAppSelector } from '@/hooks/redux';
 import { selectUserClinic } from '@/store/slices/authSlice';
 import ImageUpload from '@/components/ImageUpload';
-import Link from 'next/link';
+import OptimizedLink from '@/components/navigation/OptimizedLink';
 import { ModernPageHeader, ModernSectionCard, ModernFormSection } from '@/components/ui/modern/ModernComponents';
 import { designSystem, getColorScheme } from '@/lib/designSystem';
 
@@ -153,7 +153,7 @@ export default function CreateStaffPage() {
           { label: "Add New Member" }
         ]}
         actions={
-          <Link href="/clinic-admin/staff">
+          <OptimizedLink href="/clinic-admin/staff">
             <Button 
               variant="outline"
               className="h-11 px-6 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200"
@@ -161,7 +161,7 @@ export default function CreateStaffPage() {
               <ArrowLeft className="w-4 h-4 mr-2" />
               Back to Staff
             </Button>
-          </Link>
+          </OptimizedLink>
         }
       />
 
@@ -473,7 +473,7 @@ export default function CreateStaffPage() {
 
         {/* Modern Actions */}
         <div className="flex flex-col sm:flex-row justify-end gap-3 pt-6 border-t border-gray-200">
-          <Link href="/clinic-admin/staff">
+          <OptimizedLink href="/clinic-admin/staff">
             <Button 
               variant="outline" 
               type="button"
@@ -481,7 +481,7 @@ export default function CreateStaffPage() {
             >
               Cancel
             </Button>
-          </Link>
+          </OptimizedLink>
           {createdUserId ? (
             <Button 
               type="button" 

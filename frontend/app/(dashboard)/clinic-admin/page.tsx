@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, lazy, Suspense } from "react";
+import React, { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useAppSelector } from "@/hooks/redux";
 import {
@@ -22,6 +22,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DashboardSkeleton } from "@/components/ui/skeleton-loader";
 import { Button } from "@/components/ui/button";
 import {
   Users,
@@ -38,26 +39,10 @@ import {
 } from "lucide-react";
 import type { DashboardStats, InventoryAlert } from "./dashboard/types";
 
-// Lazy load dashboard components with memoization
-const StatsCards = React.memo(
-  lazy(() =>
-    import("./dashboard/StatsCards").then((m) => ({ default: m.StatsCards }))
-  )
-);
-const InventoryAlerts = React.memo(
-  lazy(() =>
-    import("./dashboard/InventoryAlerts").then((m) => ({
-      default: m.InventoryAlerts,
-    }))
-  )
-);
-const FinancialOverview = React.memo(
-  lazy(() =>
-    import("./dashboard/FinancialOverview").then((m) => ({
-      default: m.FinancialOverview,
-    }))
-  )
-);
+// Import dashboard components directly to avoid webpack issues
+import { StatsCards } from "./dashboard/StatsCards";
+import { InventoryAlerts } from "./dashboard/InventoryAlerts";
+import { FinancialOverview } from "./dashboard/FinancialOverview";
 
 // Import modern chart components
 import {
@@ -101,23 +86,17 @@ export default function ClinicAdminDashboard() {
     clinicId ? { clinicId } : { clinicId: "" },
     {
       skip: !clinicId,
-      // Increase cache time to reduce redundant requests
-      keepUnusedDataFor: 300, // 5 minutes
     }
   );
   const { data: appointmentsData, isLoading: isLoadingAppointments } =
     useGetAppointmentsQuery(clinicId ? { clinicId } : undefined, {
       skip: !clinicId,
-      // Cache appointments for 2 minutes
-      keepUnusedDataFor: 120,
     });
   const { data: patientsData, isLoading: isLoadingPatients } =
     useGetPatientsQuery(
       { clinicId: clinicId || "" },
       {
         skip: !clinicId,
-        // Cache patient data for 5 minutes (relatively stable)
-        keepUnusedDataFor: 300,
       }
     );
   const { data: paymentsData, isLoading: isLoadingPayments } =
@@ -125,8 +104,6 @@ export default function ClinicAdminDashboard() {
       { clinicId: clinicId || "" },
       {
         skip: !clinicId,
-        // Cache payment data for 10 minutes (less frequently changing)
-        keepUnusedDataFor: 600,
       }
     );
   const { data: inventoryData, isLoading: isLoadingInventory } =
@@ -134,16 +111,12 @@ export default function ClinicAdminDashboard() {
       { clinicId: clinicId || "" },
       {
         skip: !clinicId,
-        // Cache inventory for 2 minutes (stock levels change)
-        keepUnusedDataFor: 120,
       }
     );
   const { data: alertsData, isLoading: isLoadingAlerts } = useGetAlertsQuery(
     { clinicId: clinicId || "" },
     {
       skip: !clinicId,
-      // Cache alerts for 5 minutes
-      keepUnusedDataFor: 300,
     }
   );
 
@@ -156,8 +129,6 @@ export default function ClinicAdminDashboard() {
       },
       {
         skip: !clinicId,
-        // Cache daily overview for 1 minute (frequently changing)
-        keepUnusedDataFor: 60,
       }
     );
 
@@ -361,6 +332,13 @@ export default function ClinicAdminDashboard() {
     );
   }
 
+  // Show dashboard skeleton when initial data is loading
+  const isInitialLoading = isLoadingStaff && isLoadingAppointments && isLoadingPatients;
+  
+  if (isInitialLoading) {
+    return <DashboardSkeleton />;
+  }
+
   return (
     <div className="h-full space-y-6 p-6">
       {/* Header */}
@@ -373,29 +351,16 @@ export default function ClinicAdminDashboard() {
       </div>
 
       {/* Key Metrics */}
-      <Suspense
-        fallback={
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {Array.from({ length: 6 }).map((_, index) => (
-              <div
-                key={index}
-                className="h-32 bg-gray-100 rounded-lg animate-pulse"
-              ></div>
-            ))}
-          </div>
+      <StatsCards
+        stats={dashboardStats}
+        isLoading={
+          isLoadingStaff ||
+          isLoadingAppointments ||
+          isLoadingPatients ||
+          isLoadingPayments ||
+          isLoadingInventory
         }
-      >
-        <StatsCards
-          stats={dashboardStats}
-          isLoading={
-            isLoadingStaff ||
-            isLoadingAppointments ||
-            isLoadingPatients ||
-            isLoadingPayments ||
-            isLoadingInventory
-          }
-        />
-      </Suspense>
+      />
 
       {/* Modern Charts Row */}
       <div className="grid gap-6 md:grid-cols-2">
@@ -841,42 +806,20 @@ export default function ClinicAdminDashboard() {
       </div>
 
       {/* Financial Analytics Section */}
-      <Suspense
-        fallback={
-          <div className="space-y-6">
-            <div className="h-8 bg-gray-100 rounded animate-pulse mx-auto w-64"></div>
-            <div className="grid gap-6 md:grid-cols-2">
-              {Array.from({ length: 2 }).map((_, index) => (
-                <div
-                  key={index}
-                  className="h-96 bg-gray-100 rounded-lg animate-pulse"
-                ></div>
-              ))}
-            </div>
-          </div>
+      <FinancialOverview
+        paymentsData={paymentsData}
+        appointmentsData={appointmentsData}
+        patientsData={patientsData}
+        isLoading={
+          isLoadingPayments || isLoadingAppointments || isLoadingPatients
         }
-      >
-        <FinancialOverview
-          paymentsData={paymentsData}
-          appointmentsData={appointmentsData}
-          patientsData={patientsData}
-          isLoading={
-            isLoadingPayments || isLoadingAppointments || isLoadingPatients
-          }
-        />
-      </Suspense>
+      />
 
       {/* Inventory Alerts Section */}
-      <Suspense
-        fallback={
-          <div className="h-96 bg-gray-100 rounded-lg animate-pulse"></div>
-        }
-      >
-        <InventoryAlerts
-          alerts={inventoryAlerts}
-          isLoading={isLoadingInventory}
-        />
-      </Suspense>
+      <InventoryAlerts
+        alerts={inventoryAlerts}
+        isLoading={isLoadingInventory}
+      />
 
       {/* Modern Quick Actions */}
       <Card className="border-0 shadow-lg bg-gradient-to-br from-white to-purple-50/30">

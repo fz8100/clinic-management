@@ -199,8 +199,13 @@ export const rtkQueryErrorLogger: Middleware =
       console.warn('RTK Query Error:', action)
 
       // Skip toast for certain error types to prevent spam
-      const skipToast = action.payload?.status === 'CUSTOM_ERROR' && 
-                       action.payload?.data?.message?.includes('Network connectivity');
+      const skipToast = (action.payload?.status === 'CUSTOM_ERROR' && 
+                       action.payload?.data?.message?.includes('Network connectivity')) ||
+                       // Skip toast for image API 404 errors since we have fallbacks
+                       (action.payload?.status === 404 && 
+                        action.meta?.arg?.endpointName && 
+                        (action.meta.arg.endpointName.includes('Image') || 
+                         action.meta.arg.endpointName.includes('image')));
 
       if (!skipToast) {
         // Extract error message

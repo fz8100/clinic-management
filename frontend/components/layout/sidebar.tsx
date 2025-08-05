@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
+import OptimizedLink from "@/components/navigation/OptimizedLink";
+import { PrefetchTrigger } from "@/components/optimization/DataPrefetcher";
 import { cn } from "@/lib/utils";
 import { useAppSelector } from "@/hooks/redux";
 import { selectCurrentUser, selectUserRole } from "@/store/slices/authSlice";
@@ -178,19 +179,23 @@ export const Sidebar: React.FC = () => {
           const isActive =
             pathname === item.href || pathname.startsWith(item.href + "/");
 
+          // Get page name for prefetching
+          const pageName = item.href.split('/').pop() || item.href.split('/')[item.href.split('/').length - 2] || '';
+          
           return (
-            <Link
-              key={item.name}
-              href={item.href}
-              className={cn(
-                "group relative flex items-center px-4 py-3 rounded-2xl font-medium transition-all duration-300",
-                isActive 
-                  ? "text-white bg-gradient-to-br from-blue-500 to-blue-600 shadow-lg shadow-blue-500/25 scale-105"
-                  : "text-gray-700 hover:text-gray-900 hover:bg-gradient-to-br hover:from-gray-50 hover:to-gray-100 hover:shadow-md hover:scale-105",
-                isCollapsed && "justify-center px-3"
-              )}
-              title={isCollapsed ? item.name : undefined}
-            >
+            <PrefetchTrigger key={item.name} page={pageName}>
+              <OptimizedLink
+                href={item.href}
+                className={cn(
+                  "group relative flex items-center px-4 py-3 rounded-2xl font-medium transition-all duration-300",
+                  isActive 
+                    ? "text-white bg-gradient-to-br from-blue-500 to-blue-600 shadow-lg shadow-blue-500/25 scale-105"
+                    : "text-gray-700 hover:text-gray-900 hover:bg-gradient-to-br hover:from-gray-50 hover:to-gray-100 hover:shadow-md hover:scale-105",
+                  isCollapsed && "justify-center px-3"
+                )}
+                showLoader={false}
+                prefetch={true}
+              >
               {/* Active indicator */}
               {isActive && !isCollapsed && (
                 <div className="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-8 bg-white rounded-r-full shadow-sm"></div>
@@ -216,7 +221,8 @@ export const Sidebar: React.FC = () => {
               {!isActive && (
                 <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-blue-500/5 to-purple-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               )}
-            </Link>
+              </OptimizedLink>
+            </PrefetchTrigger>
           );
         })}
       </nav>
@@ -224,13 +230,14 @@ export const Sidebar: React.FC = () => {
       {/* Modern Bottom Navigation */}
       <div className="px-4 py-4 border-t border-gray-200/50 bg-gradient-to-r from-gray-50/50 to-white">
         <div className="space-y-2">
-          <Link
+          <OptimizedLink
             href="/settings"
             className={cn(
               "group relative flex items-center px-4 py-3 rounded-2xl font-medium transition-all duration-300 text-gray-700 hover:text-gray-900 hover:bg-gradient-to-br hover:from-gray-50 hover:to-gray-100 hover:shadow-md hover:scale-105",
               isCollapsed && "justify-center px-3"
             )}
-            title={isCollapsed ? "Settings" : undefined}
+            showLoader={false}
+            prefetch={true}
           >
             {/* Icon */}
             <div className={cn(
@@ -249,15 +256,16 @@ export const Sidebar: React.FC = () => {
             
             {/* Hover effect */}
             <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-blue-500/5 to-purple-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-          </Link>
+          </OptimizedLink>
           
-          <Link
+          <OptimizedLink
             href="/help"
             className={cn(
               "group relative flex items-center px-4 py-3 rounded-2xl font-medium transition-all duration-300 text-gray-700 hover:text-gray-900 hover:bg-gradient-to-br hover:from-gray-50 hover:to-gray-100 hover:shadow-md hover:scale-105",
               isCollapsed && "justify-center px-3"
             )}
-            title={isCollapsed ? "Help" : undefined}
+            showLoader={false}
+            prefetch={true}
           >
             {/* Icon */}
             <div className={cn(
@@ -276,7 +284,7 @@ export const Sidebar: React.FC = () => {
             
             {/* Hover effect */}
             <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-blue-500/5 to-purple-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-          </Link>
+          </OptimizedLink>
         </div>
       </div>
     </aside>

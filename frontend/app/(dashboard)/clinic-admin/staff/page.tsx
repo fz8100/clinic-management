@@ -16,6 +16,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { StaffSkeleton } from "@/components/ui/skeleton-loader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -154,21 +155,7 @@ export default function StaffManagement() {
   // Removed local getStatusBadge function - now using the design system's color scheme approach
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-center">
-          <div className="w-16 h-16 mx-auto mb-4 bg-blue-50 rounded-full flex items-center justify-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-4 border-blue-200 border-t-blue-600"></div>
-          </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">
-            Loading Staff Members
-          </h3>
-          <p className="text-sm text-gray-600">
-            Please wait while we fetch your staff data...
-          </p>
-        </div>
-      </div>
-    );
+    return <StaffSkeleton />;
   }
 
   return (

@@ -18,6 +18,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { InventorySkeleton } from "@/components/ui/skeleton-loader";
 import {
   ModernPageHeader,
   ModernSectionCard,
@@ -246,16 +247,7 @@ export default function InventoryPage() {
   };
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Loading inventory...
-          </p>
-        </div>
-      </div>
-    );
+    return <InventorySkeleton />;
   }
 
   if (error) {

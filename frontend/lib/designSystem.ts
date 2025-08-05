@@ -251,7 +251,7 @@ export const designSystem = {
 };
 
 // Utility functions
-export const getColorScheme = (type: 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'secondary' | 'neutral') => {
+export const getColorScheme = (type: 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'secondary' | 'neutral' | 'tertiary') => {
   const schemes = {
     primary: {
       bg: 'bg-blue-50',
@@ -301,6 +301,13 @@ export const getColorScheme = (type: 'primary' | 'success' | 'warning' | 'danger
       text: 'text-gray-800',
       icon: 'text-gray-600',
       gradient: designSystem.gradients.neutral,
+    },
+    tertiary: {
+      bg: 'bg-indigo-50',
+      border: 'border-indigo-200',
+      text: 'text-indigo-800',
+      icon: 'text-indigo-600',
+      gradient: designSystem.gradients.info, // Using info gradient as fallback
     },
   };
   

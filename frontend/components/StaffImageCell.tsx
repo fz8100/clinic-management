@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import ImageDisplay from "@/components/ImageDisplay";
+import OptimizedImageDisplay from "@/components/OptimizedImageDisplay";
 import { useGetStaffImageQuery } from "@/store/api/staffImagesApi";
 
 interface StaffImageCellProps {
@@ -24,11 +24,12 @@ export default function StaffImageCell({
   const initials = `${firstName?.charAt(0) || ''}${lastName?.charAt(0) || ''}`;
 
   return (
-    <ImageDisplay
+    <OptimizedImageDisplay
       imageUrl={imageData?.signedUrl}
       alt={`${firstName} ${lastName} profile image`}
       fallbackInitials={initials}
       size={size}
+      suppressErrors={true}
     />
   );
 }

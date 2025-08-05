@@ -13,7 +13,7 @@ import { useToast } from '@/hooks/useToast';
 import { useRouter } from 'next/navigation';
 import { useAppSelector } from '@/hooks/redux';
 import { selectUserClinic } from '@/store/slices/authSlice';
-import Link from 'next/link';
+import OptimizedLink from '@/components/navigation/OptimizedLink';
 import { ModernPageHeader, ModernSectionCard, ModernFormSection } from '@/components/ui/modern/ModernComponents';
 import { designSystem, getColorScheme } from '@/lib/designSystem';
 
@@ -80,7 +80,7 @@ export default function CreatePatientPage() {
           { label: "New Patient" }
         ]}
         actions={
-          <Link href="/clinic-admin/patients">
+          <OptimizedLink href="/clinic-admin/patients">
             <Button 
               variant="outline"
               className="h-11 px-6 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200"
@@ -88,7 +88,7 @@ export default function CreatePatientPage() {
               <ArrowLeft className="w-4 h-4 mr-2" />
               Back to Patients
             </Button>
-          </Link>
+          </OptimizedLink>
         }
       />
 
@@ -331,7 +331,7 @@ export default function CreatePatientPage() {
 
         {/* Modern Actions */}
         <div className="flex flex-col sm:flex-row justify-end gap-3 pt-6 border-t border-gray-200">
-          <Link href="/clinic-admin/patients">
+          <OptimizedLink href="/clinic-admin/patients">
             <Button 
               variant="outline" 
               type="button"
@@ -339,7 +339,7 @@ export default function CreatePatientPage() {
             >
               Cancel
             </Button>
-          </Link>
+          </OptimizedLink>
           <Button 
             type="submit" 
             disabled={isLoading}

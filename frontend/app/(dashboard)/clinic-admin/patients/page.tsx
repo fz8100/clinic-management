@@ -19,6 +19,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { PatientsSkeleton } from "@/components/ui/skeleton-loader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -432,21 +433,7 @@ export default function PatientsManagement() {
   };
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-center">
-          <div className="w-16 h-16 mx-auto mb-4 bg-blue-50 rounded-full flex items-center justify-center">
-            <Activity className="h-8 w-8 animate-spin text-blue-600" />
-          </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">
-            Loading Patients
-          </h3>
-          <p className="text-sm text-gray-600">
-            Please wait while we fetch your patient data...
-          </p>
-        </div>
-      </div>
-    );
+    return <PatientsSkeleton />;
   }
 
   return (

@@ -107,9 +107,11 @@ interface ModernSectionCardProps {
     | "danger"
     | "info"
     | "secondary"
-    | "neutral";
+    | "neutral"
+    | "tertiary";
   children: React.ReactNode;
   actions?: React.ReactNode;
+  headerActions?: React.ReactNode;
   loading?: boolean;
   className?: string;
 }
@@ -121,6 +123,7 @@ export const ModernSectionCard: React.FC<ModernSectionCardProps> = ({
   variant = "primary",
   children,
   actions,
+  headerActions,
   loading = false,
   className = "",
 }) => {
@@ -167,7 +170,7 @@ export const ModernSectionCard: React.FC<ModernSectionCardProps> = ({
               )}
             </div>
           </div>
-          {actions}
+          {headerActions || actions}
         </div>
       </CardHeader>
       <CardContent className="p-6">{children}</CardContent>
