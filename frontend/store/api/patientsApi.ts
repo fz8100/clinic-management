@@ -27,7 +27,10 @@ interface Patient {
 interface PatientSearchParams {
   search?: string;
   clinicId?: string;
+  sortBy?: "status" | "createdAt" | "firstName" | "lastName";
+  sortOrder?: "asc" | "desc";
   limit?: number;
+  page?: number;
 }
 
 interface PatientCreateData {
@@ -69,7 +72,14 @@ interface PatientResponse {
 
 interface PatientListResponse {
   patients: Patient[];
-  count: number;
+  pagination: {
+    currentPage: number;
+    totalPages: number;
+    totalItems: number;
+    itemsPerPage: number;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
 }
 
 interface PatientCreateResponse {

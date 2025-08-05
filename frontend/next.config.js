@@ -53,7 +53,7 @@ const nextConfig = {
 
   // Image optimization
   images: {
-    domains: [],
+    domains: ["clinic-management-files.s3.us-east-1.amazonaws.com"],
     formats: ["image/webp", "image/avif"],
   },
 

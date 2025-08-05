@@ -142,7 +142,7 @@ export default function EditStaffPage() {
           <CardHeader>
             <CardTitle>Basic Information</CardTitle>
             <CardDescription>
-              Update the staff member's personal and contact details
+              Update the staff member&apos;s personal and contact details
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -199,7 +199,7 @@ export default function EditStaffPage() {
           <CardHeader>
             <CardTitle>Professional Details</CardTitle>
             <CardDescription>
-              Update the staff member's role and department information
+              Update the staff member&apos;s role and department information
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -231,7 +231,7 @@ export default function EditStaffPage() {
           <CardHeader>
             <CardTitle>Account Status</CardTitle>
             <CardDescription>
-              Manage the staff member's account status
+              Manage the staff member&apos;s account status
             </CardDescription>
           </CardHeader>
           <CardContent>

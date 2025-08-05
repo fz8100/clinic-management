@@ -10,10 +10,16 @@ const { v4: uuidv4 } = require('uuid');
 
 const router = express.Router();
 
-// Get staff members with search
+// Get staff members with search and pagination
 router.get('/', authenticate, authorize('super_admin', 'clinic_admin'), async (req, res, next) => {
   try {
-    const { search, clinicId, limit = 50 } = req.query;
+    const { 
+      search, 
+      clinicId, 
+      limit = 10, 
+      page = 1,
+      sortBy = 'status'
+    } = req.query;
     const user = req.user;
     
     // Determine which clinic to query
@@ -25,8 +31,7 @@ router.get('/', authenticate, authorize('super_admin', 'clinic_admin'), async (r
       KeyConditionExpression: 'role = :role',
       ExpressionAttributeValues: {
         ':role': 'staff'
-      },
-      Limit: parseInt(limit)
+      }
     };
 
     // Add clinic filter
@@ -35,6 +40,7 @@ router.get('/', authenticate, authorize('super_admin', 'clinic_admin'), async (r
       params.ExpressionAttributeValues[':clinicId'] = targetClinicId;
     }
 
+    // Query all staff first (we'll handle pagination in memory for simplicity)
     const result = await docClient.send(new QueryCommand(params));
     let staff = result.Items.map(({ password, encryptedData, refreshToken, ...user }) => user);
     
@@ -50,9 +56,39 @@ router.get('/', authenticate, authorize('super_admin', 'clinic_admin'), async (r
       );
     }
     
+    // Sort staff - active first, then by name
+    staff.sort((a, b) => {
+      if (sortBy === 'status') {
+        // Active staff first
+        if (a.status === 'active' && b.status !== 'active') return -1;
+        if (a.status !== 'active' && b.status === 'active') return 1;
+        // Then sort by last name, first name
+        const aName = `${a.lastName} ${a.firstName}`.toLowerCase();
+        const bName = `${b.lastName} ${b.firstName}`.toLowerCase();
+        return aName.localeCompare(bName);
+      }
+      return 0;
+    });
+    
+    // Calculate pagination
+    const pageNum = parseInt(page);
+    const limitNum = parseInt(limit);
+    const startIndex = (pageNum - 1) * limitNum;
+    const endIndex = startIndex + limitNum;
+    const totalItems = staff.length;
+    const totalPages = Math.ceil(totalItems / limitNum);
+    const paginatedStaff = staff.slice(startIndex, endIndex);
+    
     res.json({ 
-      staff,
-      count: staff.length 
+      staff: paginatedStaff,
+      pagination: {
+        currentPage: pageNum,
+        totalPages,
+        totalItems,
+        itemsPerPage: limitNum,
+        hasNextPage: pageNum < totalPages,
+        hasPreviousPage: pageNum > 1
+      }
     });
   } catch (error) {
     console.error('Get staff error:', error);
@@ -127,6 +163,7 @@ router.post('/', [
   body('specialization').optional().trim().isLength({ max: 100 }),
   body('department').optional().trim().isLength({ max: 50 }),
   body('role').optional().isIn(['staff']),
+  body('staffRole').optional().isIn(['Doctor', 'Nurse', 'Medical Staff', 'Non medical staff']),
   body('bio').optional().trim().isLength({ max: 500 }),
   body('clinicId').optional().custom((value) => {
     // Allow empty string or valid UUID
@@ -163,6 +200,7 @@ router.post('/', [
       specialization, 
       department,
       role = 'staff',
+      staffRole,
       bio,
       clinicId: requestedClinicId,
       username: providedUsername,
@@ -205,6 +243,7 @@ router.post('/', [
       phoneNumber: phoneNumber || '',
       specialization: specialization || '',
       department: department || '',
+      staffRole: staffRole || '',
       bio: bio || ''
     };
 
@@ -265,6 +304,7 @@ router.put('/:staffId', [
   body('phoneNumber').optional().isMobilePhone(),
   body('specialization').optional().trim().isLength({ max: 100 }),
   body('department').optional().trim().isLength({ max: 50 }),
+  body('staffRole').optional().isIn(['Doctor', 'Nurse', 'Medical Staff', 'Non medical staff']),
   body('status').optional().isIn(['active', 'inactive', 'suspended'])
 ], async (req, res, next) => {
   try {
@@ -344,7 +384,7 @@ router.put('/:staffId', [
     });
 
     // Handle encrypted sensitive data
-    const sensitiveFields = ['phoneNumber', 'specialization', 'department'];
+    const sensitiveFields = ['phoneNumber', 'specialization', 'department', 'staffRole'];
     const hasSensitiveUpdates = sensitiveFields.some(field => updateData[field] !== undefined);
     
     if (hasSensitiveUpdates) {

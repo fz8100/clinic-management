@@ -70,6 +70,14 @@ import {
 } from "@/components/ui/collapsible";
 import { Badge } from "@/components/ui/badge";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   Package,
   Search,
   Filter,
@@ -84,6 +92,10 @@ import {
   BarChart3,
   AlertTriangle,
   DollarSign,
+  MoreHorizontal,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/useToast";
@@ -99,6 +111,8 @@ export default function InventoryPage() {
   // State for filters and pagination
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("");
+  const [sortBy, setSortBy] = useState<"lowStock" | "createdAt" | "productName" | "quantity">("lowStock");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [currentPage, setCurrentPage] = useState(1);
 
   // State for modals and dialogs
@@ -113,9 +127,6 @@ export default function InventoryPage() {
   const [deleteInventoryItem, { isLoading: isDeleting }] =
     useDeleteInventoryItemMutation();
 
-  // Calculate pagination offset
-  const offset = (currentPage - 1) * ITEMS_PER_PAGE;
-
   // Fetch data - moved before conditional return
   const { data: categoriesData } = useGetCategoriesQuery();
   const {
@@ -127,8 +138,10 @@ export default function InventoryPage() {
       clinicId: clinicId || '',
       search: search || undefined,
       category: categoryFilter || undefined,
+      sortBy,
+      sortOrder,
       limit: ITEMS_PER_PAGE,
-      offset,
+      page: currentPage,
     },
     { skip: !clinicId }
   );
@@ -153,8 +166,7 @@ export default function InventoryPage() {
   // Process data
   const categories = categoriesData?.categories || [];
   const products = inventoryData?.inventory || [];
-  const totalPages = Math.ceil((inventoryData?.count || 0) / ITEMS_PER_PAGE);
-  const hasMore = inventoryData?.hasMore || false;
+  const pagination = inventoryData?.pagination;
 
   // Helper functions
   const getInventoryStatusColor = (status: string): 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'secondary' | 'neutral' => {
@@ -213,6 +225,27 @@ export default function InventoryPage() {
   const handleCategoryFilter = (value: string) => {
     setCategoryFilter(value === "all" ? "" : value);
     setCurrentPage(1);
+  };
+
+  const handleSort = (field: "lowStock" | "createdAt" | "productName" | "quantity") => {
+    if (sortBy === field) {
+      setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+    } else {
+      setSortBy(field);
+      setSortOrder("desc");
+    }
+    setCurrentPage(1);
+  };
+
+  const getSortIcon = (field: "lowStock" | "createdAt" | "productName" | "quantity") => {
+    if (sortBy !== field) {
+      return <ArrowUpDown className="h-4 w-4" />;
+    }
+    return sortOrder === "asc" ? (
+      <ArrowUp className="h-4 w-4" />
+    ) : (
+      <ArrowDown className="h-4 w-4" />
+    );
   };
 
   const handleViewProduct = (product: InventoryProduct) => {
@@ -319,7 +352,7 @@ export default function InventoryPage() {
         icon={Filter}
         actions={
           <span className="text-sm font-medium text-gray-600">
-            {inventoryData?.count || 0} products found
+            {pagination?.totalItems || 0} products found
           </span>
         }
       >
@@ -357,6 +390,35 @@ export default function InventoryPage() {
                 </SelectContent>
               </Select>
             </div>
+
+            {/* Modern Sort Options */}
+            <div className="w-full md:w-64">
+              <Select
+                value={`${sortBy}-${sortOrder}`}
+                onValueChange={(value) => {
+                  const [field, order] = value.split("-") as [
+                    "lowStock" | "createdAt" | "productName" | "quantity",
+                    "asc" | "desc"
+                  ];
+                  setSortBy(field);
+                  setSortOrder(order);
+                  setCurrentPage(1);
+                }}
+              >
+                <SelectTrigger className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200">
+                  <SelectValue placeholder="Sort by..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="lowStock-desc">⚠️ Low Stock First</SelectItem>
+                  <SelectItem value="quantity-asc">📊 Lowest Quantity</SelectItem>
+                  <SelectItem value="quantity-desc">📊 Highest Quantity</SelectItem>
+                  <SelectItem value="createdAt-desc">📅 Newest First</SelectItem>
+                  <SelectItem value="createdAt-asc">📅 Oldest First</SelectItem>
+                  <SelectItem value="productName-asc">📝 Name A-Z</SelectItem>
+                  <SelectItem value="productName-desc">📝 Name Z-A</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </div>
       </ModernSectionCard>
@@ -366,7 +428,7 @@ export default function InventoryPage() {
         <CardHeader>
           <CardTitle>Products</CardTitle>
           <CardDescription>
-            {inventoryData?.count || 0} product(s) found
+            {pagination?.totalItems || 0} product(s) found
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -470,35 +532,42 @@ export default function InventoryPage() {
                         </span>
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex items-center justify-end space-x-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleViewProduct(product)}
-                            className="h-9 w-9 p-0 hover:bg-blue-100 hover:text-blue-700 rounded-lg transition-all duration-200"
-                            title="View Details"
-                          >
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleEditProduct(product)}
-                            className="h-9 w-9 p-0 hover:bg-emerald-100 hover:text-emerald-700 rounded-lg transition-all duration-200"
-                            title="Edit Product"
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDeleteProduct(product)}
-                            className="h-9 w-9 p-0 hover:bg-red-100 hover:text-red-700 rounded-lg transition-all duration-200"
-                            title="Delete Product"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button 
+                              variant="ghost" 
+                              className="h-10 w-10 p-0 hover:bg-gray-100 rounded-lg transition-colors duration-200"
+                            >
+                              <span className="sr-only">Open menu</span>
+                              <MoreHorizontal className="h-5 w-5 text-gray-500" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-48">
+                            <DropdownMenuLabel className="font-semibold text-gray-900">Product Actions</DropdownMenuLabel>
+                            <DropdownMenuItem
+                              onClick={() => handleViewProduct(product)}
+                              className="hover:bg-blue-50 hover:text-blue-900 transition-colors cursor-pointer"
+                            >
+                              <Eye className="mr-2 h-4 w-4" />
+                              View Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => handleEditProduct(product)}
+                              className="hover:bg-emerald-50 hover:text-emerald-900 transition-colors cursor-pointer"
+                            >
+                              <Edit className="mr-2 h-4 w-4" />
+                              Edit Product
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              onClick={() => handleDeleteProduct(product)}
+                              className="text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </TableCell>
                     </TableRow>
                   ))
@@ -508,37 +577,52 @@ export default function InventoryPage() {
           </div>
 
           {/* Modern Pagination */}
-          {totalPages > 1 && (
+          {pagination && pagination.totalPages > 1 && (
             <div className="flex items-center justify-between mt-6 pt-4 border-t border-gray-200">
               <div className="text-sm font-medium text-gray-600">
-                Showing page {currentPage} of {totalPages} (
-                {inventoryData?.count || 0} total products)
+                Showing {((pagination.currentPage - 1) * pagination.itemsPerPage) + 1} to {Math.min(pagination.currentPage * pagination.itemsPerPage, pagination.totalItems)} of {pagination.totalItems} products
               </div>
               <div className="flex items-center space-x-2">
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.max(prev - 1, 1))
-                  }
-                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage(pagination.currentPage - 1)}
+                  disabled={!pagination.hasPreviousPage}
                   className="h-9 px-4 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200 disabled:opacity-50"
                 >
                   <ChevronLeft className="h-4 w-4 mr-1" />
                   Previous
                 </Button>
-                <div className="flex items-center px-3 py-1 bg-blue-50 border border-blue-200 rounded-lg">
-                  <span className="text-sm font-semibold text-blue-700">
-                    {currentPage}
-                  </span>
+                
+                {/* Page numbers */}
+                <div className="flex items-center space-x-1">
+                  {[...Array(Math.min(5, pagination.totalPages))].map((_, index) => {
+                    const pageNumber = Math.max(1, pagination.currentPage - 2) + index;
+                    if (pageNumber > pagination.totalPages) return null;
+                    
+                    return (
+                      <Button
+                        key={pageNumber}
+                        variant={pageNumber === pagination.currentPage ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setCurrentPage(pageNumber)}
+                        className={`h-9 w-9 p-0 ${
+                          pageNumber === pagination.currentPage 
+                            ? "bg-blue-600 text-white border-blue-600" 
+                            : "border-2 border-gray-300 hover:border-gray-400"
+                        }`}
+                      >
+                        {pageNumber}
+                      </Button>
+                    );
+                  })}
                 </div>
+                
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                  }
-                  disabled={currentPage === totalPages || !hasMore}
+                  onClick={() => setCurrentPage(pagination.currentPage + 1)}
+                  disabled={!pagination.hasNextPage}
                   className="h-9 px-4 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200 disabled:opacity-50"
                 >
                   Next

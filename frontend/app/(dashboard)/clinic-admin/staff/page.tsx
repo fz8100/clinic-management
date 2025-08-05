@@ -8,7 +8,7 @@ import {
   selectCurrentUser,
   selectUserClinic,
 } from "@/store/slices/authSlice";
-import { useGetClinicUsersQuery } from "@/store/api/usersApi";
+import { useGetStaffQuery } from "@/store/api/staffApi";
 import {
   Card,
   CardContent,
@@ -78,6 +78,7 @@ export default function StaffManagement() {
   const user = useAppSelector(selectCurrentUser);
   const clinicId = useAppSelector(selectUserClinic);
   const [searchTerm, setSearchTerm] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
   const [selectedStaff, setSelectedStaff] = useState<any>(null);
   const [showViewDialog, setShowViewDialog] = useState(false);
   const [showPermissionsDialog, setShowPermissionsDialog] = useState(false);
@@ -87,7 +88,13 @@ export default function StaffManagement() {
     data: staffData,
     isLoading,
     error,
-  } = useGetClinicUsersQuery(clinicId ? { clinicId } : { clinicId: "" }, {
+  } = useGetStaffQuery({
+    search: searchTerm || undefined,
+    clinicId: clinicId || undefined,
+    page: currentPage,
+    limit: 10,
+    sortBy: 'status'
+  }, {
     skip: !clinicId,
   });
 
@@ -108,13 +115,14 @@ export default function StaffManagement() {
     );
   }
 
-  const staff = staffData?.users?.filter((u) => u.role === "staff") || [];
-  const filteredStaff = staff.filter(
-    (member) =>
-      member.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      member.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      member.email.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const staff = staffData?.staff || [];
+  const pagination = staffData?.pagination;
+  
+  // Reset to page 1 when search changes
+  const handleSearchChange = (value: string) => {
+    setSearchTerm(value);
+    setCurrentPage(1);
+  };
 
   // Action Handlers
   const handleViewStaff = (staff: any) => {
@@ -216,7 +224,7 @@ export default function StaffManagement() {
               <Input
                 placeholder="Search by name, email, or role..."
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => handleSearchChange(e.target.value)}
                 className="pl-12 h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg transition-all duration-200"
               />
             </div>
@@ -228,10 +236,10 @@ export default function StaffManagement() {
               Advanced Filter
             </Button>
           </div>
-          {searchTerm && (
+          {searchTerm && pagination && (
             <div className="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
               <p className="text-sm text-blue-800">
-                🔍 Showing {filteredStaff.length} result{filteredStaff.length !== 1 ? 's' : ''} for "<strong>{searchTerm}</strong>"
+                🔍 Showing {staff.length} of {pagination.totalItems} result{pagination.totalItems !== 1 ? 's' : ''} for "<strong>{searchTerm}</strong>"
               </p>
             </div>
           )}
@@ -258,7 +266,7 @@ export default function StaffManagement() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredStaff.map((member, index) => {
+                {staff.map((member, index) => {
                   const statusColorScheme = getColorScheme(getStatusColor(member.status || "active") as any);
                   return (
                     <TableRow 
@@ -385,7 +393,7 @@ export default function StaffManagement() {
               </TableBody>
             </Table>
 
-            {filteredStaff.length === 0 && (
+            {staff.length === 0 && (
               <div className="text-center py-16">
                 <div className="w-20 h-20 mx-auto mb-6 bg-gray-100 rounded-full flex items-center justify-center">
                   <UserCheck className="h-10 w-10 text-gray-400" />
@@ -409,7 +417,7 @@ export default function StaffManagement() {
                 )}
                 {searchTerm && (
                   <Button
-                    onClick={() => setSearchTerm('')}
+                    onClick={() => handleSearchChange('')}
                     variant="outline"
                     className="h-11 px-6 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200"
                   >
@@ -419,6 +427,60 @@ export default function StaffManagement() {
               </div>
             )}
           </div>
+          
+          {/* Pagination Controls */}
+          {pagination && pagination.totalPages > 1 && (
+            <div className="border-t border-gray-200 px-6 py-4 flex items-center justify-between">
+              <div className="text-sm text-gray-600">
+                Showing {((pagination.currentPage - 1) * pagination.itemsPerPage) + 1} to {Math.min(pagination.currentPage * pagination.itemsPerPage, pagination.totalItems)} of {pagination.totalItems} staff members
+              </div>
+              <div className="flex items-center space-x-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(pagination.currentPage - 1)}
+                  disabled={!pagination.hasPreviousPage}
+                  className="h-9 px-4 border-2 border-gray-300 hover:border-gray-400 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Previous
+                </Button>
+                
+                {/* Page numbers */}
+                <div className="flex items-center space-x-1">
+                  {[...Array(Math.min(5, pagination.totalPages))].map((_, index) => {
+                    const pageNumber = Math.max(1, pagination.currentPage - 2) + index;
+                    if (pageNumber > pagination.totalPages) return null;
+                    
+                    return (
+                      <Button
+                        key={pageNumber}
+                        variant={pageNumber === pagination.currentPage ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setCurrentPage(pageNumber)}
+                        className={`h-9 w-9 p-0 ${
+                          pageNumber === pagination.currentPage 
+                            ? "bg-blue-600 text-white border-blue-600" 
+                            : "border-2 border-gray-300 hover:border-gray-400"
+                        }`}
+                      >
+                        {pageNumber}
+                      </Button>
+                    );
+                  })}
+                </div>
+                
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(pagination.currentPage + 1)}
+                  disabled={!pagination.hasNextPage}
+                  className="h-9 px-4 border-2 border-gray-300 hover:border-gray-400 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       </ModernSectionCard>
 

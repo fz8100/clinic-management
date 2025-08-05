@@ -7,6 +7,7 @@ import {
   useGetInvoicesQuery,
   useSendInvoiceMutation,
   useDeleteInvoiceMutation,
+  useSendInvoiceEmailMutation,
   type Invoice,
 } from "@/store/api/invoicesApi";
 import {
@@ -55,6 +56,14 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   FileText,
   Search,
   Plus,
@@ -69,6 +78,9 @@ import {
   ArrowUp,
   ArrowDown,
   AlertTriangle,
+  MoreHorizontal,
+  Download,
+  Mail,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/useToast";
@@ -76,7 +88,7 @@ import { getInvoiceStatusColor } from "./invoice-utils";
 
 const ITEMS_PER_PAGE = 10;
 
-type SortField = "createdAt" | "amount" | "patientName";
+type SortField = "overdue" | "createdAt" | "totalAmount" | "patientName";
 type SortOrder = "asc" | "desc";
 
 export default function InvoicesPage() {
@@ -87,7 +99,7 @@ export default function InvoicesPage() {
 
   // State for filters, sorting, and pagination
   const [search, setSearch] = useState("");
-  const [sortBy, setSortBy] = useState<SortField>("createdAt");
+  const [sortBy, setSortBy] = useState<SortField>("overdue");
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -97,10 +109,8 @@ export default function InvoicesPage() {
 
   // Mutations and data fetching - moved before conditional return
   const [sendInvoice, { isLoading: isSending }] = useSendInvoiceMutation();
+  const [sendInvoiceEmail, { isLoading: isSendingEmail }] = useSendInvoiceEmailMutation();
   const [deleteInvoice, { isLoading: isDeleting }] = useDeleteInvoiceMutation();
-
-  // Calculate pagination offset
-  const offset = (currentPage - 1) * ITEMS_PER_PAGE;
 
   // Fetch data - moved before conditional return
   const {
@@ -114,7 +124,7 @@ export default function InvoicesPage() {
       sortBy,
       sortOrder,
       limit: ITEMS_PER_PAGE,
-      offset,
+      page: currentPage,
     },
     { skip: !clinicId }
   );
@@ -138,8 +148,7 @@ export default function InvoicesPage() {
 
   // Process data
   const invoices = invoicesData?.invoices || [];
-  const totalPages = Math.ceil((invoicesData?.count || 0) / ITEMS_PER_PAGE);
-  const hasMore = invoicesData?.hasMore || false;
+  const pagination = invoicesData?.pagination;
 
   // Helper functions
   const formatCurrency = (amount: number) => {
@@ -232,8 +241,28 @@ export default function InvoicesPage() {
   };
 
   const handlePrintInvoice = (invoice: Invoice) => {
-    // Print functionality placeholder
-    toast.success(`Printing invoice ${invoice.invoiceNumber}...`);
+    // Trigger PDF download
+    const pdfUrl = `/api/invoices/${invoice.invoiceId}/pdf`;
+    const link = document.createElement('a');
+    link.href = pdfUrl;
+    link.download = `invoice-${invoice.invoiceNumber || invoice.invoiceId.slice(0, 8)}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast.success(`Downloading invoice PDF...`);
+  };
+
+  const handleSendInvoiceViaEmail = async (invoice: Invoice) => {
+    try {
+      await sendInvoiceEmail({ 
+        invoiceId: invoice.invoiceId 
+      }).unwrap();
+      toast.success(
+        `Invoice ${invoice.invoiceNumber} has been sent via email successfully.`
+      );
+    } catch (error) {
+      toast.error("Failed to send invoice via email. Please try again.");
+    }
   };
 
   const handleDeleteInvoice = (invoice: Invoice) => {
@@ -532,56 +561,68 @@ export default function InvoicesPage() {
                         </span>
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex items-center justify-end space-x-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleViewInvoice(invoice)}
-                            className="h-9 w-9 p-0 hover:bg-blue-100 hover:text-blue-700 rounded-lg transition-all duration-200"
-                            title="View Invoice"
-                          >
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleEditInvoice(invoice)}
-                            className="h-9 w-9 p-0 hover:bg-emerald-100 hover:text-emerald-700 rounded-lg transition-all duration-200"
-                            title="Edit Invoice"
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          {invoice.status === "pending" && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleSendInvoice(invoice)}
-                              disabled={isSending}
-                              className="h-9 w-9 p-0 hover:bg-purple-100 hover:text-purple-700 rounded-lg transition-all duration-200 disabled:opacity-50"
-                              title="Send Invoice"
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button 
+                              variant="ghost" 
+                              className="h-10 w-10 p-0 hover:bg-gray-100 rounded-lg transition-colors duration-200"
                             >
-                              <Send className="h-4 w-4" />
+                              <span className="sr-only">Open menu</span>
+                              <MoreHorizontal className="h-5 w-5 text-gray-500" />
                             </Button>
-                          )}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handlePrintInvoice(invoice)}
-                            className="h-9 w-9 p-0 hover:bg-gray-100 hover:text-gray-700 rounded-lg transition-all duration-200"
-                            title="Print Invoice"
-                          >
-                            <Printer className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDeleteInvoice(invoice)}
-                            className="h-9 w-9 p-0 hover:bg-red-100 hover:text-red-700 rounded-lg transition-all duration-200"
-                            title="Delete Invoice"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-48">
+                            <DropdownMenuLabel className="font-semibold text-gray-900">Invoice Actions</DropdownMenuLabel>
+                            <DropdownMenuItem
+                              onClick={() => handleViewInvoice(invoice)}
+                              className="hover:bg-blue-50 hover:text-blue-900 transition-colors cursor-pointer"
+                            >
+                              <Eye className="mr-2 h-4 w-4" />
+                              View Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => handleEditInvoice(invoice)}
+                              className="hover:bg-emerald-50 hover:text-emerald-900 transition-colors cursor-pointer"
+                            >
+                              <Edit className="mr-2 h-4 w-4" />
+                              Edit Invoice
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              onClick={() => handlePrintInvoice(invoice)}
+                              className="hover:bg-gray-50 hover:text-gray-900 transition-colors cursor-pointer"
+                            >
+                              <Download className="mr-2 h-4 w-4" />
+                              Download PDF
+                            </DropdownMenuItem>
+                            {invoice.status === "pending" && (
+                              <DropdownMenuItem
+                                onClick={() => handleSendInvoice(invoice)}
+                                disabled={isSending}
+                                className="hover:bg-purple-50 hover:text-purple-900 transition-colors cursor-pointer disabled:opacity-50"
+                              >
+                                <Send className="mr-2 h-4 w-4" />
+                                Mark as Sent
+                              </DropdownMenuItem>
+                            )}
+                            <DropdownMenuItem
+                              onClick={() => handleSendInvoiceViaEmail(invoice)}
+                              disabled={isSendingEmail}
+                              className="hover:bg-blue-50 hover:text-blue-900 transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                              <Mail className="mr-2 h-4 w-4" />
+                              Send via Email
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              onClick={() => handleDeleteInvoice(invoice)}
+                              className="text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </TableCell>
                     </TableRow>
                   ))
@@ -591,37 +632,52 @@ export default function InvoicesPage() {
           </div>
 
           {/* Modern Pagination */}
-          {totalPages > 1 && (
+          {pagination && pagination.totalPages > 1 && (
             <div className="flex items-center justify-between mt-6 pt-4 border-t border-gray-200">
               <div className="text-sm font-medium text-gray-600">
-                Showing page {currentPage} of {totalPages} (
-                {invoicesData?.count || 0} total invoices)
+                Showing {((pagination.currentPage - 1) * pagination.itemsPerPage) + 1} to {Math.min(pagination.currentPage * pagination.itemsPerPage, pagination.totalItems)} of {pagination.totalItems} invoices
               </div>
               <div className="flex items-center space-x-2">
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.max(prev - 1, 1))
-                  }
-                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage(pagination.currentPage - 1)}
+                  disabled={!pagination.hasPreviousPage}
                   className="h-9 px-4 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200 disabled:opacity-50"
                 >
                   <ChevronLeft className="h-4 w-4 mr-1" />
                   Previous
                 </Button>
-                <div className="flex items-center px-3 py-1 bg-blue-50 border border-blue-200 rounded-lg">
-                  <span className="text-sm font-semibold text-blue-700">
-                    {currentPage}
-                  </span>
+                
+                {/* Page numbers */}
+                <div className="flex items-center space-x-1">
+                  {[...Array(Math.min(5, pagination.totalPages))].map((_, index) => {
+                    const pageNumber = Math.max(1, pagination.currentPage - 2) + index;
+                    if (pageNumber > pagination.totalPages) return null;
+                    
+                    return (
+                      <Button
+                        key={pageNumber}
+                        variant={pageNumber === pagination.currentPage ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setCurrentPage(pageNumber)}
+                        className={`h-9 w-9 p-0 ${
+                          pageNumber === pagination.currentPage 
+                            ? "bg-blue-600 text-white border-blue-600" 
+                            : "border-2 border-gray-300 hover:border-gray-400"
+                        }`}
+                      >
+                        {pageNumber}
+                      </Button>
+                    );
+                  })}
                 </div>
+                
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                  }
-                  disabled={currentPage === totalPages || !hasMore}
+                  onClick={() => setCurrentPage(pagination.currentPage + 1)}
+                  disabled={!pagination.hasNextPage}
                   className="h-9 px-4 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200 disabled:opacity-50"
                 >
                   Next

@@ -24,14 +24,21 @@ const { v4: uuidv4 } = require("uuid");
 
 const router = express.Router();
 
-// Get patients with search (with proper authorization)
+// Get patients with search and pagination (with proper authorization)
 router.get(
   "/",
   authenticate,
   authorize("super_admin", "clinic_admin", "staff"),
   async (req, res, next) => {
     try {
-      const { clinicId, search, limit = 10 } = req.query;
+      const { 
+        clinicId, 
+        search, 
+        sortBy = 'status', 
+        sortOrder = 'desc', 
+        limit = 10, 
+        page = 1 
+      } = req.query;
       const user = req.user;
 
       // Determine which clinic to query
@@ -45,7 +52,6 @@ router.get(
         ExpressionAttributeValues: {
           ":clinicId": targetClinicId,
         },
-        Limit: parseInt(limit),
       };
 
       const result = await docClient.send(new QueryCommand(params));
@@ -107,9 +113,53 @@ router.get(
         );
       }
 
+      // Sort patients - active first, then by creation date
+      patients.sort((a, b) => {
+        if (sortBy === 'status') {
+          // Active patients first
+          if (a.status === 'active' && b.status !== 'active') return -1;
+          if (a.status !== 'active' && b.status === 'active') return 1;
+          
+          // If same status, sort by creation date (newest first)
+          const aDate = new Date(a.createdAt);
+          const bDate = new Date(b.createdAt);
+          return bDate.getTime() - aDate.getTime();
+        }
+
+        // Other sorting options
+        let aVal = a[sortBy];
+        let bVal = b[sortBy];
+        
+        if (sortBy === 'firstName' || sortBy === 'lastName') {
+          aVal = aVal?.toLowerCase() || '';
+          bVal = bVal?.toLowerCase() || '';
+        }
+        
+        if (sortOrder === 'desc') {
+          return bVal > aVal ? 1 : -1;
+        }
+        return aVal > bVal ? 1 : -1;
+      });
+
+      // Calculate pagination
+      const pageNum = parseInt(page);
+      const limitNum = parseInt(limit);
+      const startIndex = (pageNum - 1) * limitNum;
+      const endIndex = startIndex + limitNum;
+      const totalItems = patients.length;
+      const totalPages = Math.ceil(totalItems / limitNum);
+      const paginatedPatients = patients.slice(startIndex, endIndex);
+
       res.json({
-        patients,
-        count: patients.length,
+        patients: paginatedPatients,
+        pagination: {
+          currentPage: pageNum,
+          totalPages,
+          totalItems,
+          itemsPerPage: limitNum,
+          hasNextPage: pageNum < totalPages,
+          hasPreviousPage: pageNum > 1
+        }
       });
     } catch (error) {
       console.error("Get patients error:", error);

@@ -44,13 +44,19 @@ export interface PaymentFilters {
   sortBy?: 'createdAt' | 'amount' | 'patientName';
   sortOrder?: 'asc' | 'desc';
   limit?: number;
-  offset?: number;
+  page?: number;
 }
 
 export interface PaymentResponse {
   payments: Payment[];
-  count: number;
-  hasMore: boolean;
+  pagination: {
+    currentPage: number;
+    totalPages: number;
+    totalItems: number;
+    itemsPerPage: number;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
 }
 
 export interface CreatePaymentRequest {

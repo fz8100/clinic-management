@@ -295,7 +295,7 @@ export default function CreatePatientPage() {
                   rows={4}
                   className="border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200 resize-none"
                 />
-                <p className="text-xs text-gray-600">Optional - Helps healthcare providers understand patient's medical background</p>
+                <p className="text-xs text-gray-600">Optional - Helps healthcare providers understand patient&apos;s medical background</p>
               </div>
             </ModernFormSection>
             

@@ -12,8 +12,10 @@ router.get('/', [
   authorize('super_admin', 'clinic_admin'),
   query('search').optional().isString(),
   query('category').optional().isString(),
+  query('sortBy').optional().isIn(['lowStock', 'createdAt', 'productName', 'quantity']),
+  query('sortOrder').optional().isIn(['asc', 'desc']),
   query('limit').optional().isInt({ min: 1, max: 100 }),
-  query('offset').optional().isInt({ min: 0 })
+  query('page').optional().isInt({ min: 1 })
 ], async (req, res, next) => {
   try {
     const errors = validationResult(req);
@@ -24,7 +26,15 @@ router.get('/', [
       return next(error);
     }
 
-    const { clinicId, search, category, limit = 20, offset = 0 } = req.query;
+    const { 
+      clinicId, 
+      search, 
+      category, 
+      sortBy = 'lowStock', 
+      sortOrder = 'desc', 
+      limit = 10, 
+      page = 1 
+    } = req.query;
     const targetClinicId = clinicId || req.user.clinicId;
     
     // Authorization check
@@ -40,8 +50,7 @@ router.get('/', [
       KeyConditionExpression: 'clinicId = :clinicId',
       ExpressionAttributeValues: {
         ':clinicId': targetClinicId
-      },
-      Limit: parseInt(limit)
+      }
     };
 
     // Add filters
@@ -60,14 +69,70 @@ router.get('/', [
     }
 
     const result = await docClient.send(new QueryCommand(params));
-    
-    // Simple pagination by skipping items (not optimal but works for small datasets)
-    const items = result.Items.slice(parseInt(offset));
-    
+    let items = result.Items || [];
+
+    // Apply search filter if provided
+    if (search && search.trim()) {
+      const searchTerm = search.toLowerCase().trim();
+      items = items.filter(item => 
+        (item.productName && item.productName.toLowerCase().includes(searchTerm)) ||
+        (item.description && item.description.toLowerCase().includes(searchTerm)) ||
+        (item.supplier && item.supplier.toLowerCase().includes(searchTerm))
+      );
+    }
+
+    // Sort items - low stock first, then by other criteria
+    items.sort((a, b) => {
+      if (sortBy === 'lowStock') {
+        // Calculate if items are low stock
+        const aLowStock = a.quantity <= (a.minimumStock || 0);
+        const bLowStock = b.quantity <= (b.minimumStock || 0);
+        
+        // Low stock items first
+        if (aLowStock && !bLowStock) return -1;
+        if (!aLowStock && bLowStock) return 1;
+        
+        // If both are low stock or both are not, sort by quantity (ascending - lowest first)
+        return a.quantity - b.quantity;
+      }
+
+      // Other sorting options
+      let aVal = a[sortBy];
+      let bVal = b[sortBy];
+      
+      if (sortBy === 'productName') {
+        aVal = aVal?.toLowerCase() || '';
+        bVal = bVal?.toLowerCase() || '';
+      } else if (sortBy === 'quantity') {
+        aVal = parseFloat(aVal) || 0;
+        bVal = parseFloat(bVal) || 0;
+      }
+      
+      if (sortOrder === 'desc') {
+        return bVal > aVal ? 1 : -1;
+      }
+      return aVal > bVal ? 1 : -1;
+    });
+
+    // Calculate pagination
+    const pageNum = parseInt(page);
+    const limitNum = parseInt(limit);
+    const startIndex = (pageNum - 1) * limitNum;
+    const endIndex = startIndex + limitNum;
+    const totalItems = items.length;
+    const totalPages = Math.ceil(totalItems / limitNum);
+    const paginatedItems = items.slice(startIndex, endIndex);
+
     res.json({ 
-      inventory: items, 
-      count: items.length,
-      hasMore: result.LastEvaluatedKey !== undefined
+      inventory: paginatedItems,
+      pagination: {
+        currentPage: pageNum,
+        totalPages,
+        totalItems,
+        itemsPerPage: limitNum,
+        hasNextPage: pageNum < totalPages,
+        hasPreviousPage: pageNum > 1
+      }
     });
   } catch (error) {
     console.error('Get inventory error:', error);

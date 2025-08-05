@@ -99,7 +99,7 @@ router.get('/', [
   query('sortBy').optional().isIn(['createdAt', 'amount', 'patientName']),
   query('sortOrder').optional().isIn(['asc', 'desc']),
   query('limit').optional().isInt({ min: 1, max: 100 }),
-  query('offset').optional().isInt({ min: 0 })
+  query('page').optional().isInt({ min: 1 })
 ], async (req, res, next) => {
   try {
     const errors = validationResult(req);
@@ -110,7 +110,15 @@ router.get('/', [
       return next(error);
     }
 
-    const { clinicId, search, paymentType, sortBy = 'createdAt', sortOrder = 'desc', limit = 20, offset = 0 } = req.query;
+    const { 
+      clinicId, 
+      search, 
+      paymentType, 
+      sortBy = 'createdAt', 
+      sortOrder = 'desc', 
+      limit = 10, 
+      page = 1 
+    } = req.query;
     const targetClinicId = clinicId || req.user.clinicId;
     
     // Authorization check
@@ -146,9 +154,19 @@ router.get('/', [
     }
 
     const result = await docClient.send(new QueryCommand(params));
+    let items = result.Items || [];
+
+    // Apply search filter if provided
+    if (search && search.trim()) {
+      const searchTerm = search.toLowerCase().trim();
+      items = items.filter(item => 
+        (item.patientName && item.patientName.toLowerCase().includes(searchTerm)) ||
+        (item.paymentId && item.paymentId.toLowerCase().includes(searchTerm)) ||
+        (item.referenceNumber && item.referenceNumber.toLowerCase().includes(searchTerm))
+      );
+    }
     
     // Sort results
-    let items = result.Items;
     items.sort((a, b) => {
       let aVal = a[sortBy];
       let bVal = b[sortBy];
@@ -156,6 +174,9 @@ router.get('/', [
       if (sortBy === 'amount') {
         aVal = parseFloat(aVal) || 0;
         bVal = parseFloat(bVal) || 0;
+      } else if (sortBy === 'patientName') {
+        aVal = aVal?.toLowerCase() || '';
+        bVal = bVal?.toLowerCase() || '';
       }
       
       if (sortOrder === 'desc') {
@@ -163,13 +184,26 @@ router.get('/', [
       }
       return aVal > bVal ? 1 : -1;
     });
-    
-    items = items.slice(parseInt(offset));
+
+    // Calculate pagination
+    const pageNum = parseInt(page);
+    const limitNum = parseInt(limit);
+    const startIndex = (pageNum - 1) * limitNum;
+    const endIndex = startIndex + limitNum;
+    const totalItems = items.length;
+    const totalPages = Math.ceil(totalItems / limitNum);
+    const paginatedItems = items.slice(startIndex, endIndex);
     
     res.json({ 
-      payments: items, 
-      count: items.length,
-      hasMore: result.LastEvaluatedKey !== undefined
+      payments: paginatedItems,
+      pagination: {
+        currentPage: pageNum,
+        totalPages,
+        totalItems,
+        itemsPerPage: limitNum,
+        hasNextPage: pageNum < totalPages,
+        hasPreviousPage: pageNum > 1
+      }
     });
   } catch (error) {
     console.error('Get payments error:', error);

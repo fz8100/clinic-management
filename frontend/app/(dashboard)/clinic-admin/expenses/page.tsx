@@ -63,6 +63,14 @@ import {
 } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   Receipt,
   Search,
   Filter,
@@ -81,6 +89,7 @@ import {
   AlertTriangle,
   TrendingUp,
   TrendingDown,
+  MoreHorizontal,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/useToast";
@@ -108,8 +117,7 @@ export default function ExpensesPage() {
 
   const [deleteExpense, { isLoading: isDeleting }] = useDeleteExpenseMutation();
 
-  // Calculate pagination offset
-  const offset = (currentPage - 1) * ITEMS_PER_PAGE;
+  // No need to calculate offset - using page-based pagination
 
   // Fetch data
   const { data: categoriesData } = useGetExpenseCategoriesQuery();
@@ -119,7 +127,7 @@ export default function ExpensesPage() {
       search: search || undefined,
       category: categoryFilter || undefined,
       limit: ITEMS_PER_PAGE,
-      offset,
+      page: currentPage,
       sortBy,
       sortOrder,
     },
@@ -146,9 +154,7 @@ export default function ExpensesPage() {
   // Process data
   const categories = categoriesData?.categories || [];
   const expenses = expensesData?.expenses || [];
-  const totalCount = expensesData?.count || 0;
-  const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
-  const hasMore = expensesData?.hasMore || false;
+  const pagination = expensesData?.pagination;
 
   // Calculate expense stats
   const getExpenseStats = () => {
@@ -161,7 +167,7 @@ export default function ExpensesPage() {
     const averageAmount = totalExpenses > 0 ? totalAmount / totalExpenses : 0;
     
     return { 
-      totalExpenses: totalCount, // Use totalCount for actual total across all pages
+      totalExpenses: pagination?.totalItems || 0, // Use totalItems for actual total across all pages
       totalAmount, 
       productExpenses, 
       serviceExpenses,
@@ -342,7 +348,7 @@ export default function ExpensesPage() {
         icon={Filter}
         actions={
           <span className="text-sm font-medium text-gray-600">
-            {totalCount || 0} expenses found
+            {pagination?.totalItems || 0} expenses found
           </span>
         }
       >
@@ -391,7 +397,7 @@ export default function ExpensesPage() {
             📊 Expenses
           </CardTitle>
           <CardDescription>
-            {totalCount} expense(s) found
+            {pagination?.totalItems || 0} expense(s) found
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -491,35 +497,42 @@ export default function ExpensesPage() {
                         </div>
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex items-center justify-end space-x-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleViewExpense(expense)}
-                            className="h-9 w-9 p-0 hover:bg-blue-100 hover:text-blue-700 rounded-lg transition-all duration-200"
-                            title="View Details"
-                          >
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleEditExpense(expense)}
-                            className="h-9 w-9 p-0 hover:bg-emerald-100 hover:text-emerald-700 rounded-lg transition-all duration-200"
-                            title="Edit Expense"
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDeleteExpense(expense)}
-                            className="h-9 w-9 p-0 hover:bg-red-100 hover:text-red-700 rounded-lg transition-all duration-200"
-                            title="Delete Expense"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button 
+                              variant="ghost" 
+                              className="h-10 w-10 p-0 hover:bg-gray-100 rounded-lg transition-colors duration-200"
+                            >
+                              <span className="sr-only">Open menu</span>
+                              <MoreHorizontal className="h-5 w-5 text-gray-500" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-48">
+                            <DropdownMenuLabel className="font-semibold text-gray-900">Expense Actions</DropdownMenuLabel>
+                            <DropdownMenuItem
+                              onClick={() => handleViewExpense(expense)}
+                              className="hover:bg-blue-50 hover:text-blue-900 transition-colors cursor-pointer"
+                            >
+                              <Eye className="mr-2 h-4 w-4" />
+                              View Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => handleEditExpense(expense)}
+                              className="hover:bg-emerald-50 hover:text-emerald-900 transition-colors cursor-pointer"
+                            >
+                              <Edit className="mr-2 h-4 w-4" />
+                              Edit Expense
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              onClick={() => handleDeleteExpense(expense)}
+                              className="text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </TableCell>
                     </TableRow>
                   ))
@@ -529,37 +542,52 @@ export default function ExpensesPage() {
           </div>
 
           {/* Modern Pagination */}
-          {totalPages > 1 && (
+          {pagination && pagination.totalPages > 1 && (
             <div className="flex items-center justify-between mt-6 pt-4 border-t border-gray-200">
               <div className="text-sm font-medium text-gray-600">
-                Showing page {currentPage} of {totalPages} (
-                {totalCount} total expenses)
+                Showing {((pagination.currentPage - 1) * pagination.itemsPerPage) + 1} to {Math.min(pagination.currentPage * pagination.itemsPerPage, pagination.totalItems)} of {pagination.totalItems} expenses
               </div>
               <div className="flex items-center space-x-2">
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.max(prev - 1, 1))
-                  }
-                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage(pagination.currentPage - 1)}
+                  disabled={!pagination.hasPreviousPage}
                   className="h-9 px-4 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200 disabled:opacity-50"
                 >
                   <ChevronLeft className="h-4 w-4 mr-1" />
                   Previous
                 </Button>
-                <div className="flex items-center px-3 py-1 bg-blue-50 border border-blue-200 rounded-lg">
-                  <span className="text-sm font-semibold text-blue-700">
-                    {currentPage}
-                  </span>
+                
+                {/* Page numbers */}
+                <div className="flex items-center space-x-1">
+                  {[...Array(Math.min(5, pagination.totalPages))].map((_, index) => {
+                    const pageNumber = Math.max(1, pagination.currentPage - 2) + index;
+                    if (pageNumber > pagination.totalPages) return null;
+                    
+                    return (
+                      <Button
+                        key={pageNumber}
+                        variant={pageNumber === pagination.currentPage ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setCurrentPage(pageNumber)}
+                        className={`h-9 w-9 p-0 ${
+                          pageNumber === pagination.currentPage 
+                            ? "bg-blue-600 text-white border-blue-600" 
+                            : "border-2 border-gray-300 hover:border-gray-400"
+                        }`}
+                      >
+                        {pageNumber}
+                      </Button>
+                    );
+                  })}
                 </div>
+                
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                  }
-                  disabled={currentPage === totalPages || !hasMore}
+                  onClick={() => setCurrentPage(pagination.currentPage + 1)}
+                  disabled={!pagination.hasNextPage}
                   className="h-9 px-4 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200 disabled:opacity-50"
                 >
                   Next

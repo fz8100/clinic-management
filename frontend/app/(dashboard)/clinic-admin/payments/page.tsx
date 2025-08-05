@@ -53,6 +53,14 @@ import {
 } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   CreditCard,
   Search,
   Filter,
@@ -68,6 +76,7 @@ import {
   DollarSign,
   Calendar,
   FileText,
+  MoreHorizontal,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/useToast";
@@ -99,8 +108,7 @@ export default function PaymentsPage() {
   // Mutations and data fetching - moved before conditional return
   const [deletePayment, { isLoading: isDeleting }] = useDeletePaymentMutation();
 
-  // Calculate pagination offset
-  const offset = (currentPage - 1) * ITEMS_PER_PAGE;
+  // No need to calculate offset - using page-based pagination
 
   // Fetch data - moved before conditional return
   const { data: paymentTypesData } = useGetPaymentTypesQuery();
@@ -116,7 +124,7 @@ export default function PaymentsPage() {
       sortBy,
       sortOrder,
       limit: ITEMS_PER_PAGE,
-      offset,
+      page: currentPage,
     },
     { skip: !clinicId }
   );
@@ -141,8 +149,7 @@ export default function PaymentsPage() {
   // Process data
   const paymentTypes = paymentTypesData?.paymentTypes || [];
   const payments = paymentsData?.payments || [];
-  const totalPages = Math.ceil((paymentsData?.count || 0) / ITEMS_PER_PAGE);
-  const hasMore = paymentsData?.hasMore || false;
+  const pagination = paymentsData?.pagination;
 
   // Helper functions
   const getStatusColor = (status: string) => {
@@ -374,7 +381,7 @@ export default function PaymentsPage() {
         <CardHeader>
           <CardTitle>Payments</CardTitle>
           <CardDescription>
-            {paymentsData?.count || 0} payment(s) found
+            {pagination?.totalItems || 0} payment(s) found
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -473,30 +480,43 @@ export default function PaymentsPage() {
                           {payment.status}
                         </Badge>
                       </TableCell>
-                      <TableCell>
-                        <div className="flex items-center space-x-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleViewPayment(payment)}
-                          >
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleEditPayment(payment)}
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDeletePayment(payment)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button 
+                              variant="ghost" 
+                              className="h-10 w-10 p-0 hover:bg-gray-100 rounded-lg transition-colors duration-200"
+                            >
+                              <span className="sr-only">Open menu</span>
+                              <MoreHorizontal className="h-5 w-5 text-gray-500" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-48">
+                            <DropdownMenuLabel className="font-semibold text-gray-900">Payment Actions</DropdownMenuLabel>
+                            <DropdownMenuItem
+                              onClick={() => handleViewPayment(payment)}
+                              className="hover:bg-blue-50 hover:text-blue-900 transition-colors cursor-pointer"
+                            >
+                              <Eye className="mr-2 h-4 w-4" />
+                              View Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => handleEditPayment(payment)}
+                              className="hover:bg-emerald-50 hover:text-emerald-900 transition-colors cursor-pointer"
+                            >
+                              <Edit className="mr-2 h-4 w-4" />
+                              Edit Payment
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              onClick={() => handleDeletePayment(payment)}
+                              className="text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </TableCell>
                     </TableRow>
                   ))
@@ -506,31 +526,56 @@ export default function PaymentsPage() {
           </div>
 
           {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between mt-4">
-              <div className="text-sm text-muted-foreground">
-                Page {currentPage} of {totalPages}
+          {pagination && pagination.totalPages > 1 && (
+            <div className="flex items-center justify-between mt-6 pt-4 border-t border-gray-200">
+              <div className="text-sm font-medium text-gray-600">
+                Showing {((pagination.currentPage - 1) * pagination.itemsPerPage) + 1} to {Math.min(pagination.currentPage * pagination.itemsPerPage, pagination.totalItems)} of {pagination.totalItems} payments
               </div>
-              <div className="flex space-x-2">
+              <div className="flex items-center space-x-2">
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.max(prev - 1, 1))
-                  }
-                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage(pagination.currentPage - 1)}
+                  disabled={!pagination.hasPreviousPage}
+                  className="h-9 px-4 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200 disabled:opacity-50"
                 >
-                  <ChevronLeft className="h-4 w-4" />
+                  <ChevronLeft className="h-4 w-4 mr-1" />
+                  Previous
                 </Button>
+                
+                {/* Page numbers */}
+                <div className="flex items-center space-x-1">
+                  {[...Array(Math.min(5, pagination.totalPages))].map((_, index) => {
+                    const pageNumber = Math.max(1, pagination.currentPage - 2) + index;
+                    if (pageNumber > pagination.totalPages) return null;
+                    
+                    return (
+                      <Button
+                        key={pageNumber}
+                        variant={pageNumber === pagination.currentPage ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setCurrentPage(pageNumber)}
+                        className={`h-9 w-9 p-0 ${
+                          pageNumber === pagination.currentPage 
+                            ? "bg-blue-600 text-white border-blue-600" 
+                            : "border-2 border-gray-300 hover:border-gray-400"
+                        }`}
+                      >
+                        {pageNumber}
+                      </Button>
+                    );
+                  })}
+                </div>
+                
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                  }
-                  disabled={currentPage === totalPages || !hasMore}
+                  onClick={() => setCurrentPage(pagination.currentPage + 1)}
+                  disabled={!pagination.hasNextPage}
+                  className="h-9 px-4 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200 disabled:opacity-50"
                 >
-                  <ChevronRight className="h-4 w-4" />
+                  Next
+                  <ChevronRight className="h-4 w-4 ml-1" />
                 </Button>
               </div>
             </div>

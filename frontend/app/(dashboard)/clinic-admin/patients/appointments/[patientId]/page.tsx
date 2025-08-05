@@ -210,7 +210,7 @@ export default function PatientAppointmentHistoryPage() {
             Access Denied
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            You don't have permission to view appointment history.
+            You don&apos;t have permission to view appointment history.
           </p>
         </div>
       </div>
@@ -265,7 +265,7 @@ export default function PatientAppointmentHistoryPage() {
             Loading Appointment History
           </h3>
           <p className="text-sm text-gray-600">
-            Please wait while we fetch the patient's appointment data...
+            Please wait while we fetch the patient&apos;s appointment data...
           </p>
         </div>
       </div>
@@ -281,7 +281,7 @@ export default function PatientAppointmentHistoryPage() {
             Patient Not Found
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            The patient you're looking for doesn't exist or you don't have
+            The patient you&apos;re looking for doesn&apos;t exist or you don&apos;t have
             permission.
           </p>
           <Button

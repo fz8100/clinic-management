@@ -3,6 +3,7 @@ const express = require('express');
 const { body, validationResult, query } = require('express-validator');
 const { docClient } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
+const { generateInvoicePDF } = require('../utils/pdfGenerator');
 const { v4: uuidv4 } = require('uuid');
 
 const router = express.Router();
@@ -77,12 +78,235 @@ router.get('/patient/:patientId', authenticate, authorize('super_admin', 'clinic
   }
 });
 
-// Get invoices with search, sorting, and pagination (ORIGINAL)
+// Generate PDF for invoice
+router.get('/:invoiceId/pdf', [
+  authenticate,
+  authorize('super_admin', 'clinic_admin')
+], async (req, res, next) => {
+  try {
+    const { invoiceId } = req.params;
+    const user = req.user;
+
+    // Get invoice
+    const invoiceParams = {
+      TableName: 'clinic_invoices',
+      Key: { invoiceId }
+    };
+
+    const invoiceResult = await docClient.send(new GetCommand(invoiceParams));
+    if (!invoiceResult.Item) {
+      const error = new Error('Invoice not found');
+      error.statusCode = 404;
+      return next(error);
+    }
+
+    const invoice = invoiceResult.Item;
+
+    // Authorization check
+    if (user.role !== 'super_admin' && user.clinicId !== invoice.clinicId) {
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
+    }
+
+    // Get patient details
+    const patientParams = {
+      TableName: 'clinic_patients',
+      Key: { patientId: invoice.patientId }
+    };
+
+    const patientResult = await docClient.send(new GetCommand(patientParams));
+    if (!patientResult.Item) {
+      const error = new Error('Patient not found');
+      error.statusCode = 404;
+      return next(error);
+    }
+
+    // Get clinic details (basic info for header)
+    const clinic = {
+      name: 'Medical Clinic', // You can enhance this by storing clinic details
+      address: '123 Medical Center Drive, City, State 12345',
+      phone: '(555) 123-4567',
+      email: 'info@medicalclinic.com',
+      website: 'www.medicalclinic.com'
+    };
+
+    // Prepare data for PDF generation
+    const pdfData = {
+      invoice,
+      patient: patientResult.Item,
+      clinic
+    };
+
+    // Generate PDF
+    const pdfBuffer = await generateInvoicePDF(pdfData);
+
+    // Set response headers for PDF
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="invoice-${invoice.invoiceNumber || invoiceId.slice(0, 8)}.pdf"`);
+    res.setHeader('Content-Length', pdfBuffer.length);
+
+    // Send PDF
+    res.send(pdfBuffer);
+
+  } catch (error) {
+    console.error('Generate invoice PDF error:', error);
+    if (error.message.includes('Failed to generate PDF')) {
+      error.statusCode = 500;
+    }
+    next(error);
+  }
+});
+
+// Send invoice via email with PDF attachment
+router.post('/:invoiceId/send-email', [
+  authenticate,
+  authorize('super_admin', 'clinic_admin'),
+  body('recipientEmail').optional().isEmail().normalizeEmail(),
+  body('subject').optional().trim().isLength({ max: 200 }),
+  body('message').optional().trim().isLength({ max: 1000 })
+], async (req, res, next) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
+    }
+
+    const { invoiceId } = req.params;
+    const { recipientEmail, subject, message } = req.body;
+    const user = req.user;
+
+    // Get invoice
+    const invoiceParams = {
+      TableName: 'clinic_invoices',
+      Key: { invoiceId }
+    };
+
+    const invoiceResult = await docClient.send(new GetCommand(invoiceParams));
+    if (!invoiceResult.Item) {
+      const error = new Error('Invoice not found');
+      error.statusCode = 404;
+      return next(error);
+    }
+
+    const invoice = invoiceResult.Item;
+
+    // Authorization check
+    if (user.role !== 'super_admin' && user.clinicId !== invoice.clinicId) {
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
+    }
+
+    // Get patient details
+    const patientParams = {
+      TableName: 'clinic_patients',
+      Key: { patientId: invoice.patientId }
+    };
+
+    const patientResult = await docClient.send(new GetCommand(patientParams));
+    if (!patientResult.Item) {
+      const error = new Error('Patient not found');
+      error.statusCode = 404;
+      return next(error);
+    }
+
+    const patient = patientResult.Item;
+    const finalRecipientEmail = recipientEmail || patient.email;
+
+    if (!finalRecipientEmail) {
+      const error = new Error('No email address provided and patient has no email on file');
+      error.statusCode = 400;
+      return next(error);
+    }
+
+    // Get clinic details
+    const clinic = {
+      name: 'Medical Clinic',
+      address: '123 Medical Center Drive, City, State 12345',
+      phone: '(555) 123-4567',
+      email: 'info@medicalclinic.com',
+      website: 'www.medicalclinic.com'
+    };
+
+    // Generate PDF
+    const pdfData = { invoice, patient, clinic };
+    const pdfBuffer = await generateInvoicePDF(pdfData);
+
+    // Prepare email (you'll need to implement email sending)
+    const emailData = {
+      to: finalRecipientEmail,
+      subject: subject || `Invoice ${invoice.invoiceNumber || invoiceId.slice(0, 8)} from ${clinic.name}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h2 style="color: #2563eb;">Invoice from ${clinic.name}</h2>
+          <p>Dear ${patient.firstName} ${patient.lastName},</p>
+          <p>${message || 'Please find your invoice attached. If you have any questions, please don\'t hesitate to contact us.'}</p>
+          <div style="background-color: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0;">
+            <h3 style="margin: 0; color: #374151;">Invoice Details</h3>
+            <p style="margin: 5px 0;"><strong>Invoice Number:</strong> ${invoice.invoiceNumber || invoiceId.slice(0, 8)}</p>
+            <p style="margin: 5px 0;"><strong>Amount:</strong> $${(invoice.totalAmount || 0).toFixed(2)}</p>
+            <p style="margin: 5px 0;"><strong>Status:</strong> ${invoice.status || 'pending'}</p>
+          </div>
+          <p>Thank you for choosing our medical services.</p>
+          <p>Best regards,<br>${clinic.name}<br>${clinic.phone}</p>
+        </div>
+      `,
+      attachments: [
+        {
+          filename: `invoice-${invoice.invoiceNumber || invoiceId.slice(0, 8)}.pdf`,
+          content: pdfBuffer,
+          contentType: 'application/pdf'
+        }
+      ]
+    };
+
+    // TODO: Implement actual email sending using nodemailer or your email service
+    // For now, we'll just update the invoice status and return success
+    console.log('Email data prepared:', { to: emailData.to, subject: emailData.subject });
+
+    // Update invoice status to sent
+    const updateParams = {
+      TableName: 'clinic_invoices',
+      Key: { invoiceId },
+      UpdateExpression: 'SET #status = :status, #sentDate = :sentDate, #updatedAt = :updatedAt, #updatedBy = :updatedBy',
+      ExpressionAttributeNames: {
+        '#status': 'status',
+        '#sentDate': 'sentDate',
+        '#updatedAt': 'updatedAt',
+        '#updatedBy': 'updatedBy'
+      },
+      ExpressionAttributeValues: {
+        ':status': 'sent',
+        ':sentDate': new Date().toISOString(),
+        ':updatedAt': new Date().toISOString(),
+        ':updatedBy': user.userId
+      }
+    };
+
+    await docClient.send(new UpdateCommand(updateParams));
+
+    res.json({ 
+      message: 'Invoice PDF generated and prepared for email',
+      recipient: finalRecipientEmail,
+      invoiceId: invoiceId
+    });
+
+  } catch (error) {
+    console.error('Send invoice email error:', error);
+    next(error);
+  }
+});
+
+// Get invoices with search, sorting, and pagination (UPDATED with pagination)
 router.get('/', [
   authenticate, 
   authorize('super_admin', 'clinic_admin'),
   query('search').optional().isString(),
-  query('sortBy').optional().isIn(['createdAt', 'amount', 'patientName']),
+  query('sortBy').optional().isIn(['overdue', 'createdAt', 'totalAmount', 'patientName']),
   query('sortOrder').optional().isIn(['asc', 'desc']),
   query('limit').optional().isInt({ min: 1, max: 100 }),
   query('offset').optional().isInt({ min: 0 })
@@ -96,7 +320,14 @@ router.get('/', [
       return next(error);
     }
 
-    const { clinicId, search, sortBy = 'createdAt', sortOrder = 'desc', limit = 20, offset = 0 } = req.query;
+    const { 
+      clinicId, 
+      search, 
+      sortBy = 'overdue', 
+      sortOrder = 'desc', 
+      limit = 10, 
+      page = 1 
+    } = req.query;
     const targetClinicId = clinicId || req.user.clinicId;
     
     // Authorization check
@@ -112,8 +343,7 @@ router.get('/', [
       KeyConditionExpression: 'clinicId = :clinicId',
       ExpressionAttributeValues: {
         ':clinicId': targetClinicId
-      },
-      Limit: parseInt(limit)
+      }
     };
 
     // Add search filter
@@ -123,16 +353,40 @@ router.get('/', [
     }
 
     const result = await docClient.send(new QueryCommand(params));
-    
-    // Sort and paginate results
-    let items = result.Items;
-    
-    // Simple sorting (not optimal for large datasets)
-    items.sort((a, b) => {
+    let invoices = result.Items || [];
+
+    // Apply search filter if provided
+    if (search && search.trim()) {
+      const searchTerm = search.toLowerCase().trim();
+      invoices = invoices.filter(invoice => 
+        (invoice.invoiceNumber && invoice.invoiceNumber.toLowerCase().includes(searchTerm)) ||
+        (invoice.patientName && invoice.patientName.toLowerCase().includes(searchTerm)) ||
+        (invoice.status && invoice.status.toLowerCase().includes(searchTerm))
+      );
+    }
+
+    // Sort invoices - overdue first, then by date
+    invoices.sort((a, b) => {
+      if (sortBy === 'overdue') {
+        const now = new Date();
+        const aOverdue = a.dueDate && new Date(a.dueDate) < now && a.status !== 'paid';
+        const bOverdue = b.dueDate && new Date(b.dueDate) < now && b.status !== 'paid';
+        
+        // Overdue invoices first
+        if (aOverdue && !bOverdue) return -1;
+        if (!aOverdue && bOverdue) return 1;
+        
+        // If both overdue or both not overdue, sort by due date
+        const aDate = new Date(a.dueDate || a.createdAt);
+        const bDate = new Date(b.dueDate || b.createdAt);
+        return bDate.getTime() - aDate.getTime();
+      }
+
+      // Other sorting options
       let aVal = a[sortBy];
       let bVal = b[sortBy];
       
-      if (sortBy === 'amount') {
+      if (sortBy === 'totalAmount') {
         aVal = parseFloat(aVal) || 0;
         bVal = parseFloat(bVal) || 0;
       }
@@ -142,13 +396,26 @@ router.get('/', [
       }
       return aVal > bVal ? 1 : -1;
     });
-    
-    items = items.slice(parseInt(offset));
-    
+
+    // Calculate pagination
+    const pageNum = parseInt(page);
+    const limitNum = parseInt(limit);
+    const startIndex = (pageNum - 1) * limitNum;
+    const endIndex = startIndex + limitNum;
+    const totalItems = invoices.length;
+    const totalPages = Math.ceil(totalItems / limitNum);
+    const paginatedInvoices = invoices.slice(startIndex, endIndex);
+
     res.json({ 
-      invoices: items, 
-      count: items.length,
-      hasMore: result.LastEvaluatedKey !== undefined
+      invoices: paginatedInvoices,
+      pagination: {
+        currentPage: pageNum,
+        totalPages,
+        totalItems,
+        itemsPerPage: limitNum,
+        hasNextPage: pageNum < totalPages,
+        hasPreviousPage: pageNum > 1
+      }
     });
   } catch (error) {
     console.error('Get invoices error:', error);

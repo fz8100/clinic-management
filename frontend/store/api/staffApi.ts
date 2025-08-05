@@ -7,6 +7,8 @@ interface StaffSearchParams {
   search?: string;
   clinicId?: string;
   limit?: number;
+  page?: number;
+  sortBy?: string;
 }
 
 interface StaffCreateData {
@@ -17,6 +19,7 @@ interface StaffCreateData {
   specialization?: string;
   department?: string;
   role?: string;
+  staffRole?: string;
   bio?: string;
   clinicId?: string;
   generateCredentials?: boolean;
@@ -31,6 +34,7 @@ interface StaffUpdateData {
   phoneNumber?: string;
   specialization?: string;
   department?: string;
+  staffRole?: string;
   status?: "active" | "inactive" | "suspended";
 }
 
@@ -40,7 +44,14 @@ interface StaffResponse {
 
 interface StaffListResponse {
   staff: User[];
-  count: number;
+  pagination: {
+    currentPage: number;
+    totalPages: number;
+    totalItems: number;
+    itemsPerPage: number;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
 }
 
 interface StaffCreateResponse {

@@ -29,14 +29,22 @@ export interface Category {
 export interface InventoryFilters {
   search?: string;
   category?: string;
+  sortBy?: "lowStock" | "createdAt" | "productName" | "quantity";
+  sortOrder?: "asc" | "desc";
   limit?: number;
-  offset?: number;
+  page?: number;
 }
 
 export interface InventoryResponse {
   inventory: InventoryProduct[];
-  count: number;
-  hasMore: boolean;
+  pagination: {
+    currentPage: number;
+    totalPages: number;
+    totalItems: number;
+    itemsPerPage: number;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
 }
 
 export interface CreateInventoryRequest {
@@ -143,7 +151,10 @@ export const inventoryApi = createApi({
             { clinicId: data.clinicId },
             (draft) => {
               draft.inventory.unshift(optimisticProduct);
-              draft.count += 1;
+              if (draft.pagination) {
+                draft.pagination.totalItems += 1;
+                draft.pagination.totalPages = Math.ceil(draft.pagination.totalItems / draft.pagination.itemsPerPage);
+              }
             }
           )
         );
@@ -279,7 +290,10 @@ export const inventoryApi = createApi({
               draft.inventory = draft.inventory.filter(
                 product => product.productId !== productId
               );
-              draft.count = Math.max(0, draft.count - 1);
+              if (draft.pagination) {
+                draft.pagination.totalItems = Math.max(0, draft.pagination.totalItems - 1);
+                draft.pagination.totalPages = Math.ceil(draft.pagination.totalItems / draft.pagination.itemsPerPage);
+              }
             }
           )
         );
@@ -299,6 +313,41 @@ export const inventoryApi = createApi({
       query: () => "/inventory/categories/list",
       providesTags: ["Categories"],
     }),
+
+    // Upload product image
+    uploadInventoryImage: builder.mutation<{ message: string; imageId: string; s3Key: string }, { productId: string; imageFile: File }>({
+      query: ({ productId, imageFile }) => {
+        const formData = new FormData();
+        formData.append('productImage', imageFile);
+        return {
+          url: `/inventory-images/upload/${productId}`,
+          method: 'POST',
+          body: formData,
+        };
+      },
+      invalidatesTags: (result, error, { productId }) => [
+        { type: "Inventory", id: productId },
+        "Inventory",
+      ],
+    }),
+
+    // Get product image
+    getInventoryImage: builder.query<{ imageUrl: string; s3Key: string }, string>({
+      query: (productId) => `/inventory-images/${productId}/image`,
+      providesTags: (result, error, productId) => [{ type: "Inventory", id: productId }],
+    }),
+
+    // Delete product image
+    deleteInventoryImage: builder.mutation<{ message: string }, string>({
+      query: (productId) => ({
+        url: `/inventory-images/${productId}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: (result, error, productId) => [
+        { type: "Inventory", id: productId },
+        "Inventory",
+      ],
+    }),
   }),
 });
 
@@ -309,4 +358,7 @@ export const {
   useUpdateInventoryItemMutation,
   useDeleteInventoryItemMutation,
   useGetCategoriesQuery,
+  useUploadInventoryImageMutation,
+  useGetInventoryImageQuery,
+  useDeleteInventoryImageMutation,
 } = inventoryApi;

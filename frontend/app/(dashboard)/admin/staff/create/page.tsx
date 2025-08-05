@@ -182,7 +182,7 @@ export default function CreateStaffPage() {
           <CardHeader>
             <CardTitle>Basic Information</CardTitle>
             <CardDescription>
-              Enter the staff member's personal and contact details
+              Enter the staff member&apos;s personal and contact details
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -239,7 +239,7 @@ export default function CreateStaffPage() {
           <CardHeader>
             <CardTitle>Professional Details</CardTitle>
             <CardDescription>
-              Specify the staff member's role and department information
+              Specify the staff member&apos;s role and department information
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">

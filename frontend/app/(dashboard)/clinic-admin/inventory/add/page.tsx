@@ -31,7 +31,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Package, ArrowLeft, Upload, Save } from "lucide-react";
 import { useToast } from "@/hooks/useToast";
-import ImageUpload from "@/components/ImageUpload";
+import InventoryImageUpload from "@/components/InventoryImageUpload";
 
 export default function AddInventoryPage() {
   const router = useRouter();
@@ -323,13 +323,10 @@ export default function AddInventoryPage() {
           >
             <div className="p-6">
               {createdProductId ? (
-                <ImageUpload
-                  userId={createdProductId}
-                  currentImageUrl={formData.imageUrl}
+                <InventoryImageUpload
+                  productId={createdProductId}
                   onImageUploaded={handleImageUploaded}
                   maxSizeMB={5}
-                  label=""
-                  placeholder="Upload product image"
                 />
               ) : (
                 <div className="space-y-4">

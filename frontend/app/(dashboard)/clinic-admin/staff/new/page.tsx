@@ -31,6 +31,7 @@ export default function CreateStaffPage() {
     email: '',
     phoneNumber: '',
     role: 'staff',
+    staffRole: '',
     department: '',
     specialization: '',
     bio: '',
@@ -83,8 +84,8 @@ export default function CreateStaffPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.firstName || !formData.lastName || !formData.email) {
-      toast.error('Please fill in all required fields');
+    if (!formData.firstName || !formData.lastName || !formData.email || !formData.staffRole) {
+      toast.error('Please fill in all required fields (Name, Email, and Role)');
       return;
     }
 
@@ -101,6 +102,7 @@ export default function CreateStaffPage() {
       // Remove empty strings to avoid validation issues
       department: formData.department || undefined,
       specialization: formData.specialization || undefined,
+      staffRole: formData.staffRole || undefined,
       bio: formData.bio || undefined,
       username: formData.username || undefined,
       password: formData.password || undefined,
@@ -282,6 +284,24 @@ export default function CreateStaffPage() {
             <ModernFormSection title="Department & Role" icon={Briefcase}>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
+                  <Label htmlFor="staffRole" className="text-sm font-medium text-gray-700">
+                    Role *
+                  </Label>
+                  <Select onValueChange={(value) => handleInputChange('staffRole', value)}>
+                    <SelectTrigger className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200">
+                      <SelectValue placeholder="Select role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Doctor">👨‍⚕️ Doctor</SelectItem>
+                      <SelectItem value="Nurse">👩‍⚕️ Nurse</SelectItem>
+                      <SelectItem value="Medical Staff">🩺 Medical Staff</SelectItem>
+                      <SelectItem value="Non medical staff">📋 Non medical staff</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-gray-600">Choose the primary role</p>
+                </div>
+                
+                <div className="space-y-2">
                   <Label htmlFor="department" className="text-sm font-medium text-gray-700">
                     Department
                   </Label>
@@ -302,21 +322,21 @@ export default function CreateStaffPage() {
                   </Select>
                   <p className="text-xs text-gray-600">Choose the primary department</p>
                 </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="specialization" className="text-sm font-medium text-gray-700">
-                    Specialization
-                  </Label>
-                  <Input
-                    id="specialization"
-                    type="text"
-                    value={formData.specialization}
-                    onChange={(e) => handleInputChange('specialization', e.target.value)}
-                    placeholder="e.g., Cardiologist, Registered Nurse"
-                    className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
-                  />
-                  <p className="text-xs text-gray-600">Specific area of expertise or certification</p>
-                </div>
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="specialization" className="text-sm font-medium text-gray-700">
+                  Specialization
+                </Label>
+                <Input
+                  id="specialization"
+                  type="text"
+                  value={formData.specialization}
+                  onChange={(e) => handleInputChange('specialization', e.target.value)}
+                  placeholder="e.g., Cardiologist, Registered Nurse"
+                  className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
+                />
+                <p className="text-xs text-gray-600">Specific area of expertise or certification</p>
               </div>
             </ModernFormSection>
             

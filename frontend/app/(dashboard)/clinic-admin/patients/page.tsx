@@ -24,6 +24,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Table,
   TableBody,
   TableCell,
@@ -49,6 +56,11 @@ import {
   UserCheck,
   MessageSquare,
   CalendarPlus,
+  ChevronLeft,
+  ChevronRight,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -88,6 +100,9 @@ export default function PatientsManagement() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedPatient, setSelectedPatient] = useState<any>(null);
   const [showViewDialog, setShowViewDialog] = useState(false);
+  const [sortBy, setSortBy] = useState<"status" | "createdAt" | "firstName" | "lastName">("status");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  const [currentPage, setCurrentPage] = useState(1);
 
   const [deletePatient] = useDeletePatientMutation();
 
@@ -95,7 +110,17 @@ export default function PatientsManagement() {
     data: patientsData,
     isLoading,
     error,
-  } = useGetPatientsQuery({ clinicId: clinicId || "" }, { skip: !clinicId });
+  } = useGetPatientsQuery(
+    {
+      clinicId: clinicId || "",
+      search: searchTerm || undefined,
+      sortBy,
+      sortOrder,
+      limit: 10,
+      page: currentPage,
+    },
+    { skip: !clinicId }
+  );
 
   // Redirect if not authorized
   if (!["clinic_admin", "super_admin", "staff"].includes(userRole || "")) {
@@ -115,13 +140,34 @@ export default function PatientsManagement() {
   }
 
   const patients = patientsData?.patients || [];
-  const filteredPatients = patients.filter(
-    (patient) =>
-      patient.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      patient.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      patient.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      patient.phoneNumber.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const pagination = patientsData?.pagination;
+
+  // Search and Sort Handlers
+  const handleSearch = (value: string) => {
+    setSearchTerm(value);
+    setCurrentPage(1);
+  };
+
+  const handleSort = (field: "status" | "createdAt" | "firstName" | "lastName") => {
+    if (sortBy === field) {
+      setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+    } else {
+      setSortBy(field);
+      setSortOrder("desc");
+    }
+    setCurrentPage(1);
+  };
+
+  const getSortIcon = (field: "status" | "createdAt" | "firstName" | "lastName") => {
+    if (sortBy !== field) {
+      return <ArrowUpDown className="h-4 w-4" />;
+    }
+    return sortOrder === "asc" ? (
+      <ArrowUp className="h-4 w-4" />
+    ) : (
+      <ArrowDown className="h-4 w-4" />
+    );
+  };
 
   // Action Handlers
   const handleViewPatient = (patient: any) => {
@@ -162,7 +208,6 @@ export default function PatientsManagement() {
           phone: patient.phoneNumber,
           dateOfBirth: patient.dateOfBirth,
           gender: patient.gender,
-          bloodType: patient.bloodType || "Unknown",
           address: patient.address,
           emergencyContact: patient.emergencyContact,
           emergencyPhone: patient.emergencyPhone,
@@ -245,12 +290,6 @@ export default function PatientsManagement() {
               <span class="label">Gender:</span>
               <span class="value">${
                 data.patient.gender || "Not specified"
-              }</span>
-            </div>
-            <div class="info-item">
-              <span class="label">Blood Type:</span>
-              <span class="value" style="font-weight: bold; color: #dc2626;">${
-                data.patient.bloodType
               }</span>
             </div>
             <div class="info-item">
@@ -516,23 +555,42 @@ export default function PatientsManagement() {
               <Input
                 placeholder="Search patients by name, email, phone, or patient ID..."
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => handleSearch(e.target.value)}
                 className="pl-12 h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg transition-all duration-200"
               />
             </div>
-            <Button
-              variant="outline"
-              className="h-11 px-6 border-2 border-gray-300 hover:border-blue-400 bg-white hover:bg-blue-50 transition-all duration-200"
-            >
-              <Filter className="mr-2 h-4 w-4" />
-              Advanced Filter
-            </Button>
+            <div className="w-full md:w-64">
+              <Select
+                value={`${sortBy}-${sortOrder}`}
+                onValueChange={(value) => {
+                  const [field, order] = value.split("-") as [
+                    "status" | "createdAt" | "firstName" | "lastName",
+                    "asc" | "desc"
+                  ];
+                  setSortBy(field);
+                  setSortOrder(order);
+                  setCurrentPage(1);
+                }}
+              >
+                <SelectTrigger className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200">
+                  <SelectValue placeholder="Sort by..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="status-desc">📊 Active First</SelectItem>
+                  <SelectItem value="status-asc">📊 Inactive First</SelectItem>
+                  <SelectItem value="createdAt-desc">📅 Newest First</SelectItem>
+                  <SelectItem value="createdAt-asc">📅 Oldest First</SelectItem>
+                  <SelectItem value="firstName-asc">👤 Name A-Z</SelectItem>
+                  <SelectItem value="firstName-desc">👤 Name Z-A</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           {searchTerm && (
             <div className="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
               <p className="text-sm text-blue-800">
-                🔍 Showing {filteredPatients.length} result
-                {filteredPatients.length !== 1 ? "s" : ""} for &quot;
+                🔍 Showing {pagination?.totalItems || 0} result
+                {(pagination?.totalItems || 0) !== 1 ? "s" : ""} for &quot;
                 <strong>{searchTerm}</strong>&quot;
               </p>
             </div>
@@ -551,8 +609,15 @@ export default function PatientsManagement() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-gray-50 border-b border-gray-200">
-                  <TableHead className="font-semibold text-gray-900">
-                    Patient
+                  <TableHead>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("firstName")}
+                      className="h-auto p-0 font-semibold hover:text-blue-600 transition-colors"
+                    >
+                      Patient
+                      {getSortIcon("firstName")}
+                    </Button>
                   </TableHead>
                   <TableHead className="font-semibold text-gray-900">
                     Age/Gender
@@ -560,14 +625,25 @@ export default function PatientsManagement() {
                   <TableHead className="font-semibold text-gray-900">
                     Contact
                   </TableHead>
-                  <TableHead className="font-semibold text-gray-900">
-                    Blood Type
+                  <TableHead>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("createdAt")}
+                      className="h-auto p-0 font-semibold hover:text-blue-600 transition-colors"
+                    >
+                      Registration Date
+                      {getSortIcon("createdAt")}
+                    </Button>
                   </TableHead>
-                  <TableHead className="font-semibold text-gray-900">
-                    Last Visit
-                  </TableHead>
-                  <TableHead className="font-semibold text-gray-900">
-                    Status
+                  <TableHead>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("status")}
+                      className="h-auto p-0 font-semibold hover:text-blue-600 transition-colors"
+                    >
+                      Status
+                      {getSortIcon("status")}
+                    </Button>
                   </TableHead>
                   <TableHead className="text-right font-semibold text-gray-900">
                     Actions
@@ -575,7 +651,7 @@ export default function PatientsManagement() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredPatients.map((patient, index) => {
+                {patients.map((patient, index) => {
                   const statusColorScheme = getColorScheme(
                     getStatusColor(patient.status || "active") as any
                   );
@@ -629,15 +705,10 @@ export default function PatientsManagement() {
                         </div>
                       </TableCell>
                       <TableCell className="py-4">
-                        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-bold bg-red-100 text-red-800 border border-red-200 font-mono">
-                          🩸 {patient.bloodType || "Unknown"}
-                        </span>
-                      </TableCell>
-                      <TableCell className="py-4">
                         <div className="flex items-center gap-2 text-sm text-gray-600">
                           <Calendar className="h-4 w-4 text-gray-400" />
                           <span className="font-medium">
-                            {new Date(patient.updatedAt).toLocaleDateString(
+                            {new Date(patient.createdAt).toLocaleDateString(
                               "en-US",
                               {
                                 month: "short",
@@ -768,7 +839,7 @@ export default function PatientsManagement() {
               </TableBody>
             </Table>
 
-            {filteredPatients.length === 0 && (
+            {patients.length === 0 && (
               <div className="text-center py-16">
                 <div className="w-20 h-20 mx-auto mb-6 bg-gray-100 rounded-full flex items-center justify-center">
                   <Users className="h-10 w-10 text-gray-400" />
@@ -792,13 +863,69 @@ export default function PatientsManagement() {
                 )}
                 {searchTerm && (
                   <Button
-                    onClick={() => setSearchTerm("")}
+                    onClick={() => handleSearch("")}
                     variant="outline"
                     className="h-11 px-6 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200"
                   >
                     Clear Search
                   </Button>
                 )}
+              </div>
+            )}
+
+            {/* Modern Pagination */}
+            {pagination && pagination.totalPages > 1 && (
+              <div className="flex items-center justify-between mt-6 pt-4 border-t border-gray-200">
+                <div className="text-sm font-medium text-gray-600">
+                  Showing {((pagination.currentPage - 1) * pagination.itemsPerPage) + 1} to {Math.min(pagination.currentPage * pagination.itemsPerPage, pagination.totalItems)} of {pagination.totalItems} patients
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCurrentPage(pagination.currentPage - 1)}
+                    disabled={!pagination.hasPreviousPage}
+                    className="h-9 px-4 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200 disabled:opacity-50"
+                  >
+                    <ChevronLeft className="h-4 w-4 mr-1" />
+                    Previous
+                  </Button>
+                  
+                  {/* Page numbers */}
+                  <div className="flex items-center space-x-1">
+                    {[...Array(Math.min(5, pagination.totalPages))].map((_, index) => {
+                      const pageNumber = Math.max(1, pagination.currentPage - 2) + index;
+                      if (pageNumber > pagination.totalPages) return null;
+                      
+                      return (
+                        <Button
+                          key={pageNumber}
+                          variant={pageNumber === pagination.currentPage ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => setCurrentPage(pageNumber)}
+                          className={`h-9 w-9 p-0 ${
+                            pageNumber === pagination.currentPage 
+                              ? "bg-blue-600 text-white border-blue-600" 
+                              : "border-2 border-gray-300 hover:border-gray-400"
+                          }`}
+                        >
+                          {pageNumber}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                  
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCurrentPage(pagination.currentPage + 1)}
+                    disabled={!pagination.hasNextPage}
+                    className="h-9 px-4 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200 disabled:opacity-50"
+                  >
+                    Next
+                    <ChevronRight className="h-4 w-4 ml-1" />
+                  </Button>
+                </div>
               </div>
             )}
           </div>

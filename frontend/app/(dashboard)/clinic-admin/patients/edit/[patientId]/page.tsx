@@ -151,7 +151,7 @@ export default function EditPatientPage() {
             Access Denied
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            You don't have permission to edit patients.
+            You don&apos;t have permission to edit patients.
           </p>
         </div>
       </div>
@@ -260,7 +260,7 @@ export default function EditPatientPage() {
             Loading Patient Information
           </h3>
           <p className="text-sm text-gray-600">
-            Please wait while we fetch the patient's data...
+            Please wait while we fetch the patient&apos;s data...
           </p>
         </div>
       </div>
@@ -276,7 +276,7 @@ export default function EditPatientPage() {
             Patient Not Found
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            The patient you're trying to edit doesn't exist or you don't have
+            The patient you&apos;re trying to edit doesn&apos;t exist or you don&apos;t have
             permission.
           </p>
           <Button
@@ -676,7 +676,7 @@ export default function EditPatientPage() {
                 />
                 <p className="text-xs text-gray-600">
                   This information helps healthcare providers understand the
-                  patient's medical background
+                  patient&apos;s medical background
                 </p>
               </div>
             </ModernFormSection>

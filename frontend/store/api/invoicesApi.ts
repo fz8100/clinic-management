@@ -41,16 +41,22 @@ export interface Country {
 
 export interface InvoiceFilters {
   search?: string;
-  sortBy?: "createdAt" | "amount" | "patientName";
+  sortBy?: "overdue" | "createdAt" | "totalAmount" | "patientName";
   sortOrder?: "asc" | "desc";
   limit?: number;
-  offset?: number;
+  page?: number;
 }
 
 export interface InvoiceResponse {
   invoices: Invoice[];
-  count: number;
-  hasMore: boolean;
+  pagination: {
+    currentPage: number;
+    totalPages: number;
+    totalItems: number;
+    itemsPerPage: number;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
 }
 
 export interface CreateInvoiceRequest {
@@ -154,6 +160,38 @@ export const invoicesApi = createApi({
       query: () => "/invoices/tax/rates",
       providesTags: ["TaxRates"],
     }),
+
+    // Generate PDF for invoice
+    generateInvoicePDF: builder.query<Blob, string>({
+      query: (invoiceId) => ({
+        url: `/invoices/${invoiceId}/pdf`,
+        responseHandler: (response) => response.blob(),
+      }),
+      providesTags: (_result, _error, invoiceId) => [
+        { type: "Invoice", id: invoiceId },
+      ],
+    }),
+
+    // Send invoice via email
+    sendInvoiceEmail: builder.mutation<
+      { message: string; recipient: string; invoiceId: string },
+      { 
+        invoiceId: string; 
+        recipientEmail?: string; 
+        subject?: string; 
+        message?: string; 
+      }
+    >({
+      query: ({ invoiceId, ...data }) => ({
+        url: `/invoices/${invoiceId}/send-email`,
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: (_result, _error, { invoiceId }) => [
+        { type: "Invoice", id: invoiceId },
+        "Invoice",
+      ],
+    }),
   }),
 });
 
@@ -165,4 +203,6 @@ export const {
   useSendInvoiceMutation,
   useDeleteInvoiceMutation,
   useGetTaxRatesQuery,
+  useGenerateInvoicePDFQuery,
+  useSendInvoiceEmailMutation,
 } = invoicesApi;

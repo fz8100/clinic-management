@@ -219,7 +219,7 @@ export default function CreatePatientPage() {
           <CardHeader>
             <CardTitle>Basic Information</CardTitle>
             <CardDescription>
-              Enter the patient's personal and contact details
+              Enter the patient&apos;s personal and contact details
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -348,7 +348,7 @@ export default function CreatePatientPage() {
           <CardHeader>
             <CardTitle>Medical Information</CardTitle>
             <CardDescription>
-              Patient's medical history and allergy information
+              Patient&apos;s medical history and allergy information
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">

@@ -345,7 +345,7 @@ export default function ClinicAdminDashboard() {
       <div>
         <h1 className="text-3xl font-bold text-foreground">Clinic Dashboard</h1>
         <p className="text-muted-foreground">
-          Welcome back, {user?.firstName}. Here's your clinic overview for
+          Welcome back, {user?.firstName}. Here&apos;s your clinic overview for
           today.
         </p>
       </div>
@@ -498,7 +498,7 @@ export default function ClinicAdminDashboard() {
                         </div>
                         <div className="flex justify-between text-sm">
                           <span className="text-muted-foreground">
-                            Today's Appointments:
+                            Today&apos;s Appointments:
                           </span>
                           <span className="text-foreground font-medium">
                             {staff.totalAppointments}
@@ -588,7 +588,7 @@ export default function ClinicAdminDashboard() {
                   <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
                     <Clock className="h-5 w-5" />
                   </div>
-                  Today's Schedule
+                  Today&apos;s Schedule
                 </CardTitle>
                 <CardDescription className="text-cyan-100 mt-1">
                   Upcoming appointments and staff availability

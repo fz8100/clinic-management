@@ -37,7 +37,7 @@ export interface GetExpensesParams {
   category?: string;
   vendor?: string;
   limit?: number;
-  offset?: number;
+  page?: number;
   sortBy?: 'date' | 'totalAmount' | 'vendor' | 'category';
   sortOrder?: 'asc' | 'desc';
 }
@@ -77,7 +77,7 @@ export const expensesApi = createApi({
   },
   tagTypes: ["Expense", "ExpenseCategory", "TaxRate"],
   endpoints: (builder) => ({
-    getExpenses: builder.query<{ expenses: Expense[]; count: number; hasMore: boolean }, GetExpensesParams>({
+    getExpenses: builder.query<{ expenses: Expense[]; pagination: { currentPage: number; totalPages: number; totalItems: number; itemsPerPage: number; hasNextPage: boolean; hasPreviousPage: boolean; } }, GetExpensesParams>({
       query: (params) => ({
         url: "/",
         params,

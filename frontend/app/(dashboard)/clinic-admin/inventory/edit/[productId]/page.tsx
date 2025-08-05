@@ -32,7 +32,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Package, ArrowLeft, Upload, Save, AlertTriangle } from "lucide-react";
 import { useToast } from "@/hooks/useToast";
-import ImageUpload from "@/components/ImageUpload";
+import InventoryImageUpload from "@/components/InventoryImageUpload";
 
 interface EditInventoryPageProps {
   params: {
@@ -428,13 +428,10 @@ export default function EditInventoryPage({ params }: EditInventoryPageProps) {
             icon={Upload}
           >
             <div className="p-6">
-              <ImageUpload
-                userId={params.productId as string}
-                currentImageUrl={formData.imageUrl}
+              <InventoryImageUpload
+                productId={params.productId}
                 onImageUploaded={handleImageUploaded}
                 maxSizeMB={5}
-                label=""
-                placeholder="Upload product image"
               />
             </div>
           </ModernSectionCard>

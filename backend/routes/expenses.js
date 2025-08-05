@@ -14,7 +14,7 @@ router.get('/', [
   query('category').optional().isString(),
   query('vendor').optional().isString(),
   query('limit').optional().isInt({ min: 1, max: 100 }),
-  query('offset').optional().isInt({ min: 0 }),
+  query('page').optional().isInt({ min: 1 }),
   query('sortBy').optional().isIn(['date', 'totalAmount', 'vendor', 'category']),
   query('sortOrder').optional().isIn(['asc', 'desc'])
 ], async (req, res, next) => {
@@ -27,7 +27,7 @@ router.get('/', [
       return next(error);
     }
 
-    const { clinicId, search, category, vendor, limit = 10, offset = 0, sortBy = 'date', sortOrder = 'desc' } = req.query;
+    const { clinicId, search, category, vendor, limit = 10, page = 1, sortBy = 'date', sortOrder = 'desc' } = req.query;
     const targetClinicId = clinicId || req.user.clinicId;
     
     // Authorization check
@@ -43,8 +43,7 @@ router.get('/', [
       KeyConditionExpression: 'clinicId = :clinicId',
       ExpressionAttributeValues: {
         ':clinicId': targetClinicId
-      },
-      Limit: parseInt(limit) + parseInt(offset)
+      }
     };
 
     // Add filters
@@ -89,15 +88,25 @@ router.get('/', [
       }
     });
     
-    // Apply pagination
-    const items = sortedItems.slice(parseInt(offset), parseInt(offset) + parseInt(limit));
-    const totalCount = sortedItems.length;
-    const hasMore = parseInt(offset) + parseInt(limit) < totalCount;
+    // Calculate pagination
+    const pageNum = parseInt(page);
+    const limitNum = parseInt(limit);
+    const startIndex = (pageNum - 1) * limitNum;
+    const endIndex = startIndex + limitNum;
+    const totalItems = sortedItems.length;
+    const totalPages = Math.ceil(totalItems / limitNum);
+    const paginatedItems = sortedItems.slice(startIndex, endIndex);
     
     res.json({ 
-      expenses: items, 
-      count: totalCount,
-      hasMore: hasMore
+      expenses: paginatedItems,
+      pagination: {
+        currentPage: pageNum,
+        totalPages,
+        totalItems,
+        itemsPerPage: limitNum,
+        hasNextPage: pageNum < totalPages,
+        hasPreviousPage: pageNum > 1
+      }
     });
   } catch (error) {
     console.error('Get expenses error:', error);
