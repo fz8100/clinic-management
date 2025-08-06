@@ -20,6 +20,7 @@ const {
   generatePassword,
   generateUsername,
 } = require("../utils/passwordGenerator");
+const { addImageDataBatch, addImageData } = require('../utils/imageUtils');
 const bcrypt = require("bcryptjs");
 const { v4: uuidv4 } = require("uuid");
 
@@ -151,8 +152,11 @@ router.get(
       const totalPages = Math.ceil(totalItems / limitNum);
       const paginatedPatients = patients.slice(startIndex, endIndex);
 
+      // 🚀 NEW: Add image data to paginated patients
+      const patientsWithImages = await addImageDataBatch(paginatedPatients, 3600);
+
       res.json({
-        patients: paginatedPatients,
+        patients: patientsWithImages,
         pagination: {
           currentPage: pageNum,
           totalPages,
@@ -242,7 +246,10 @@ router.get(
         };
       }
 
-      res.json({ patient });
+      // 🚀 NEW: Add image data to single patient
+      const patientWithImage = await addImageData(patient, 3600);
+
+      res.json({ patient: patientWithImage });
     } catch (error) {
       console.error("Get patient error:", error);
       next(error);

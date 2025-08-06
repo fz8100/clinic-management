@@ -47,6 +47,7 @@ import {
   User,
   Shield,
   Heart,
+  Mail,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/useToast";
@@ -122,14 +123,15 @@ export default function EditPatientPage() {
   // Initialize form when patient data loads
   useEffect(() => {
     if (patient) {
+      // Ensure proper mapping of values to match SelectItem values
       const formData: PatientFormData = {
         firstName: patient.firstName || "",
         lastName: patient.lastName || "",
         email: patient.email || "",
         phoneNumber: patient.phoneNumber || "",
         dateOfBirth: patient.dateOfBirth || "",
-        gender: patient.gender || "",
-        bloodType: patient.bloodType || "",
+        gender: patient.gender || "not_specified", // Default to "not_specified" instead of empty string
+        bloodType: patient.bloodType || "unknown", // Default to "unknown" instead of empty string
         address: patient.address || "",
         emergencyContact: patient.emergencyContact || "",
         emergencyPhone: patient.emergencyPhone || "",
@@ -138,8 +140,15 @@ export default function EditPatientPage() {
         status: patient.status || "active",
       };
       reset(formData);
+      
+      // Force update the select values to ensure they are properly set
+      setTimeout(() => {
+        setValue("gender", formData.gender);
+        setValue("bloodType", formData.bloodType);
+        setValue("status", formData.status);
+      }, 0);
     }
-  }, [patient, reset]);
+  }, [patient, reset, setValue]);
 
   // Authorization check
   if (!["clinic_admin", "super_admin"].includes(userRole || "")) {
@@ -234,6 +243,8 @@ export default function EditPatientPage() {
           ...data,
           // Ensure gender is properly typed
           gender: data.gender as "male" | "female" | "other" | undefined,
+          // Ensure status is properly typed
+          status: data.status as "active" | "inactive" | undefined,
           // Include generated credentials if they exist
           ...(generatedCredentials && {
             generateCredentials: true,
@@ -879,6 +890,19 @@ export default function EditPatientPage() {
             </div>
           </div>
         </ModernSectionCard>
+
+        {/* Email Notification Note */}
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+          <div className="flex items-start gap-3">
+            <Mail className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
+            <div>
+              <h4 className="font-medium text-blue-900 mb-1">Patient Portal Access</h4>
+              <p className="text-sm text-blue-800">
+                An email will be sent to this Patient with a link to set up their access.
+              </p>
+            </div>
+          </div>
+        </div>
 
         {/* Modern Action Buttons */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-gray-200">

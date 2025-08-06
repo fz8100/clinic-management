@@ -18,6 +18,16 @@ export interface User {
   createdAt: string
   updatedAt: string
   lastActivity: string
+  // 🚀 NEW: Integrated image data
+  profileImage: {
+    hasImage: boolean;
+    imageUrl: string | null;
+    s3Key: string | null;
+    expiresAt: string | null;
+  };
+  // Legacy fields for backward compatibility
+  profileImageS3Key?: string;
+  profileImageUrl?: string;
 }
 
 interface AuthState {

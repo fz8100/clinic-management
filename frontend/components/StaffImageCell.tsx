@@ -2,31 +2,35 @@
 
 import React from "react";
 import OptimizedImageDisplay from "@/components/OptimizedImageDisplay";
-import { useGetStaffImageQuery } from "@/store/api/staffImagesApi";
 
+// 🚀 NEW: Updated to use integrated image data from staff object
 interface StaffImageCellProps {
-  userId: string;
-  firstName: string;
-  lastName: string;
+  staff: {
+    userId: string;
+    firstName: string;
+    lastName: string;
+    profileImage: {
+      hasImage: boolean;
+      imageUrl: string | null;
+      s3Key: string | null;
+      expiresAt: string | null;
+    };
+  };
   size?: number;
 }
 
 export default function StaffImageCell({ 
-  userId, 
-  firstName, 
-  lastName, 
+  staff,
   size = 48 
 }: StaffImageCellProps) {
-  const { data: imageData } = useGetStaffImageQuery(userId, {
-    skip: !userId,
-  });
-
-  const initials = `${firstName?.charAt(0) || ''}${lastName?.charAt(0) || ''}`;
+  // 🚀 IMPROVEMENT: No additional API call needed!
+  // Image data is already included in staff object from main API
+  const initials = `${staff.firstName?.charAt(0) || ''}${staff.lastName?.charAt(0) || ''}`;
 
   return (
     <OptimizedImageDisplay
-      imageUrl={imageData?.signedUrl}
-      alt={`${firstName} ${lastName} profile image`}
+      imageUrl={staff.profileImage.imageUrl || undefined}
+      alt={`${staff.firstName} ${staff.lastName} profile image`}
       fallbackInitials={initials}
       size={size}
       suppressErrors={true}

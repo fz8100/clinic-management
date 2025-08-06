@@ -4,6 +4,7 @@ const { docClient } = require('../config/database');
 const { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand, ScanCommand } = require('@aws-sdk/lib-dynamodb');
 const { authenticate, authorize, authorizeRoleOrPermission, authorizeClinicAccess } = require('../middleware/auth');
 const { encryptPHI, decryptPHI } = require('../utils/encryption');
+const { addImageDataBatch, addImageData } = require('../utils/imageUtils');
 const { v4: uuidv4 } = require('uuid');
 
 const router = express.Router();
@@ -45,8 +46,11 @@ router.get('/', authenticate, authorize('super_admin'), async (req, res, next) =
         return safeUser;
       });
 
+      // 🚀 NEW: Add image data to users list (query-based)
+      const usersWithImages = await addImageDataBatch(sanitizedUsers, 3600);
+
       res.json({
-        users: sanitizedUsers,
+        users: usersWithImages,
         lastEvaluatedKey: result.LastEvaluatedKey ? 
           Buffer.from(JSON.stringify(result.LastEvaluatedKey)).toString('base64') : null,
         count: result.Count
@@ -70,8 +74,11 @@ router.get('/', authenticate, authorize('super_admin'), async (req, res, next) =
         return safeUser;
       });
 
+      // 🚀 NEW: Add image data to users list
+      const usersWithImages = await addImageDataBatch(sanitizedUsers, 3600);
+
       res.json({
-        users: sanitizedUsers,
+        users: usersWithImages,
         lastEvaluatedKey: result.LastEvaluatedKey ? 
           Buffer.from(JSON.stringify(result.LastEvaluatedKey)).toString('base64') : null,
         count: result.Count
@@ -119,8 +126,11 @@ router.get('/clinic/:clinicId', authenticate, authorizeRoleOrPermission(['super_
       return safeUser;
     });
 
+    // 🚀 NEW: Add image data to clinic users
+    const usersWithImages = await addImageDataBatch(sanitizedUsers, 3600);
+
     res.json({
-      users: sanitizedUsers,
+      users: usersWithImages,
       lastEvaluatedKey: result.LastEvaluatedKey ? 
         Buffer.from(JSON.stringify(result.LastEvaluatedKey)).toString('base64') : null,
       count: result.Count
@@ -170,7 +180,10 @@ router.get('/:userId', authenticate, async (req, res, next) => {
     // Remove sensitive data
     const { password, encryptedData, refreshToken, ...safeUser } = user;
 
-    res.json({ user: safeUser });
+    // 🚀 NEW: Add image data to user profile
+    const userWithImage = await addImageData(safeUser, 3600);
+
+    res.json({ user: userWithImage });
 
   } catch (error) {
     console.error('Get user error:', error);

@@ -205,10 +205,7 @@ export const Header: React.FC = () => {
             onClick={() => setShowProfileMenu(!showProfileMenu)}
           >
             <ProfileAvatar
-              userId={user.userId}
-              userType="user"
-              firstName={user.firstName}
-              lastName={user.lastName}
+              user={user}
               size="md"
               showOnlineStatus={true}
             />
@@ -220,10 +217,7 @@ export const Header: React.FC = () => {
               <div className="p-5 border-b border-gray-200/60">
                 <div className="flex items-center space-x-3">
                   <ProfileAvatar
-                    userId={user.userId}
-                    userType="user"
-                    firstName={user.firstName}
-                    lastName={user.lastName}
+                    user={user}
                     size="lg"
                   />
                   <div>

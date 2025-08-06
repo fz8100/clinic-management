@@ -671,9 +671,7 @@ export default function PatientsManagement() {
                       <TableCell className="py-4">
                         <div className="flex items-center space-x-4">
                           <PatientImageCell
-                            patientId={patient.patientId}
-                            firstName={patient.firstName}
-                            lastName={patient.lastName}
+                            patient={patient}
                             size={48}
                           />
                           <div className="min-w-0 flex-1">

@@ -3,6 +3,8 @@
 import React from "react";
 import UnifiedFileUpload, { FileUploadConfig } from "@/components/UnifiedFileUpload";
 import { useUploadStaffImageMutation, useGetStaffImageQuery, useDeleteStaffImageMutation } from "@/store/api/staffImagesApi";
+import { useAppDispatch, useAppSelector } from "@/hooks/redux";
+import { selectCurrentUser, updateUser } from "@/store/slices/authSlice";
 
 interface OptimizedImageUploadProps {
   userId: string;
@@ -25,6 +27,10 @@ export default function OptimizedImageUpload({
   fallbackInitials = "??",
   disabled = false
 }: OptimizedImageUploadProps) {
+  // Redux hooks
+  const dispatch = useAppDispatch();
+  const currentUser = useAppSelector(selectCurrentUser);
+  
   // RTK Query hooks
   const [uploadStaffImage] = useUploadStaffImageMutation();
   const [deleteStaffImage] = useDeleteStaffImageMutation();
@@ -53,8 +59,23 @@ export default function OptimizedImageUpload({
       // Refetch the image to get the new signed URL
       const imageResult = await refetchImage();
       
-      if (imageResult.data?.signedUrl) {
-        onImageUploaded(imageResult.data.signedUrl);
+      // Update auth user state if this is the current user's profile
+      if (currentUser && userId === currentUser.userId && imageResult.data?.imageUrl) {
+        dispatch(updateUser({
+          profileImage: {
+            hasImage: true,
+            imageUrl: imageResult.data.imageUrl,
+            s3Key: imageResult.data.s3Key || result.s3Key,
+            expiresAt: imageResult.data.expiresAt || new Date(Date.now() + 3600000).toISOString()
+          },
+          // Update legacy fields for backward compatibility
+          profileImageUrl: imageResult.data.imageUrl,
+          profileImageS3Key: imageResult.data.s3Key || result.s3Key
+        }));
+      }
+      
+      if (imageResult.data?.imageUrl) {
+        onImageUploaded(imageResult.data.imageUrl);
       } else {
         // Fallback: create object URL from file
         const objectUrl = URL.createObjectURL(file);
@@ -71,6 +92,22 @@ export default function OptimizedImageUpload({
   const handleDelete = async () => {
     try {
       await deleteStaffImage(userId).unwrap();
+      
+      // Update auth user state if this is the current user's profile
+      if (currentUser && userId === currentUser.userId) {
+        dispatch(updateUser({
+          profileImage: {
+            hasImage: false,
+            imageUrl: null,
+            s3Key: null,
+            expiresAt: null
+          },
+          // Update legacy fields for backward compatibility
+          profileImageUrl: null,
+          profileImageS3Key: null
+        }));
+      }
+      
       onImageUploaded('');
     } catch (error) {
       console.error('Image delete failed:', error);
@@ -80,7 +117,7 @@ export default function OptimizedImageUpload({
   };
 
   // Determine the current image URL with proper fallback
-  const displayImageUrl = currentImageUrl || imageData?.signedUrl || '';
+  const displayImageUrl = currentImageUrl || imageData?.imageUrl || '';
 
   return (
     <UnifiedFileUpload

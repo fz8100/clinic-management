@@ -309,9 +309,7 @@ export default function StaffManagement() {
                       <TableCell className="py-4">
                         <div className="flex items-center space-x-4">
                           <StaffImageCell
-                            userId={member.userId}
-                            firstName={member.firstName}
-                            lastName={member.lastName}
+                            staff={member}
                             size={48}
                           />
                           <div className="min-w-0 flex-1">

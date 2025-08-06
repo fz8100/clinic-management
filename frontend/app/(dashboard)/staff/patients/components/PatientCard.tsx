@@ -35,10 +35,12 @@ const PatientCard: React.FC<PatientCardProps> = ({
         <div className="flex items-start space-x-4 flex-1">
           <div className="relative">
             <ProfileAvatar
-              userId={patient.patientId}
-              userType="patient"
-              firstName={patient.name.split(' ')[0]}
-              lastName={patient.name.split(' ').slice(1).join(' ')}
+              user={{
+                userId: patient.patientId,
+                firstName: patient.name.split(' ')[0],
+                lastName: patient.name.split(' ').slice(1).join(' '),
+                profileImage: patient.profileImage
+              }}
               size="lg"
               className="shadow-lg"
             />

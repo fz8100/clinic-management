@@ -2,31 +2,35 @@
 
 import React from "react";
 import OptimizedImageDisplay from "@/components/OptimizedImageDisplay";
-import { useGetPatientImageQuery } from "@/store/api/patientImagesApi";
 
+// 🚀 NEW: Updated to use integrated image data from patient object
 interface PatientImageCellProps {
-  patientId: string;
-  firstName: string;
-  lastName: string;
+  patient: {
+    patientId: string;
+    firstName: string;
+    lastName: string;
+    profileImage: {
+      hasImage: boolean;
+      imageUrl: string | null;
+      s3Key: string | null;
+      expiresAt: string | null;
+    };
+  };
   size?: number;
 }
 
 export default function PatientImageCell({ 
-  patientId, 
-  firstName, 
-  lastName, 
+  patient,
   size = 48 
 }: PatientImageCellProps) {
-  const { data: imageData } = useGetPatientImageQuery(patientId, {
-    skip: !patientId,
-  });
-
-  const initials = `${firstName?.charAt(0) || ''}${lastName?.charAt(0) || ''}`;
+  // 🚀 IMPROVEMENT: No additional API call needed!
+  // Image data is already included in patient object from main API
+  const initials = `${patient.firstName?.charAt(0) || ''}${patient.lastName?.charAt(0) || ''}`;
 
   return (
     <OptimizedImageDisplay
-      imageUrl={imageData?.signedUrl}
-      alt={`${firstName} ${lastName} photo`}
+      imageUrl={patient.profileImage.imageUrl || undefined}
+      alt={`${patient.firstName} ${patient.lastName} photo`}
       fallbackInitials={initials}
       size={size}
       suppressErrors={true}

@@ -193,10 +193,12 @@ export default function StaffPatientDetailsPage() {
         <div className="p-6 border-b">
           <div className="flex items-center space-x-3">
             <ProfileAvatar
-              userId={patientId}
-              userType="patient"
-              firstName={patient.firstName}
-              lastName={patient.lastName}
+              user={{
+                userId: patient.patientId,
+                firstName: patient.firstName,
+                lastName: patient.lastName,
+                profileImage: patient.profileImage
+              }}
               size="lg"
               fallbackClassName="bg-medical-500"
             />

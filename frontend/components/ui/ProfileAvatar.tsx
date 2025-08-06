@@ -1,15 +1,26 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
 import { User } from "lucide-react";
-import { useGetStaffImageQuery } from "@/store/api/staffImagesApi";
-import { useGetPatientImageQuery } from "@/store/api/patientImagesApi";
 import { cn } from "@/lib/utils";
 
+// 🚀 NEW: Updated interface to accept user/patient objects with integrated image data
 interface ProfileAvatarProps {
-  userId: string;
-  userType: 'staff' | 'patient' | 'user';
+  user?: {
+    userId: string;
+    firstName?: string;
+    lastName?: string;
+    profileImage?: {
+      hasImage: boolean;
+      imageUrl: string | null;
+      s3Key: string | null;
+      expiresAt: string | null;
+    };
+  };
+  // Legacy support - will be removed in future version
+  userId?: string;
+  userType?: 'staff' | 'patient' | 'user';
   firstName?: string;
   lastName?: string;
   size?: 'sm' | 'md' | 'lg' | 'xl';
@@ -17,6 +28,7 @@ interface ProfileAvatarProps {
   fallbackClassName?: string;
   suppressErrors?: boolean;
   showOnlineStatus?: boolean;
+  onImageExpiringSoon?: (userId: string) => void;
 }
 
 const sizeClasses = {
@@ -41,6 +53,8 @@ const iconSizes = {
 };
 
 export default function ProfileAvatar({
+  user,
+  // Legacy props for backward compatibility
   userId,
   userType,
   firstName = "",
@@ -49,35 +63,24 @@ export default function ProfileAvatar({
   className = "",
   fallbackClassName = "",
   suppressErrors = true,
-  showOnlineStatus = false
+  showOnlineStatus = false,
+  onImageExpiringSoon
 }: ProfileAvatarProps) {
   const [hasError, setHasError] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
 
-  // Conditionally fetch image based on user type
-  const { 
-    data: staffImageData, 
-    error: staffImageError, 
-    isLoading: isStaffImageLoading 
-  } = useGetStaffImageQuery(userId, {
-    skip: userType !== 'staff' && userType !== 'user'
-  });
+  // 🚀 NEW: Use integrated image data from user object
+  // Support both new user object and legacy props
+  const userData = user || {
+    userId: userId || '',
+    firstName: firstName,
+    lastName: lastName,
+    profileImage: undefined
+  };
 
-  const { 
-    data: patientImageData, 
-    error: patientImageError, 
-    isLoading: isPatientImageLoading 
-  } = useGetPatientImageQuery(userId, {
-    skip: userType !== 'patient'
-  });
-
-  // Get the appropriate image data based on user type
-  const imageData = userType === 'patient' ? patientImageData : staffImageData;
-  const imageError = userType === 'patient' ? patientImageError : staffImageError;
-  const isImageLoading = userType === 'patient' ? isPatientImageLoading : isStaffImageLoading;
-
-  const imageUrl = imageData?.signedUrl;
+  const imageUrl = userData.profileImage?.imageUrl;
+  const hasImage = userData.profileImage?.hasImage ?? false;
 
   // Generate initials from name
   const getInitials = (first: string, last: string) => {
@@ -87,10 +90,25 @@ export default function ProfileAvatar({
     return firstInitial + lastInitial;
   };
 
-  const initials = getInitials(firstName, lastName);
+  const initials = getInitials(userData.firstName || '', userData.lastName || '');
+
+  // 🚀 NEW: Check if image URL is expiring soon and notify parent
+  const isExpiringSoon = useMemo(() => {
+    if (!userData.profileImage?.expiresAt || !hasImage) return false;
+    
+    const now = new Date().getTime();
+    const expiresAt = new Date(userData.profileImage.expiresAt).getTime();
+    return expiresAt - now < 5 * 60 * 1000; // 5 minutes buffer
+  }, [userData.profileImage?.expiresAt, hasImage]);
 
   useEffect(() => {
-    if (!imageUrl) {
+    if (isExpiringSoon && onImageExpiringSoon) {
+      onImageExpiringSoon(userData.userId);
+    }
+  }, [isExpiringSoon, userData.userId, onImageExpiringSoon]);
+
+  useEffect(() => {
+    if (!imageUrl || !hasImage) {
       setIsLoading(false);
       setHasError(true);
       setImageLoaded(false);
@@ -99,7 +117,7 @@ export default function ProfileAvatar({
       setHasError(false);
       setImageLoaded(false);
     }
-  }, [imageUrl]);
+  }, [imageUrl, hasImage]);
 
   const handleImageLoad = () => {
     setIsLoading(false);
@@ -113,12 +131,12 @@ export default function ProfileAvatar({
     setImageLoaded(false);
     
     if (!suppressErrors && process.env.NODE_ENV === 'development') {
-      console.warn(`Profile image failed to load for user ${userId}:`, imageUrl);
+      console.warn(`Profile image failed to load for user ${userData.userId}:`, imageUrl);
     }
   };
 
-  // Show fallback if no URL, has error, or is still loading image data
-  if (!imageUrl || hasError || !imageLoaded || isImageLoading) {
+  // Show fallback if no image, no URL, has error, or image hasn't loaded yet
+  if (!hasImage || !imageUrl || hasError || !imageLoaded) {
     return (
       <div className={cn("relative", className)}>
         <div 
@@ -145,7 +163,7 @@ export default function ProfileAvatar({
         </div>
         
         {/* Loading indicator */}
-        {isImageLoading && (
+        {isLoading && (
           <div 
             className={cn(
               "absolute inset-0 rounded-full bg-black/20 flex items-center justify-center",
@@ -173,7 +191,7 @@ export default function ProfileAvatar({
     <div className={cn("relative", className)}>
       <Image
         src={imageUrl}
-        alt={`${firstName} ${lastName} profile`}
+        alt={`${userData.firstName} ${userData.lastName} profile`}
         width={size === 'sm' ? 32 : size === 'md' ? 48 : size === 'lg' ? 64 : 128}
         height={size === 'sm' ? 32 : size === 'md' ? 48 : size === 'lg' ? 64 : 128}
         className={cn(

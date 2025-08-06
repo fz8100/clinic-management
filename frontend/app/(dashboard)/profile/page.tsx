@@ -50,9 +50,16 @@ export default function ProfilePage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
   const [updateSuccess, setUpdateSuccess] = useState(false);
-  const [currentImageUrl, setCurrentImageUrl] = useState<string>('');
+  const [currentImageUrl, setCurrentImageUrl] = useState<string>(user?.profileImage?.imageUrl || '');
 
   const [updateUserProfile, { isLoading: isUpdating }] = useUpdateUserProfileMutation();
+
+  // Sync currentImageUrl with auth user state changes
+  React.useEffect(() => {
+    if (user?.profileImage?.imageUrl) {
+      setCurrentImageUrl(user.profileImage.imageUrl);
+    }
+  }, [user?.profileImage?.imageUrl]);
 
   const {
     register,

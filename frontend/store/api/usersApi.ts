@@ -1,6 +1,6 @@
 import { createApi } from "@reduxjs/toolkit/query/react";
 import type { RootState } from "../index";
-import { User } from "../slices/authSlice";
+import { User, updateUser } from "../slices/authSlice";
 import { baseQueryWithRateLimit } from "../middleware/errorMiddleware";
 
 interface GetUsersParams {
@@ -366,8 +366,8 @@ export const usersApi = createApi({
           const currentUser = state.auth.user;
           
           if (currentUser && result.user) {
-            // Update user in auth slice if needed
-            // This would require adding an action to authSlice
+            // Update user in auth slice with the new profile data
+            dispatch(updateUser(result.user));
           }
         } catch (error) {
           // Handle error

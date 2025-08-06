@@ -22,6 +22,16 @@ interface Patient {
   createdAt: string;
   updatedAt: string;
   createdBy: string;
+  // 🚀 NEW: Integrated image data
+  profileImage: {
+    hasImage: boolean;
+    imageUrl: string | null;
+    s3Key: string | null;
+    expiresAt: string | null;
+  };
+  // Legacy fields for backward compatibility
+  profileImageS3Key?: string;
+  profileImageUrl?: string;
 }
 
 interface PatientSearchParams {

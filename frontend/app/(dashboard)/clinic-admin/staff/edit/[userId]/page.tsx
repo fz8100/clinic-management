@@ -14,8 +14,7 @@ import { useToast } from '@/hooks/useToast';
 import { useRouter, useParams } from 'next/navigation';
 import { useAppSelector } from '@/hooks/redux';
 import { selectUserClinic } from '@/store/slices/authSlice';
-import { useGetUserQuery, useUpdateUserMutation } from '@/store/api/usersApi';
-import { useGetStaffImageQuery } from '@/store/api/staffImagesApi';
+import { useUpdateUserMutation } from '@/store/api/usersApi';
 import { useGetStaffByIdQuery, useUpdateStaffMutation } from '@/store/api/staffApi';
 import ImageUpload from '@/components/ImageUpload';
 import OptimizedLink from '@/components/navigation/OptimizedLink';
@@ -45,9 +44,6 @@ export default function EditStaffPage() {
   const { data: staffData, isLoading: isLoadingStaff, error: staffError } = useGetStaffByIdQuery(userId, {
     skip: !userId,
   });
-  const { data: imageData } = useGetStaffImageQuery(userId, {
-    skip: !userId,
-  });
   const [updateStaff, { isLoading: isUpdatingStaff }] = useUpdateStaffMutation();
   const isLoading = isLoadingStaff || isUpdatingStaff;
 
@@ -66,15 +62,13 @@ export default function EditStaffPage() {
         bio: staff.bio || '',
         status: staff.status || 'active',
       });
+      
+      // Load integrated image data
+      if (staff.profileImage?.imageUrl) {
+        setCurrentProfileImageUrl(staff.profileImage.imageUrl);
+      }
     }
   }, [staffData]);
-  
-  // Load image URL from API
-  useEffect(() => {
-    if (imageData?.signedUrl) {
-      setCurrentProfileImageUrl(imageData.signedUrl);
-    }
-  }, [imageData]);
 
   const handleInputChange = (field: string, value: string) => {
     // Format phone number as user types

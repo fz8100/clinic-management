@@ -5,6 +5,7 @@ const { docClient } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
 const { encryptPHI } = require('../utils/encryption');
 const { generatePassword, generateUsername } = require('../utils/passwordGenerator');
+const { addImageDataBatch, addImageData } = require('../utils/imageUtils');
 const bcrypt = require('bcryptjs');
 const { v4: uuidv4 } = require('uuid');
 
@@ -120,9 +121,12 @@ router.get('/', authenticate, authorize('super_admin', 'clinic_admin'), async (r
     const totalItems = staff.length;
     const totalPages = Math.ceil(totalItems / limitNum);
     const paginatedStaff = staff.slice(startIndex, endIndex);
+
+    // 🚀 NEW: Add image data to paginated staff members
+    const staffWithImages = await addImageDataBatch(paginatedStaff, 3600);
     
     res.json({ 
-      staff: paginatedStaff,
+      staff: staffWithImages,
       pagination: {
         currentPage: pageNum,
         totalPages,
@@ -215,7 +219,10 @@ router.get('/:staffId', authenticate, authorize('super_admin', 'clinic_admin'), 
       };
     }
 
-    res.json({ staff: safeStaff });
+    // 🚀 NEW: Add image data to single staff member
+    const staffWithImage = await addImageData(safeStaff, 3600);
+
+    res.json({ staff: staffWithImage });
 
   } catch (error) {
     console.error('Get staff member error:', error);
