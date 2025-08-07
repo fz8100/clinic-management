@@ -1,4 +1,4 @@
-const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
+const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, HeadObjectCommand } = require('@aws-sdk/client-s3');
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 
 // Configure S3 client
@@ -29,6 +29,8 @@ const uploadFileToS3 = async (fileBuffer, fileName, mimeType, folder, metadata =
 
   try {
     const result = await s3Client.send(command);
+    console.log(`S3 upload successful: ${key}`);
+    
     return {
       success: true,
       key: key,
@@ -36,7 +38,8 @@ const uploadFileToS3 = async (fileBuffer, fileName, mimeType, folder, metadata =
       url: `https://${S3_BUCKET}.s3.${process.env.AWS_REGION || 'us-east-1'}.amazonaws.com/${key}`
     };
   } catch (error) {
-    console.error('S3 upload error:', error);
+    console.error('S3 upload error:', error.message);
+    
     return {
       success: false,
       error: error.message
@@ -44,8 +47,38 @@ const uploadFileToS3 = async (fileBuffer, fileName, mimeType, folder, metadata =
   }
 };
 
+// Helper function to check if file exists in S3
+const checkFileExists = async (key) => {
+  const command = new HeadObjectCommand({
+    Bucket: S3_BUCKET,
+    Key: key
+  });
+
+  try {
+    await s3Client.send(command);
+    return { success: true };
+  } catch (error) {
+    if (error.name === 'NotFound' || error.$metadata?.httpStatusCode === 404) {
+      console.warn(`S3 file not found: ${key}`);
+      return { success: false, error: 'File not found in S3' };
+    }
+    console.error('S3 file check error:', error.message);
+    return { success: false, error: error.message };
+  }
+};
+
 // Helper function to get signed URL for file download
 const getFileDownloadUrl = async (key, expiresIn = 3600) => {
+  // First check if file exists
+  const existsCheck = await checkFileExists(key);
+  if (!existsCheck.success) {
+    console.error(`File does not exist in S3: ${key}`);
+    return {
+      success: false,
+      error: existsCheck.error
+    };
+  }
+
   const command = new GetObjectCommand({
     Bucket: S3_BUCKET,
     Key: key
@@ -92,5 +125,6 @@ module.exports = {
   S3_BUCKET,
   uploadFileToS3,
   getFileDownloadUrl,
-  deleteFileFromS3
+  deleteFileFromS3,
+  checkFileExists
 };

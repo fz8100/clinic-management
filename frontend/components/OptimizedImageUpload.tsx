@@ -36,8 +36,15 @@ export default function OptimizedImageUpload({
   const [deleteStaffImage] = useDeleteStaffImageMutation();
   const { data: imageData, refetch: refetchImage, error: imageError } = useGetStaffImageQuery(userId, {
     skip: !userId,
-    // Suppress error logging for missing images since we have fallback UI
-    errorPolicy: 'ignore',
+    // Handle 404 errors gracefully for missing images
+    retry: (failureCount, error: any) => {
+      // Don't retry on 404 (missing image) - this is expected behavior
+      if (error?.status === 404 || error?.originalStatus === 404) {
+        return false;
+      }
+      // Retry up to 2 times for other errors
+      return failureCount < 2;
+    },
   });
 
   const config: FileUploadConfig = {
@@ -60,32 +67,51 @@ export default function OptimizedImageUpload({
       const imageResult = await refetchImage();
       
       // Update auth user state if this is the current user's profile
-      if (currentUser && userId === currentUser.userId && imageResult.data?.imageUrl) {
-        dispatch(updateUser({
+      if (currentUser && userId === currentUser.userId) {
+        const newImageData = {
           profileImage: {
             hasImage: true,
-            imageUrl: imageResult.data.imageUrl,
-            s3Key: imageResult.data.s3Key || result.s3Key,
-            expiresAt: imageResult.data.expiresAt || new Date(Date.now() + 3600000).toISOString()
+            imageUrl: imageResult.data?.imageUrl || null,
+            s3Key: imageResult.data?.s3Key || result.s3Key || null,
+            expiresAt: imageResult.data?.expiresAt || new Date(Date.now() + 3600000).toISOString()
           },
           // Update legacy fields for backward compatibility
-          profileImageUrl: imageResult.data.imageUrl,
-          profileImageS3Key: imageResult.data.s3Key || result.s3Key
-        }));
+          profileImageUrl: imageResult.data?.imageUrl || null,
+          profileImageS3Key: imageResult.data?.s3Key || result.s3Key || null
+        };
+        
+        dispatch(updateUser(newImageData));
       }
       
+      // Always call the callback with the new image URL from the server
       if (imageResult.data?.imageUrl) {
         onImageUploaded(imageResult.data.imageUrl);
       } else {
-        // Fallback: create object URL from file
-        const objectUrl = URL.createObjectURL(file);
-        onImageUploaded(objectUrl);
+        console.warn('No imageUrl returned from server after refetch');
+        // Don't use object URL as fallback since it's not a real server URL
+        throw new Error('Server did not return image URL after upload');
       }
+      
     } catch (error) {
       console.error('Image upload failed:', error);
-      // Still show the image locally for better UX
-      const objectUrl = URL.createObjectURL(file);
-      onImageUploaded(objectUrl);
+      
+      // Clear any existing image data in auth state if upload failed
+      if (currentUser && userId === currentUser.userId) {
+        dispatch(updateUser({
+          profileImage: {
+            hasImage: false,
+            imageUrl: null,
+            s3Key: null,
+            expiresAt: null
+          },
+          profileImageUrl: null,
+          profileImageS3Key: null
+        }));
+      }
+      
+      // Don't show local fallback on error - let the parent component handle it
+      onImageUploaded('');
+      throw error; // Re-throw to let parent component show error
     }
   };
 

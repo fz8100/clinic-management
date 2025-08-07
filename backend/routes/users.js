@@ -313,13 +313,136 @@ router.put('/:userId', [
     // Remove sensitive data from response
     const { password, encryptedData, refreshToken, ...safeUser } = updateResult.Attributes;
 
+    // 🚀 NEW: Add image data to updated user response
+    const userWithImage = await addImageData(safeUser, 3600);
+
     res.json({
       message: 'User updated successfully',
-      user: safeUser
+      user: userWithImage
     });
 
   } catch (error) {
     console.error('Update user error:', error);
+    next(error);
+  }
+});
+
+// Update current user's own profile
+router.put('/me', [
+  authenticate,
+  body('firstName').optional().isLength({ min: 1 }).trim(),
+  body('lastName').optional().isLength({ min: 1 }).trim(),
+  body('phoneNumber').optional().isMobilePhone(),
+  body('specialization').optional().isLength({ min: 1 }).trim(),
+  body('currentPassword').optional().isLength({ min: 1 }),
+  body('newPassword').optional().isLength({ min: 8 }).matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/)
+], async (req, res, next) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
+    }
+
+    const currentUser = req.user;
+    const updateData = req.body;
+    const userId = currentUser.userId;
+
+    // Get existing user
+    const params = {
+      TableName: 'clinic_users',
+      Key: { userId }
+    };
+
+    const result = await docClient.send(new GetCommand(params));
+    
+    if (!result.Item) {
+      const error = new Error('User not found');
+      error.statusCode = 404;
+      return next(error);
+    }
+
+    const existingUser = result.Item;
+
+    // Handle password change if provided
+    if (updateData.currentPassword && updateData.newPassword) {
+      const bcrypt = require('bcryptjs');
+      const isCurrentPasswordValid = await bcrypt.compare(updateData.currentPassword, existingUser.password);
+      
+      if (!isCurrentPasswordValid) {
+        const error = new Error('Current password is incorrect');
+        error.statusCode = 400;
+        return next(error);
+      }
+
+      // Hash new password
+      const saltRounds = 12;
+      updateData.password = await bcrypt.hash(updateData.newPassword, saltRounds);
+      
+      // Remove password fields from update data
+      delete updateData.currentPassword;
+      delete updateData.newPassword;
+    }
+
+    // Prepare update expression
+    let updateExpression = 'SET updatedAt = :now';
+    let expressionAttributeValues = {
+      ':now': new Date().toISOString()
+    };
+    let expressionAttributeNames = {};
+
+    // Basic fields that users can update themselves
+    const allowedFields = ['firstName', 'lastName', 'specialization', 'password'];
+    allowedFields.forEach(field => {
+      if (updateData[field] !== undefined) {
+        updateExpression += `, #${field} = :${field}`;
+        expressionAttributeNames[`#${field}`] = field;
+        expressionAttributeValues[`:${field}`] = updateData[field];
+      }
+    });
+
+    // Handle encrypted sensitive data
+    if (updateData.phoneNumber !== undefined) {
+      const currentDecryptedData = existingUser.encryptedData ? 
+        JSON.parse(decryptPHI(existingUser.encryptedData)) : {};
+      
+      const newSensitiveData = {
+        ...currentDecryptedData,
+        phoneNumber: updateData.phoneNumber
+      };
+
+      updateExpression += ', encryptedData = :encryptedData';
+      expressionAttributeValues[':encryptedData'] = encryptPHI(JSON.stringify(newSensitiveData));
+    }
+
+    // Perform update
+    const updateParams = {
+      TableName: 'clinic_users',
+      Key: { userId },
+      UpdateExpression: updateExpression,
+      ExpressionAttributeValues: expressionAttributeValues,
+      ExpressionAttributeNames: Object.keys(expressionAttributeNames).length > 0 ? 
+        expressionAttributeNames : undefined,
+      ReturnValues: 'ALL_NEW'
+    };
+
+    const updateResult = await docClient.send(new UpdateCommand(updateParams));
+    
+    // Remove sensitive data from response
+    const { password, encryptedData, refreshToken, ...safeUser } = updateResult.Attributes;
+
+    // 🚀 NEW: Add image data to updated user response
+    const userWithImage = await addImageData(safeUser, 3600);
+
+    res.json({
+      message: 'Profile updated successfully',
+      user: userWithImage
+    });
+
+  } catch (error) {
+    console.error('Update profile error:', error);
     next(error);
   }
 });

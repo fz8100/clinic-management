@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { useForgotPasswordMutation } from "@/store/api/authApi";
+import { useTranslation } from "@/hooks/useTranslation";
 import {
   Card,
   CardContent,
@@ -22,6 +23,7 @@ interface ForgotPasswordForm {
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -52,7 +54,7 @@ export default function ForgotPasswordPage() {
     } catch (error: any) {
       console.error('Forgot password error:', error);
       setSubmitError(
-        error.data?.error || "Failed to send reset email. Please try again."
+        error.data?.error || t('ERRORS.FAILED_TO')
       );
     }
   };
@@ -66,8 +68,8 @@ export default function ForgotPasswordPage() {
             <div className="inline-flex items-center justify-center w-16 h-16 bg-cyan-500 rounded-2xl mb-4">
               <Stethoscope className="w-8 h-8 text-white" />
             </div>
-            <h1 className="text-2xl font-bold text-foreground">ClinicCare</h1>
-            <p className="text-muted-foreground">Management System</p>
+            <h1 className="text-2xl font-bold text-foreground">{t('NAVIGATION.CLINIC_CARE')}</h1>
+            <p className="text-muted-foreground">{t('NAVIGATION.MANAGEMENT_SYSTEM')}</p>
           </div>
 
           {/* Success Card */}
@@ -78,9 +80,9 @@ export default function ForgotPasswordPage() {
                   <CheckCircle className="w-8 h-8 text-green-600" />
                 </div>
               </div>
-              <CardTitle className="text-green-800">Email Sent Successfully</CardTitle>
+              <CardTitle className="text-green-800">{t('AUTH.EMAIL_SENT_SUCCESS')}</CardTitle>
               <CardDescription className="text-green-700">
-                Check your email for password reset instructions
+                {t('AUTH.CHECK_EMAIL_INSTRUCTIONS')}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -133,7 +135,7 @@ export default function ForgotPasswordPage() {
                     className="flex-1"
                   >
                     <ArrowLeft className="w-4 h-4 mr-2" />
-                    Back to Login
+                    {t('AUTH.BACK_TO_LOGIN')}
                   </Button>
                   <Button
                     onClick={() => {
@@ -161,16 +163,16 @@ export default function ForgotPasswordPage() {
           <div className="inline-flex items-center justify-center w-16 h-16 bg-cyan-500 rounded-2xl mb-4">
             <Stethoscope className="w-8 h-8 text-white" />
           </div>
-          <h1 className="text-2xl font-bold text-foreground">ClinicCare</h1>
-          <p className="text-muted-foreground">Management System</p>
+          <h1 className="text-2xl font-bold text-foreground">{t('NAVIGATION.CLINIC_CARE')}</h1>
+          <p className="text-muted-foreground">{t('NAVIGATION.MANAGEMENT_SYSTEM')}</p>
         </div>
 
         {/* Forgot Password Form */}
         <Card>
           <CardHeader className="text-center">
-            <CardTitle>Reset Your Password</CardTitle>
+            <CardTitle>{t('AUTH.RESET_PASSWORD_TITLE')}</CardTitle>
             <CardDescription>
-              Enter your email address and we'll send you a link to reset your password
+              {t('AUTH.RESET_PASSWORD_DESCRIPTION')}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -186,18 +188,18 @@ export default function ForgotPasswordPage() {
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               <div className="space-y-2">
                 <label htmlFor="email" className="text-sm font-medium">
-                  Email Address
+                  {t('AUTH.EMAIL_ADDRESS')}
                 </label>
                 <Input
                   id="email"
                   type="email"
-                  placeholder="Enter your email address"
+                  placeholder={t('AUTH.ENTER_EMAIL_PLACEHOLDER')}
                   error={errors.email?.message}
                   {...register("email", {
-                    required: "Email is required",
+                    required: t('VALIDATION.EMAIL_REQUIRED'),
                     pattern: {
                       value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                      message: "Please enter a valid email address",
+                      message: t('VALIDATION.EMAIL_INVALID'),
                     },
                   })}
                 />
@@ -213,12 +215,12 @@ export default function ForgotPasswordPage() {
                   {isLoading ? (
                     <>
                       <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                      Sending Email...
+                      {t('AUTH.SENDING_EMAIL')}
                     </>
                   ) : (
                     <>
                       <Mail className="w-4 h-4 mr-2" />
-                      Send Reset Link
+                      {t('AUTH.SEND_RESET_LINK')}
                     </>
                   )}
                 </Button>
@@ -231,7 +233,7 @@ export default function ForgotPasswordPage() {
                   disabled={isLoading}
                 >
                   <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back to Login
+                  {t('AUTH.BACK_TO_LOGIN')}
                 </Button>
               </div>
             </form>

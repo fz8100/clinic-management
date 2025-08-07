@@ -8,8 +8,9 @@ interface UploadStaffImageResponse {
 }
 
 interface GetStaffImageResponse {
-  imageUrl: string; // Backend returns imageUrl, not signedUrl
+  imageUrl: string; // Backend returns imageUrl (signed URL)
   s3Key: string;
+  expiresAt: string; // When the signed URL expires
 }
 
 export const staffImagesApi = createApi({

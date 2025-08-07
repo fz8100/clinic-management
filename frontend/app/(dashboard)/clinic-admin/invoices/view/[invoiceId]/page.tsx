@@ -4,6 +4,7 @@ import React from "react";
 import { useRouter } from "next/navigation";
 import { useAppSelector } from "@/hooks/redux";
 import { selectUserRole, selectAccessToken } from "@/store/slices/authSlice";
+import { useTranslation } from "@/hooks/useTranslation";
 import {
   useGetInvoiceQuery,
   useSendInvoiceMutation,
@@ -38,6 +39,7 @@ interface ViewInvoicePageProps {
 
 export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
   const router = useRouter();
+  const { t } = useTranslation();
   const { toast } = useToast();
   const userRole = useAppSelector(selectUserRole);
   const accessToken = useAppSelector(selectAccessToken);
@@ -76,7 +78,7 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
       const clinicName = invoice.clinic?.name || 'Medical Clinic';
 
       if (!patientEmail) {
-        toast.error("Error", "Patient email address is required to send invoice.");
+        toast.error(t('COMMON.ERROR'), t('INVOICES.EMAIL_REQUIRED'));
         return;
       }
 
@@ -88,12 +90,12 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
       }).unwrap();
       
       toast.success(
-        "Invoice emailed",
-        `Invoice ${invoice.invoiceNumber} has been sent to ${patientEmail}.`
+        t('COMMON.INVOICE_EMAILED'),
+        t('INVOICES.EMAIL_SENT_SUCCESS', { invoiceNumber: invoice.invoiceNumber, email: patientEmail })
       );
     } catch (error) {
       console.error('Email send error:', error);
-      toast.error("Error", "Failed to send invoice via email. Please try again.");
+      toast.error(t('COMMON.ERROR'), t('INVOICES.EMAIL_SEND_FAILED'));
     }
   };
 
@@ -103,11 +105,11 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
     try {
       await sendInvoice(invoice.invoiceId).unwrap();
       toast.success(
-        "Invoice sent",
-        `Invoice ${invoice.invoiceNumber} has been sent successfully.`
+        t('COMMON.INVOICE_SENT'),
+        t('INVOICES.SENT_SUCCESS', { invoiceNumber: invoice.invoiceNumber })
       );
     } catch (error) {
-      toast.error("Error", "Failed to send invoice. Please try again.");
+      toast.error(t('COMMON.ERROR'), t('INVOICES.SEND_FAILED'));
     }
   };
 
@@ -121,11 +123,11 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
     if (!invoice) return;
 
     try {
-      toast.info("Generating PDF", "Please wait while we generate your invoice PDF...");
+      toast.info(t('COMMON.GENERATING_PDF'), t('COMMON.PLEASE_WAIT_PDF'));
       
       // Check if user is authenticated
       if (!accessToken) {
-        toast.error("Authentication Error", "Please log in again to download the PDF.");
+        toast.error(t('AUTH.AUTHENTICATION_ERROR'), t('AUTH.PLEASE_LOG_IN'));
         return;
       }
 
@@ -159,10 +161,10 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
       // Clean up blob URL
       URL.revokeObjectURL(blobUrl);
       
-      toast.success("Download started", `Invoice ${invoice.invoiceNumber} PDF download has started.`);
+      toast.success(t('COMMON.DOWNLOAD_STARTED'), t('INVOICES.PDF_DOWNLOAD_SUCCESS', { invoiceNumber: invoice.invoiceNumber }));
     } catch (error) {
       console.error('PDF download error:', error);
-      toast.error("Error", "Failed to download invoice PDF. Please try again.");
+      toast.error(t('COMMON.ERROR'), t('INVOICES.PDF_DOWNLOAD_FAILED'));
     }
   };
 
@@ -170,11 +172,11 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
     if (!invoice) return;
 
     try {
-      toast.info("Preparing to print", "Generating PDF for printing...");
+      toast.info(t('COMMON.PREPARING_TO_PRINT'), t('COMMON.GENERATING_PDF_PRINT'));
       
       // Check if user is authenticated
       if (!accessToken) {
-        toast.error("Authentication Error", "Please log in again to print the PDF.");
+        toast.error(t('AUTH.AUTHENTICATION_ERROR'), t('AUTH.PLEASE_LOG_IN'));
         return;
       }
 
@@ -206,15 +208,15 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
             URL.revokeObjectURL(blobUrl);
           }, 1000);
         };
-        toast.success("Print ready", `Invoice ${invoice.invoiceNumber} is ready for printing.`);
+        toast.success(t('COMMON.PRINT_READY'), t('INVOICES.PDF_PRINT_SUCCESS', { invoiceNumber: invoice.invoiceNumber }));
       } else {
         // Clean up blob URL if window fails to open
         URL.revokeObjectURL(blobUrl);
-        throw new Error('Unable to open print window. Please check your popup blocker settings.');
+        throw new Error(t('INVOICES.POPUP_BLOCKED'));
       }
     } catch (error) {
       console.error('PDF print error:', error);
-      toast.error("Error", "Failed to prepare invoice for printing. Please try again.");
+      toast.error(t('COMMON.ERROR'), t('INVOICES.PDF_PRINT_FAILED'));
     }
   };
 

@@ -1,4 +1,4 @@
-const { getFileDownloadUrl } = require('../config/s3');
+const { getFileDownloadUrl, checkFileExists } = require('../config/s3');
 
 /**
  * Cache for signed URLs to prevent excessive S3 API calls
@@ -95,6 +95,24 @@ async function addImageData(user, expirationSeconds = 3600) {
     };
   }
 
+  // Check if file exists in S3 first
+  const fileExists = await checkFileExists(user.profileImageS3Key);
+  if (!fileExists.success) {
+    console.warn(`File not found in S3 for user ${user.userId}: ${user.profileImageS3Key}. Cleaning up database record.`);
+    
+    // File doesn't exist, return no image data (this will cause the frontend to show fallback)
+    return {
+      ...user,
+      profileImage: {
+        hasImage: false,
+        imageUrl: null,
+        s3Key: null,
+        expiresAt: null,
+        _orphaned: true // Mark as orphaned for potential cleanup
+      }
+    };
+  }
+
   const signedUrlData = await getCachedSignedUrl(user.profileImageS3Key, expirationSeconds);
   
   return {
@@ -172,9 +190,40 @@ function cleanExpiredCache() {
 // Clean cache every 10 minutes
 setInterval(cleanExpiredCache, 10 * 60 * 1000);
 
+/**
+ * Clean up orphaned database records where S3 files don't exist
+ * @param {string} userId - User ID to clean up
+ * @param {string} s3Key - S3 key that doesn't exist
+ */
+async function cleanupOrphanedImageRecord(userId, s3Key) {
+  try {
+    const { docClient } = require('../config/database');
+    const { UpdateCommand } = require('@aws-sdk/lib-dynamodb');
+    
+    console.log(`Cleaning up orphaned image record for user ${userId}: ${s3Key}`);
+    
+    const updateParams = {
+      TableName: 'clinic_users',
+      Key: { userId },
+      UpdateExpression: 'REMOVE profileImageS3Key, profileImageUrl SET updatedAt = :updatedAt',
+      ConditionExpression: 'attribute_exists(userId) AND profileImageS3Key = :s3Key',
+      ExpressionAttributeValues: {
+        ':updatedAt': new Date().toISOString(),
+        ':s3Key': s3Key
+      }
+    };
+
+    await docClient.send(new UpdateCommand(updateParams));
+    console.log(`Successfully cleaned up orphaned image record for user ${userId}`);
+  } catch (error) {
+    console.error(`Failed to clean up orphaned image record for user ${userId}:`, error);
+  }
+}
+
 module.exports = {
   getCachedSignedUrl,
   getBatchSignedUrls,
   addImageData,
-  addImageDataBatch
+  addImageDataBatch,
+  cleanupOrphanedImageRecord
 };

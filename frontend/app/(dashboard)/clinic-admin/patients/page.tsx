@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAppSelector } from "@/hooks/redux";
+import { useTranslation } from "@/hooks/useTranslation";
 import {
   selectUserRole,
   selectCurrentUser,
@@ -95,6 +96,7 @@ import PatientImageCell from "@/components/PatientImageCell";
 export default function PatientsManagement() {
   const router = useRouter();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const userRole = useAppSelector(selectUserRole);
   const user = useAppSelector(selectCurrentUser);
   const clinicId = useAppSelector(selectUserClinic);
@@ -443,7 +445,7 @@ export default function PatientsManagement() {
   // Removed local getStatusBadge function - now using the design system's color scheme approach
 
   const calculateAge = (dateOfBirth: string) => {
-    if (!dateOfBirth) return "Unknown";
+    if (!dateOfBirth) return t('COMMON.UNKNOWN');
 
     try {
       const today = new Date();
@@ -451,7 +453,7 @@ export default function PatientsManagement() {
 
       // Check if the birthDate is valid
       if (isNaN(birthDate.getTime())) {
-        return "Unknown";
+        return t('COMMON.UNKNOWN');
       }
 
       let age = today.getFullYear() - birthDate.getFullYear();
@@ -466,7 +468,7 @@ export default function PatientsManagement() {
 
       // Ensure age is positive and reasonable
       if (age < 0 || age > 150) {
-        return "Unknown";
+        return t('COMMON.UNKNOWN');
       }
 
       return age;

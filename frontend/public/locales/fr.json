@@ -1,0 +1,78 @@
+{
+  "common": {
+    "welcome": "Bienvenue",
+    "login": "Connexion",
+    "logout": "Déconnexion",
+    "register": "S'inscrire",
+    "dashboard": "Tableau de Bord",
+    "appointments": "Rendez-vous",
+    "patients": "Patients",
+    "staff": "Personnel",
+    "inventory": "Inventaire",
+    "expenses": "Dépenses",
+    "invoices": "Factures",
+    "payments": "Paiements",
+    "profile": "Profil",
+    "settings": "Paramètres",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "view": "Voir",
+    "add": "Ajouter",
+    "search": "Rechercher",
+    "loading": "Chargement...",
+    "error": "Erreur",
+    "success": "Succès",
+    "confirm": "Confirmer",
+    "yes": "Oui",
+    "no": "Non"
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Mot de Passe",
+    "forgotPassword": "Mot de Passe Oublié?",
+    "resetPassword": "Réinitialiser le Mot de Passe",
+    "signIn": "Se Connecter",
+    "signUp": "S'inscrire",
+    "signOut": "Se Déconnecter",
+    "createAccount": "Créer un Compte",
+    "alreadyHaveAccount": "Vous avez déjà un compte?",
+    "dontHaveAccount": "Vous n'avez pas de compte?"
+  },
+  "dashboard": {
+    "overview": "Aperçu",
+    "todaysAppointments": "Rendez-vous d'Aujourd'hui",
+    "totalPatients": "Total des Patients",
+    "totalStaff": "Total du Personnel",
+    "recentActivity": "Activité Récente"
+  },
+  "appointments": {
+    "newAppointment": "Nouveau Rendez-vous",
+    "appointmentDetails": "Détails du Rendez-vous",
+    "date": "Date",
+    "time": "Heure",
+    "duration": "Durée",
+    "type": "Type",
+    "status": "Statut",
+    "notes": "Notes",
+    "scheduled": "Programmé",
+    "confirmed": "Confirmé",
+    "completed": "Terminé",
+    "cancelled": "Annulé"
+  },
+  "patients": {
+    "addPatient": "Ajouter un Patient",
+    "patientDetails": "Détails du Patient",
+    "firstName": "Prénom",
+    "lastName": "Nom de Famille",
+    "dateOfBirth": "Date de Naissance",
+    "phone": "Téléphone",
+    "address": "Adresse",
+    "medicalHistory": "Antécédents Médicaux"
+  },
+  "clinic": {
+    "name": "Système de Gestion de Clinique",
+    "description": "Système sécurisé de gestion de pratiques de santé conforme HIPAA"
+  }
+}

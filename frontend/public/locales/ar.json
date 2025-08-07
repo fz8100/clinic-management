@@ -1,0 +1,78 @@
+{
+  "common": {
+    "welcome": "أهلاً وسهلاً",
+    "login": "تسجيل الدخول",
+    "logout": "تسجيل الخروج",
+    "register": "التسجيل",
+    "dashboard": "لوحة القيادة",
+    "appointments": "المواعيد",
+    "patients": "المرضى",
+    "staff": "الطاقم",
+    "inventory": "المخزون",
+    "expenses": "المصروفات",
+    "invoices": "الفواتير",
+    "payments": "المدفوعات",
+    "profile": "الملف الشخصي",
+    "settings": "الإعدادات",
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "edit": "تعديل",
+    "delete": "حذف",
+    "view": "عرض",
+    "add": "إضافة",
+    "search": "البحث",
+    "loading": "جاري التحميل...",
+    "error": "خطأ",
+    "success": "نجح",
+    "confirm": "تأكيد",
+    "yes": "نعم",
+    "no": "لا"
+  },
+  "auth": {
+    "email": "البريد الإلكتروني",
+    "password": "كلمة المرور",
+    "forgotPassword": "هل نسيت كلمة المرور؟",
+    "resetPassword": "إعادة تعيين كلمة المرور",
+    "signIn": "تسجيل الدخول",
+    "signUp": "التسجيل",
+    "signOut": "تسجيل الخروج",
+    "createAccount": "إنشاء حساب",
+    "alreadyHaveAccount": "هل لديك حساب بالفعل؟",
+    "dontHaveAccount": "ليس لديك حساب؟"
+  },
+  "dashboard": {
+    "overview": "نظرة عامة",
+    "todaysAppointments": "مواعيد اليوم",
+    "totalPatients": "إجمالي المرضى",
+    "totalStaff": "إجمالي الطاقم",
+    "recentActivity": "النشاط الأخير"
+  },
+  "appointments": {
+    "newAppointment": "موعد جديد",
+    "appointmentDetails": "تفاصيل الموعد",
+    "date": "التاريخ",
+    "time": "الوقت",
+    "duration": "المدة",
+    "type": "النوع",
+    "status": "الحالة",
+    "notes": "الملاحظات",
+    "scheduled": "مجدول",
+    "confirmed": "مؤكد",
+    "completed": "مكتمل",
+    "cancelled": "ملغي"
+  },
+  "patients": {
+    "addPatient": "إضافة مريض",
+    "patientDetails": "تفاصيل المريض",
+    "firstName": "الاسم الأول",
+    "lastName": "اسم العائلة",
+    "dateOfBirth": "تاريخ الميلاد",
+    "phone": "الهاتف",
+    "address": "العنوان",
+    "medicalHistory": "التاريخ الطبي"
+  },
+  "clinic": {
+    "name": "نظام إدارة العيادات",
+    "description": "نظام آمن لإدارة الممارسات الصحية مع الامتثال لقانون HIPAA"
+  }
+}

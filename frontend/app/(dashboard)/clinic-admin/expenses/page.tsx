@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 import { useAppSelector } from "@/hooks/redux";
+import { useTranslation } from "@/hooks/useTranslation";
 import { selectUserRole, selectUserClinic } from "@/store/slices/authSlice";
 import {
   useGetExpensesQuery,
@@ -99,6 +100,7 @@ const ITEMS_PER_PAGE = 10;
 export default function ExpensesPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const userRole = useAppSelector(selectUserRole);
   const clinicId = useAppSelector(selectUserClinic);
 
@@ -732,7 +734,7 @@ export default function ExpensesPage() {
               disabled={isDeleting}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {isDeleting ? "Deleting..." : "Delete"}
+              {isDeleting ? t('COMMON.DELETING') : t('COMMON.DELETE')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

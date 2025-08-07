@@ -4,6 +4,7 @@ import React from 'react'
 import { useAppSelector } from '@/hooks/redux'
 import { selectUserRole, selectCurrentUser } from '@/store/slices/authSlice'
 import { useGetUsersQuery } from '@/store/api/usersApi'
+import { useTranslation } from '@/hooks/useTranslation'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import {
@@ -42,6 +43,7 @@ const clinicDistributionData = [
 ]
 
 export default function SuperAdminDashboard() {
+  const { t } = useTranslation()
   const userRole = useAppSelector(selectUserRole)
   const user = useAppSelector(selectCurrentUser)
   const { data: usersData, isLoading: isLoadingUsers } = useGetUsersQuery()
@@ -71,49 +73,49 @@ export default function SuperAdminDashboard() {
     <div className="flex-1 space-y-6 p-6">
       {/* Modern Header */}
       <ModernPageHeader
-        title="System Overview"
-        description={`Welcome back, ${user?.firstName}. Here's what's happening across all clinics and system performance.`}
+        title={t('SUPER_ADMIN.SYSTEM_OVERVIEW')}
+        description={t('SUPER_ADMIN.WELCOME_MESSAGE', { firstName: user?.firstName || '' })}
         icon={Shield}
         variant="danger"
         stats={[
-          { label: "Total Clinics", value: "16" },
-          { label: "System Health", value: "99.8%" }
+          { label: t('SUPER_ADMIN.TOTAL_CLINICS'), value: "16" },
+          { label: t('SUPER_ADMIN.SYSTEM_HEALTH'), value: "99.8%" }
         ]}
       />
 
       {/* Modern Key Metrics */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <ModernStatsCard
-          title="Total Clinics"
+          title={t('SUPER_ADMIN.TOTAL_CLINICS')}
           value="16"
-          description="+2 from last month"
+          description={t('SUPER_ADMIN.CLINICS_GROWTH')}
           icon={Building2}
           variant="primary"
           trend={{ value: "+14%", isPositive: true }}
         />
 
         <ModernStatsCard
-          title="Total Users"
+          title={t('SUPER_ADMIN.TOTAL_USERS')}
           value={totalUsers}
-          description={`${activeUsers} active, ${pendingUsers} pending`}
+          description={t('SUPER_ADMIN.USERS_STATUS', { active: activeUsers, pending: pendingUsers })}
           icon={Users}
           variant="success"
-          trend={{ value: pendingUsers > 0 ? `${pendingUsers} pending` : "All approved", isPositive: pendingUsers === 0 }}
+          trend={{ value: pendingUsers > 0 ? t('SUPER_ADMIN.PENDING_USERS', { count: pendingUsers }) : t('SUPER_ADMIN.ALL_APPROVED'), isPositive: pendingUsers === 0 }}
         />
 
         <ModernStatsCard
-          title="Daily Appointments"
+          title={t('SUPER_ADMIN.DAILY_APPOINTMENTS')}
           value="184"
-          description="+12% from yesterday"
+          description={t('SUPER_ADMIN.APPOINTMENTS_TREND')}
           icon={Calendar}
           variant="info"
           trend={{ value: "+12%", isPositive: true }}
         />
 
         <ModernStatsCard
-          title="System Health"
+          title={t('SUPER_ADMIN.SYSTEM_HEALTH')}
           value="99.8%"
-          description="All systems operational"
+          description={t('SUPER_ADMIN.SYSTEMS_OPERATIONAL')}
           icon={Activity}
           variant="success"
         />

@@ -3,6 +3,7 @@
 import React, { useState, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import { useAppSelector } from "@/hooks/redux";
+import { useTranslation } from "@/hooks/useTranslation";
 import { selectCurrentUser, selectUserRole } from "@/store/slices/authSlice";
 import { useForm } from "react-hook-form";
 import { useUpdateUserProfileMutation } from "@/store/api/usersApi";
@@ -41,6 +42,7 @@ const ProfileActivityLog = React.lazy(() => import("./components/ProfileActivity
 
 export default function ProfilePage() {
   const router = useRouter();
+  const { t } = useTranslation();
   const user = useAppSelector(selectCurrentUser);
   const userRole = useAppSelector(selectUserRole);
   const [isEditing, setIsEditing] = useState(false);
@@ -56,10 +58,13 @@ export default function ProfilePage() {
 
   // Sync currentImageUrl with auth user state changes
   React.useEffect(() => {
-    if (user?.profileImage?.imageUrl) {
+    if (user?.profileImage?.hasImage && user?.profileImage?.imageUrl) {
       setCurrentImageUrl(user.profileImage.imageUrl);
+    } else {
+      setCurrentImageUrl('');
     }
-  }, [user?.profileImage?.imageUrl]);
+  }, [user?.profileImage?.imageUrl, user?.profileImage?.hasImage]);
+
 
   const {
     register,
@@ -172,8 +177,15 @@ export default function ProfilePage() {
   };
 
   const handleImageUploaded = (imageUrl: string) => {
-    setCurrentImageUrl(imageUrl);
-    setUpdateSuccess(true);
+    if (imageUrl) {
+      setCurrentImageUrl(imageUrl);
+      setUpdateSuccess(true);
+      setUpdateError(null);
+    } else {
+      setCurrentImageUrl('');
+      setUpdateError('Image upload failed. Please try again.');
+      setUpdateSuccess(false);
+    }
   };
 
   const getRoleDisplayName = (role: string) => {
@@ -185,24 +197,29 @@ export default function ProfilePage() {
       case "staff":
         return "Medical Staff";
       case "patient":
-        return "Patient";
+        return t('COMMON.PATIENT');
       default:
         return role;
     }
   };
 
   const getPasswordStrength = (password: string) => {
-    if (!password) return { score: 0, text: "", color: "" };
-    
-    let score = 0;
     const requirements = {
-      length: password.length >= 8,
-      lowercase: /[a-z]/.test(password),
-      uppercase: /[A-Z]/.test(password),
-      number: /\d/.test(password),
-      special: /[@$!%*?&]/.test(password),
+      length: password ? password.length >= 8 : false,
+      lowercase: password ? /[a-z]/.test(password) : false,
+      uppercase: password ? /[A-Z]/.test(password) : false,
+      number: password ? /\d/.test(password) : false,
+      special: password ? /[@$!%*?&]/.test(password) : false,
     };
 
+    if (!password) return { 
+      score: 0, 
+      text: "Very Weak", 
+      color: "text-red-500",
+      requirements
+    };
+    
+    let score = 0;
     Object.values(requirements).forEach(req => req && score++);
 
     const colors = ["text-red-500", "text-red-500", "text-orange-500", "text-yellow-500", "text-green-500"];
@@ -265,13 +282,18 @@ export default function ProfilePage() {
             {/* Profile Image Upload */}
             <div className="flex justify-center mb-6">
               <Suspense fallback={<div className="w-32 h-32 bg-gray-200 rounded-full animate-pulse" />}>
-                <OptimizedImageUpload
-                  userId={user.userId}
-                  currentImageUrl={currentImageUrl}
-                  onImageUploaded={handleImageUploaded}
-                  maxSizeMB={5}
-                  className="flex flex-col items-center"
-                />
+                <div className="flex flex-col items-center">
+                  <OptimizedImageUpload
+                    userId={user.userId}
+                    currentImageUrl={currentImageUrl}
+                    onImageUploaded={handleImageUploaded}
+                    maxSizeMB={5}
+                    className="flex flex-col items-center"
+                  />
+                  <p className="text-xs text-gray-500 mt-2 text-center">
+                    Upload a profile picture (max 5MB)
+                  </p>
+                </div>
               </Suspense>
             </div>
 
@@ -515,7 +537,7 @@ export default function ProfilePage() {
                     size="sm"
                     onClick={() => setIsChangingPassword(!isChangingPassword)}
                   >
-                    {isChangingPassword ? "Cancel" : "Change Password"}
+                    {isChangingPassword ? t('COMMON.CANCEL') : t('COMMON.CHANGE_PASSWORD')}
                   </Button>
                 </div>
 

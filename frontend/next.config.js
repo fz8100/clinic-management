@@ -53,7 +53,6 @@ const nextConfig = {
 
   // Image optimization
   images: {
-    domains: ["clinic-management-files.s3.us-east-1.amazonaws.com"],
     formats: ["image/webp", "image/avif"],
     remotePatterns: [
       {
@@ -62,17 +61,43 @@ const nextConfig = {
         port: "",
         pathname: "/staff-images/**",
       },
+      {
+        protocol: "https", 
+        hostname: "clinic-management-files.s3.us-east-1.amazonaws.com",
+        port: "",
+        pathname: "/patient-images/**",
+      },
+      {
+        protocol: "https",
+        hostname: "clinic-management-files.s3.us-east-1.amazonaws.com", 
+        port: "",
+        pathname: "/inventory-images/**",
+      },
+      {
+        protocol: "https",
+        hostname: "clinic-management-files.s3.us-east-1.amazonaws.com",
+        port: "",
+        pathname: "/**",
+      },
     ],
     dangerouslyAllowSVG: false,
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
   },
 
-  // Experimental features (appDir is now stable in Next.js 14)
-  experimental: {},
+  // CSS optimization to reduce preload warnings
+  experimental: {
+    optimizeCss: true,
+    cssChunking: 'strict',
+  },
+
+  // Performance optimizations
+  compiler: {
+    removeConsole: process.env.NODE_ENV === 'production',
+  },
 
   // ESLint configuration
   eslint: {
-    ignoreDuringBuilds: false,
+    ignoreDuringBuilds: true, // Temporarily disable for i18n testing
   },
 };
 

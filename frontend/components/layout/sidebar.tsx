@@ -25,70 +25,71 @@ import {
 import { Stethoscope, Sparkles } from "lucide-react";
 import type { NavigationItem } from "./types";
 import { designSystem, getColorScheme } from "@/lib/designSystem";
+import { useTranslation } from "@/hooks/useTranslation";
 
-const navigationItems: NavigationItem[] = [
+const getNavigationItems = (t: (key: string) => string): NavigationItem[] => [
   {
-    name: "Dashboard",
+    name: t('NAVIGATION.DASHBOARD'),
     href: "/dashboard",
     icon: HomeIcon,
     roles: ["super_admin", "clinic_admin", "staff", "patient"],
   },
   {
-    name: "Appointments",
+    name: t('NAVIGATION.APPOINTMENTS'),
     href: "/appointments",
     icon: CalendarIcon,
     roles: ["super_admin", "clinic_admin", "staff", "patient"],
     permissions: ["appointments:read", "appointments:write"],
   },
   {
-    name: "Staff",
+    name: t('NAVIGATION.STAFF'),
     href: "/staff",
     icon: UsersIcon,
     roles: ["super_admin", "clinic_admin"],
   },
   {
-    name: "Patients",
+    name: t('NAVIGATION.PATIENTS'),
     href: "/patients",
     icon: UserIcon,
     roles: ["super_admin", "clinic_admin", "staff"],
     permissions: ["patients:read", "patients:write"],
   },
   {
-    name: "Inventory",
+    name: t('NAVIGATION.INVENTORY'),
     href: "/inventory",
     icon: CubeIcon,
     roles: ["super_admin", "clinic_admin"],
     permissions: ["inventory:read", "inventory:write"],
   },
   {
-    name: "Invoices",
+    name: t('NAVIGATION.INVOICES'),
     href: "/invoices",
     icon: DocumentTextIcon,
     roles: ["super_admin", "clinic_admin"],
     permissions: ["invoices:read", "invoices:write", "invoices:complete"],
   },
   {
-    name: "Payments",
+    name: t('NAVIGATION.PAYMENTS'),
     href: "/payments",
     icon: CreditCardIcon,
     roles: ["super_admin", "clinic_admin"],
     permissions: ["payments:read", "payments:write", "payments:complete"],
   },
   {
-    name: "Expenses",
+    name: t('NAVIGATION.EXPENSES'),
     href: "/expenses",
     icon: ArrowTrendingDownIcon,
     roles: ["super_admin", "clinic_admin"],
     permissions: ["expenses:read", "expenses:write"],
   },
   {
-    name: "Communications",
+    name: t('NAVIGATION.COMMUNICATIONS'),
     href: "/communications",
     icon: ChatBubbleLeftRightIcon,
     roles: ["super_admin", "clinic_admin"],
   },
   {
-    name: "My Availability",
+    name: t('NAVIGATION.MY_AVAILABILITY'),
     href: "/availability",
     icon: CalendarIcon,
     roles: ["staff"],
@@ -98,10 +99,12 @@ const navigationItems: NavigationItem[] = [
 export const Sidebar: React.FC = () => {
   const pathname = usePathname();
   const dispatch = useAppDispatch();
+  const { t } = useTranslation();
   const userRole = useAppSelector(selectUserRole);
   const user = useAppSelector(selectCurrentUser);
   const isCollapsed = useAppSelector(selectSidebarCollapsed);
   const isMobileOpen = useAppSelector(selectMobileSidebarOpen);
+  const navigationItems = getNavigationItems(t);
   const filteredItems = navigationItems.filter((item) => {
     if (!userRole) return false;
     
@@ -155,9 +158,9 @@ export const Sidebar: React.FC = () => {
           {!isCollapsed && (
             <div className="ml-4">
               <h1 className="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                ClinicCare
+                {t('NAVIGATION.CLINIC_CARE')}
               </h1>
-              <p className="text-sm text-gray-600 font-medium">Management System</p>
+              <p className="text-sm text-gray-600 font-medium">{t('NAVIGATION.MANAGEMENT_SYSTEM')}</p>
             </div>
           )}
         </div>
@@ -182,7 +185,7 @@ export const Sidebar: React.FC = () => {
                 </p>
                 <p className="text-xs text-gray-600 font-medium bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
                   {user.role === "clinic_admin"
-                    ? "Clinic Administrator"
+                    ? t('NAVIGATION.CLINIC_ADMINISTRATOR')
                     : user.role.replace("_", " ").charAt(0).toUpperCase() +
                       user.role.replace("_", " ").slice(1)}
                 </p>
@@ -269,7 +272,7 @@ export const Sidebar: React.FC = () => {
             {/* Label */}
             {!isCollapsed && (
               <span className="ml-4 text-sm font-semibold">
-                Settings
+                {t('NAVIGATION.SETTINGS')}
               </span>
             )}
             
@@ -297,7 +300,7 @@ export const Sidebar: React.FC = () => {
             {/* Label */}
             {!isCollapsed && (
               <span className="ml-4 text-sm font-semibold">
-                Help & Support
+                {t('NAVIGATION.HELP_SUPPORT')}
               </span>
             )}
             

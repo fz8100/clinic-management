@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { useRegisterMutation } from "@/store/api/authApi";
 import { useAppSelector } from "@/hooks/redux";
 import { selectIsAuthenticated } from "@/store/slices/authSlice";
+import { useTranslation } from "@/hooks/useTranslation";
 import {
   Card,
   CardContent,
@@ -42,6 +43,7 @@ interface RegisterForm {
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { t } = useTranslation();
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -87,13 +89,13 @@ export default function RegisterPage() {
     else feedback.push("a special character (@$!%*?&)");
 
     const colors = ["text-red-500", "text-red-500", "text-orange-500", "text-yellow-500", "text-green-500"];
-    const texts = ["Very Weak", "Weak", "Fair", "Good", "Strong"];
+    const texts = [t('AUTH.PASSWORD_VERY_WEAK'), t('AUTH.PASSWORD_WEAK'), t('AUTH.PASSWORD_FAIR'), t('AUTH.PASSWORD_GOOD'), t('AUTH.PASSWORD_STRONG')];
 
     return {
       score,
-      text: texts[score - 1] || "Very Weak",
+      text: texts[score - 1] || t('AUTH.PASSWORD_VERY_WEAK'),
       color: colors[score - 1] || "text-red-500",
-      feedback: feedback.length > 0 ? `Missing: ${feedback.join(", ")}` : "Great password!"
+      feedback: feedback.length > 0 ? `${t('AUTH.PASSWORD_MISSING')}${feedback.join(", ")}` : t('AUTH.GREAT_PASSWORD')
     };
   };
 
@@ -130,7 +132,7 @@ export default function RegisterPage() {
         const errorMessages = error.data.errors.map((err: any) => err.msg).join(", ");
         setRegistrationError(errorMessages);
       } else {
-        setRegistrationError("Registration failed. Please try again.");
+        setRegistrationError(t('ERRORS.UNKNOWN'));
       }
     }
   };
@@ -148,8 +150,8 @@ export default function RegisterPage() {
             <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-3xl mb-6 shadow-lg shadow-cyan-500/25 hover:shadow-xl hover:shadow-cyan-500/30 transition-all duration-300 hover:scale-105">
               <Stethoscope className="w-10 h-10 text-white" />
             </div>
-            <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">ClinicCare</h1>
-            <p className="text-gray-600 text-lg mt-2">Management System</p>
+            <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">{t('NAVIGATION.CLINIC_CARE')}</h1>
+            <p className="text-gray-600 text-lg mt-2">{t('NAVIGATION.MANAGEMENT_SYSTEM')}</p>
           </div>
 
           <Card className="backdrop-blur-sm bg-gradient-to-br from-green-50/80 to-emerald-50/80 border-0 shadow-2xl shadow-green-500/10">
@@ -159,9 +161,9 @@ export default function RegisterPage() {
                   <CheckCircle className="w-8 h-8 text-white" />
                 </div>
               </div>
-              <CardTitle className="text-2xl font-bold text-green-800 mb-2">Registration Successful!</CardTitle>
+              <CardTitle className="text-2xl font-bold text-green-800 mb-2">{t('AUTH.REGISTRATION_SUCCESSFUL')}</CardTitle>
               <CardDescription className="text-green-700 text-base">
-                Your clinic admin account has been created
+                {t('AUTH.ACCOUNT_CREATED_MESSAGE')}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -228,16 +230,16 @@ export default function RegisterPage() {
           <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-3xl mb-6 shadow-lg shadow-cyan-500/25 hover:shadow-xl hover:shadow-cyan-500/30 transition-all duration-300 hover:scale-105">
             <Stethoscope className="w-10 h-10 text-white" />
           </div>
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">ClinicCare</h1>
-          <p className="text-gray-600 text-lg mt-2">Management System</p>
+          <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">{t('NAVIGATION.CLINIC_CARE')}</h1>
+          <p className="text-gray-600 text-lg mt-2">{t('NAVIGATION.MANAGEMENT_SYSTEM')}</p>
         </div>
 
         {/* Registration Form */}
         <Card className="backdrop-blur-sm bg-white/80 border-0 shadow-2xl shadow-gray-500/10 hover:shadow-3xl hover:shadow-gray-500/15 transition-all duration-500">
           <CardHeader className="text-center pb-6">
-            <CardTitle className="text-2xl font-bold text-gray-900 mb-2">Create Admin Account</CardTitle>
+            <CardTitle className="text-2xl font-bold text-gray-900 mb-2">{t('AUTH.CREATE_ADMIN_ACCOUNT')}</CardTitle>
             <CardDescription className="text-gray-600 text-base">
-              Set up your healthcare practice management system
+              {t('AUTH.SETUP_DESCRIPTION')}
             </CardDescription>
           </CardHeader>
           <CardContent className="px-8 pb-8">
@@ -256,15 +258,15 @@ export default function RegisterPage() {
                 <div className="space-y-2">
                   <label htmlFor="firstName" className="text-sm font-medium flex items-center">
                     <User className="w-4 h-4 mr-1" />
-                    First Name *
+                    {t('AUTH.FIRST_NAME_REQUIRED')}
                   </label>
                   <Input
                     id="firstName"
                     type="text"
-                    placeholder="John"
+                    placeholder={t('FORMS.FIRST_NAME_PLACEHOLDER')}
                     error={errors.firstName?.message}
                     {...formRegister("firstName", {
-                      required: "First name is required",
+                      required: t('VALIDATION.FIRST_NAME_REQUIRED'),
                       minLength: {
                         value: 2,
                         message: "First name must be at least 2 characters",
@@ -280,15 +282,15 @@ export default function RegisterPage() {
                 <div className="space-y-2">
                   <label htmlFor="lastName" className="text-sm font-medium flex items-center">
                     <User className="w-4 h-4 mr-1" />
-                    Last Name *
+                    {t('AUTH.LAST_NAME_REQUIRED')}
                   </label>
                   <Input
                     id="lastName"
                     type="text"
-                    placeholder="Doe"
+                    placeholder={t('FORMS.LAST_NAME_PLACEHOLDER')}
                     error={errors.lastName?.message}
                     {...formRegister("lastName", {
-                      required: "Last name is required",
+                      required: t('VALIDATION.LAST_NAME_REQUIRED'),
                       minLength: {
                         value: 2,
                         message: "Last name must be at least 2 characters",
@@ -305,18 +307,18 @@ export default function RegisterPage() {
               <div className="space-y-2">
                 <label htmlFor="email" className="text-sm font-medium flex items-center">
                   <Mail className="w-4 h-4 mr-1" />
-                  Email Address *
+                  {t('AUTH.EMAIL_ADDRESS_REQUIRED')}
                 </label>
                 <Input
                   id="email"
                   type="email"
-                  placeholder="john.doe@example.com"
+                  placeholder={t('FORMS.EMAIL_PLACEHOLDER')}
                   error={errors.email?.message}
                   {...formRegister("email", {
-                    required: "Email is required",
+                    required: t('VALIDATION.EMAIL_REQUIRED'),
                     pattern: {
                       value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                      message: "Please enter a valid email address",
+                      message: t('VALIDATION.EMAIL_INVALID'),
                     },
                   })}
                 />
@@ -325,12 +327,12 @@ export default function RegisterPage() {
               <div className="space-y-2">
                 <label htmlFor="clinicName" className="text-sm font-medium flex items-center">
                   <Building className="w-4 h-4 mr-1" />
-                  Clinic/Practice Name *
+                  {t('AUTH.CLINIC_NAME_REQUIRED')}
                 </label>
                 <Input
                   id="clinicName"
                   type="text"
-                  placeholder="Central Medical Clinic"
+                  placeholder={t('FORMS.CLINIC_NAME_PLACEHOLDER')}
                   error={errors.clinicName?.message}
                   {...formRegister("clinicName", {
                     required: "Clinic name is required",
@@ -344,12 +346,12 @@ export default function RegisterPage() {
 
               <div className="space-y-2">
                 <label htmlFor="phoneNumber" className="text-sm font-medium">
-                  Phone Number (Optional)
+                  {t('AUTH.PHONE_OPTIONAL')}
                 </label>
                 <Input
                   id="phoneNumber"
                   type="tel"
-                  placeholder="+1 (555) 123-4567"
+                  placeholder={t('FORMS.PHONE_PLACEHOLDER')}
                   error={errors.phoneNumber?.message}
                   {...formRegister("phoneNumber", {
                     pattern: {
@@ -363,19 +365,19 @@ export default function RegisterPage() {
               <div className="space-y-2">
                 <label htmlFor="password" className="text-sm font-medium flex items-center">
                   <Lock className="w-4 h-4 mr-1" />
-                  Password *
+                  {t('AUTH.PASSWORD_REQUIRED')}
                 </label>
                 <div className="relative">
                   <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
-                    placeholder="Enter a secure password"
+                    placeholder={t('FORMS.PASSWORD_PLACEHOLDER')}
                     error={errors.password?.message}
                     {...formRegister("password", {
-                      required: "Password is required",
+                      required: t('VALIDATION.PASSWORD_REQUIRED'),
                       minLength: {
                         value: 8,
-                        message: "Password must be at least 8 characters",
+                        message: t('VALIDATION.PASSWORD_MIN_LENGTH'),
                       },
                       pattern: {
                         value: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/,
@@ -425,18 +427,18 @@ export default function RegisterPage() {
               <div className="space-y-2">
                 <label htmlFor="confirmPassword" className="text-sm font-medium flex items-center">
                   <Lock className="w-4 h-4 mr-1" />
-                  Confirm Password *
+                  {t('AUTH.CONFIRM_PASSWORD_REQUIRED')}
                 </label>
                 <div className="relative">
                   <Input
                     id="confirmPassword"
                     type={showConfirmPassword ? "text" : "password"}
-                    placeholder="Confirm your password"
+                    placeholder={t('FORMS.CONFIRM_PASSWORD_PLACEHOLDER')}
                     error={errors.confirmPassword?.message}
                     {...formRegister("confirmPassword", {
-                      required: "Please confirm your password",
+                      required: t('VALIDATION.CONFIRM_PASSWORD'),
                       validate: (value) =>
-                        value === password || "Passwords do not match",
+                        value === password || t('VALIDATION.PASSWORDS_NO_MATCH'),
                     })}
                   />
                   <Button
@@ -465,12 +467,12 @@ export default function RegisterPage() {
                   {isLoading ? (
                     <>
                       <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                      Creating Account...
+                      {t('AUTH.CREATING_ACCOUNT')}
                     </>
                   ) : (
                     <>
                       <User className="w-4 h-4 mr-2" />
-                      Create Admin Account
+                      {t('AUTH.CREATE_ADMIN_BUTTON')}
                     </>
                   )}
                 </Button>
@@ -483,7 +485,7 @@ export default function RegisterPage() {
                   disabled={isLoading}
                 >
                   <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back to Login
+                  {t('AUTH.BACK_TO_LOGIN')}
                 </Button>
               </div>
             </form>

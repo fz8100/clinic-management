@@ -352,11 +352,15 @@ export const usersApi = createApi({
       { message: string; user: User },
       UpdateProfileRequest
     >({
-      query: (data) => ({
-        url: "/profile",
-        method: "PUT",
-        body: data,
-      }),
+      query: (data) => {
+        // Get current user ID from state - this will be handled by the endpoint
+        // We'll use a special endpoint pattern that gets the user ID from auth context
+        return {
+          url: "/me", // Use /me to indicate current user
+          method: "PUT", 
+          body: data,
+        };
+      },
       invalidatesTags: ["UserList"],
       async onQueryStarted(data, { dispatch, queryFulfilled, getState }) {
         try {
@@ -366,7 +370,7 @@ export const usersApi = createApi({
           const currentUser = state.auth.user;
           
           if (currentUser && result.user) {
-            // Update user in auth slice with the new profile data
+            // Update user in auth slice with the new profile data including image
             dispatch(updateUser(result.user));
           }
         } catch (error) {

@@ -4,6 +4,7 @@ import React, { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { useResetPasswordMutation, useVerifyResetTokenQuery } from "@/store/api/authApi";
+import { useTranslation } from "@/hooks/useTranslation";
 import {
   Card,
   CardContent,
@@ -23,6 +24,7 @@ interface ResetPasswordForm {
 
 function ResetPasswordContent() {
   const router = useRouter();
+  const { t } = useTranslation();
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
   
@@ -72,7 +74,7 @@ function ResetPasswordContent() {
     } catch (error: any) {
       console.error('Reset password error:', error);
       setResetError(
-        error.data?.error || "Failed to reset password. Please try again."
+        error.data?.error || t('ERRORS.FAILED_TO')
       );
     }
   };
@@ -99,13 +101,13 @@ function ResetPasswordContent() {
     else feedback.push("a special character (@$!%*?&)");
 
     const colors = ["text-red-500", "text-red-500", "text-orange-500", "text-yellow-500", "text-green-500"];
-    const texts = ["Very Weak", "Weak", "Fair", "Good", "Strong"];
+    const texts = [t('AUTH.PASSWORD_VERY_WEAK'), t('AUTH.PASSWORD_WEAK'), t('AUTH.PASSWORD_FAIR'), t('AUTH.PASSWORD_GOOD'), t('AUTH.PASSWORD_STRONG')];
 
     return {
       score,
-      text: texts[score - 1] || "Very Weak",
+      text: texts[score - 1] || t('AUTH.PASSWORD_VERY_WEAK'),
       color: colors[score - 1] || "text-red-500",
-      feedback: feedback.length > 0 ? `Missing: ${feedback.join(", ")}` : "Great password!"
+      feedback: feedback.length > 0 ? `${t('AUTH.PASSWORD_MISSING')}${feedback.join(", ")}` : t('AUTH.GREAT_PASSWORD')
     };
   };
 
@@ -120,7 +122,7 @@ function ResetPasswordContent() {
             <CardContent className="pt-6">
               <div className="text-center space-y-4">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cyan-500 mx-auto" />
-                <p className="text-muted-foreground">Verifying reset token...</p>
+                <p className="text-muted-foreground">{t('AUTH.VERIFYING_RESET_TOKEN')}</p>
               </div>
             </CardContent>
           </Card>
@@ -149,7 +151,7 @@ function ResetPasswordContent() {
                   <AlertCircle className="w-8 h-8 text-red-600" />
                 </div>
               </div>
-              <CardTitle className="text-red-800">Invalid Reset Link</CardTitle>
+              <CardTitle className="text-red-800">{t('AUTH.INVALID_RESET_LINK')}</CardTitle>
               <CardDescription className="text-red-700">
                 This password reset link is invalid or has expired
               </CardDescription>
@@ -169,7 +171,7 @@ function ResetPasswordContent() {
                   className="flex-1"
                 >
                   <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back to Login
+                  {t('AUTH.BACK_TO_LOGIN')}
                 </Button>
                 <Button
                   onClick={() => router.push("/auth/forgot-password")}
@@ -205,9 +207,9 @@ function ResetPasswordContent() {
                   <CheckCircle className="w-8 h-8 text-green-600" />
                 </div>
               </div>
-              <CardTitle className="text-green-800">Password Reset Successful</CardTitle>
+              <CardTitle className="text-green-800">{t('AUTH.PASSWORD_RESET_SUCCESS')}</CardTitle>
               <CardDescription className="text-green-700">
-                Your password has been successfully updated
+                {t('AUTH.PASSWORD_UPDATED_MESSAGE')}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -222,7 +224,7 @@ function ResetPasswordContent() {
                 onClick={() => router.push("/auth/login")}
                 className="w-full"
               >
-                Continue to Login
+                {t('AUTH.CONTINUE_TO_LOGIN')}
               </Button>
             </CardContent>
           </Card>
@@ -247,12 +249,12 @@ function ResetPasswordContent() {
         {/* Reset Password Form */}
         <Card>
           <CardHeader className="text-center">
-            <CardTitle>Set New Password</CardTitle>
+            <CardTitle>{t('AUTH.SET_NEW_PASSWORD')}</CardTitle>
             <CardDescription>
               {tokenData?.userName && (
                 <>Hello {tokenData.userName}, </>
               )}
-              please enter your new secure password
+              {t('AUTH.NEW_PASSWORD_DESCRIPTION')}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -278,13 +280,13 @@ function ResetPasswordContent() {
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               <div className="space-y-2">
                 <label htmlFor="newPassword" className="text-sm font-medium">
-                  New Password
+                  {t('AUTH.NEW_PASSWORD')}
                 </label>
                 <div className="relative">
                   <Input
                     id="newPassword"
                     type={showPassword ? "text" : "password"}
-                    placeholder="Enter your new password"
+                    placeholder={t('AUTH.ENTER_NEW_PASSWORD_PLACEHOLDER')}
                     error={errors.newPassword?.message}
                     {...register("newPassword", {
                       required: "Password is required",
@@ -339,13 +341,13 @@ function ResetPasswordContent() {
 
               <div className="space-y-2">
                 <label htmlFor="confirmPassword" className="text-sm font-medium">
-                  Confirm New Password
+                  {t('AUTH.CONFIRM_NEW_PASSWORD')}
                 </label>
                 <div className="relative">
                   <Input
                     id="confirmPassword"
                     type={showConfirmPassword ? "text" : "password"}
-                    placeholder="Confirm your new password"
+                    placeholder={t('AUTH.CONFIRM_NEW_PASSWORD_PLACEHOLDER')}
                     error={errors.confirmPassword?.message}
                     {...register("confirmPassword", {
                       required: "Please confirm your password",
@@ -379,12 +381,12 @@ function ResetPasswordContent() {
                   {isResetting ? (
                     <>
                       <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                      Resetting Password...
+                      {t('AUTH.RESETTING_PASSWORD')}
                     </>
                   ) : (
                     <>
                       <Lock className="w-4 h-4 mr-2" />
-                      Reset Password
+                      {t('AUTH.RESET_PASSWORD_BUTTON')}
                     </>
                   )}
                 </Button>
@@ -397,7 +399,7 @@ function ResetPasswordContent() {
                   disabled={isResetting}
                 >
                   <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back to Login
+                  {t('AUTH.BACK_TO_LOGIN')}
                 </Button>
               </div>
             </form>
@@ -407,7 +409,7 @@ function ResetPasswordContent() {
         {/* Security Requirements */}
         <Card className="border-gray-200 bg-gray-50">
           <CardHeader>
-            <CardTitle className="text-sm">Password Requirements</CardTitle>
+            <CardTitle className="text-sm">{t('AUTH.PASSWORD_REQUIREMENTS')}</CardTitle>
           </CardHeader>
           <CardContent className="pt-0">
             <div className="space-y-2 text-sm">

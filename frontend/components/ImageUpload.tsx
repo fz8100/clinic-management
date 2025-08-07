@@ -73,11 +73,12 @@ export default function ImageUpload({
       // Refetch the image to get the new signed URL
       const imageResult = await refetchImage();
       
-      if (imageResult.data?.signedUrl) {
-        onImageUploaded(imageResult.data.signedUrl);
+      if (imageResult.data?.imageUrl) {
+        onImageUploaded(imageResult.data.imageUrl);
         toast.success("Profile image uploaded successfully!");
       } else {
-        // Fallback: use preview URL if signed URL not available immediately
+        console.warn('No imageUrl returned from server, using preview URL');
+        // Fallback: use preview URL if server URL not available immediately
         onImageUploaded(previewUrl || '');
         toast.success("Profile image uploaded successfully!");
       }

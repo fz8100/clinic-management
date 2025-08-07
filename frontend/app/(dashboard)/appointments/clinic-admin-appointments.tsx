@@ -4,6 +4,7 @@ import React, { useState, useMemo, useCallback } from "react";
 import { View } from "react-big-calendar";
 import moment from "moment";
 import { useRouter } from "next/navigation";
+import { useTranslation } from "@/hooks/useTranslation";
 import { useAppSelector } from "@/hooks/redux";
 import { selectUserClinic } from "@/store/slices/authSlice";
 import { useCalendarData } from "./hooks/useCalendarData";
@@ -34,6 +35,7 @@ import { AppointmentNavigation } from "@/components/navigation/InnerNavigation";
 
 
 export default function AppointmentsPage() {
+  const { t } = useTranslation();
   // Inject calendar styles using extracted utility
   React.useEffect(() => {
     injectCalendarStyles();
@@ -104,14 +106,14 @@ export default function AppointmentsPage() {
     <div className="space-y-6 p-4 md:p-6">
       {/* Modern Header */}
       <ModernPageHeader
-        title="Appointments Calendar"
-        description="Manage clinic appointments and staff availability with our comprehensive scheduling system"
+        title={t('APPOINTMENTS.APPOINTMENTS_CALENDAR')}
+        description={t('APPOINTMENTS.APPOINTMENTS_DESCRIPTION')}
         icon={CalendarIconLucide}
         variant="primary"
         stats={[
-          { label: "Total Appointments", value: appointmentEvents.length },
+          { label: t('APPOINTMENTS.TOTAL'), value: appointmentEvents.length },
           {
-            label: "Today's Appointments",
+            label: t('APPOINTMENTS.TODAY_SCHEDULED'),
             value: appointmentEvents.filter((apt) =>
               moment(apt.start).isSame(moment(), "day")
             ).length,
@@ -124,7 +126,7 @@ export default function AppointmentsPage() {
             size="lg"
           >
             <PlusIcon className="h-4 w-4 mr-2" />
-            New Appointment
+            {t('APPOINTMENTS.NEW')}
           </ButtonLink>
         }
       />
@@ -132,9 +134,9 @@ export default function AppointmentsPage() {
       {/* Modern Statistics Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-6">
         <ModernStatsCard
-          title="Total Appointments"
+          title={t('APPOINTMENTS.TOTAL')}
           value={appointmentEvents.length}
-          description="All scheduled appointments"
+          description={t('APPOINTMENTS.ALL_SCHEDULED')}
           icon={CalendarIconLucide}
           variant="primary"
           trend={{
@@ -152,13 +154,13 @@ export default function AppointmentsPage() {
           }}
         />
         <ModernStatsCard
-          title="Today's Schedule"
+          title={t('APPOINTMENTS.TODAY_SCHEDULE')}
           value={
             appointmentEvents.filter((apt) =>
               moment(apt.start).isSame(moment(), "day")
             ).length
           }
-          description="Scheduled for today"
+          description={t('APPOINTMENTS.TODAY_SCHEDULED')}
           icon={Clock}
           variant="success"
           trend={{
@@ -173,14 +175,14 @@ export default function AppointmentsPage() {
           }}
         />
         <ModernStatsCard
-          title="Active Staff"
+          title={t('APPOINTMENTS.ACTIVE_STAFF')}
           value={staffMembers.length}
-          description="Available for appointments"
+          description={t('APPOINTMENTS.AVAILABLE_STAFF')}
           icon={Users}
           variant="info"
         />
         <ModernStatsCard
-          title="Completion Rate"
+          title={t('APPOINTMENTS.COMPLETION_RATE')}
           value={`${
             appointmentEvents.length > 0
               ? Math.round(
@@ -191,7 +193,7 @@ export default function AppointmentsPage() {
                 )
               : 0
           }%`}
-          description="Successfully completed"
+          description={t('APPOINTMENTS.SUCCESSFULLY_COMPLETED')}
           icon={Activity}
           variant="warning"
           trend={{

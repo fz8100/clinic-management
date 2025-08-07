@@ -30,23 +30,46 @@ export const viewport: Viewport = {
   themeColor: "#06b6d4",
 };
 
+interface RootLayoutProps {
+  children: React.ReactNode;
+  params?: { locale?: string };
+}
+
 export default function RootLayout({
   children,
-}: {
-  children: React.ReactNode;
-}) {
+  params,
+}: RootLayoutProps) {
+  const locale = params?.locale || 'en';
+  const isRTL = ['ar', 'he', 'fa', 'ur'].includes(locale);
+
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={locale} dir={isRTL ? 'rtl' : 'ltr'} suppressHydrationWarning>
       <head>
         <meta httpEquiv="X-Content-Type-Options" content="nosniff" />
         <meta httpEquiv="X-Frame-Options" content="DENY" />
         <meta httpEquiv="X-XSS-Protection" content="1; mode=block" />
         <meta name="referrer" content="strict-origin-when-cross-origin" />
+        {/* Add RTL styles if needed */}
+        {isRTL && (
+          <style dangerouslySetInnerHTML={{
+            __html: `
+              body {
+                direction: rtl !important;
+                text-align: right !important;
+              }
+              .ltr-force {
+                direction: ltr !important;
+                text-align: left !important;
+              }
+            `
+          }} />
+        )}
       </head>
       <body
         className={cn(
           poppins.className,
-          "min-h-screen bg-background font-sans antialiased bg-gray-100"
+          "min-h-screen bg-background font-sans antialiased bg-gray-100",
+          isRTL && "rtl"
         )}
       >
         <Providers>

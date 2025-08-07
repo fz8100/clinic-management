@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useAppSelector } from "@/hooks/redux";
+import { useTranslation } from "@/hooks/useTranslation";
 import {
   selectUserRole,
   selectCurrentUser,
@@ -76,6 +77,7 @@ const appointmentStatusData = [
 
 export default function ClinicAdminDashboard() {
   const router = useRouter();
+  const { t } = useTranslation();
   const userRole = useAppSelector(selectUserRole);
   const user = useAppSelector(selectCurrentUser);
   const clinicId = useAppSelector(selectUserClinic);
@@ -640,15 +642,15 @@ export default function ClinicAdminDashboard() {
                           <p className="text-sm font-medium">
                             {patientsData?.patients?.find(
                               (p) => p.patientId === appointment.patientId
-                            )?.firstName || "Unknown"}{" "}
+                            )?.firstName || t('COMMON.UNKNOWN')}{" "}
                             {patientsData?.patients?.find(
                               (p) => p.patientId === appointment.patientId
-                            )?.lastName || "Patient"}
+                            )?.lastName || t('COMMON.PATIENT')}
                           </p>
                           <p className="text-xs text-muted-foreground">
                             {staffData?.users?.find(
                               (s) => s.userId === appointment.staffId
-                            )?.firstName || "Staff"}{" "}
+                            )?.firstName || t('COMMON.STAFF_MEMBER')}{" "}
                             • {appointment.type}
                           </p>
                         </div>

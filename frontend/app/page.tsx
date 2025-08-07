@@ -2,6 +2,7 @@
 
 import React from "react";
 import { useRouter } from "next/navigation";
+import { useTranslation } from "@/hooks/useTranslation";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -37,78 +38,79 @@ import {
 
 export default function LandingPage() {
   const router = useRouter();
+  const { t } = useTranslation();
 
   const features = [
     {
       icon: <Users className="h-8 w-8" />,
-      title: "Patient Management",
-      description: "Complete patient records with HIPAA-compliant data security and easy access to medical histories.",
+      title: t('LANDING.FEATURES.PATIENT_MANAGEMENT'),
+      description: t('LANDING.FEATURES.PATIENT_MANAGEMENT_DESC'),
     },
     {
       icon: <Calendar className="h-8 w-8" />,
-      title: "Smart Scheduling",
-      description: "Automated appointment booking with conflict detection, reminders, and staff availability tracking.",
+      title: t('LANDING.FEATURES.SMART_SCHEDULING'),
+      description: t('LANDING.FEATURES.SMART_SCHEDULING_DESC'),
     },
     {
       icon: <FileText className="h-8 w-8" />,
-      title: "Electronic Health Records",
-      description: "Comprehensive EHR system with treatment notes, prescriptions, and secure file management.",
+      title: t('LANDING.FEATURES.ELECTRONIC_HEALTH_RECORDS'),
+      description: t('LANDING.FEATURES.EHR_DESC'),
     },
     {
       icon: <BarChart3 className="h-8 w-8" />,
-      title: "Analytics & Reporting",
-      description: "Real-time insights into practice performance, revenue tracking, and patient engagement metrics.",
+      title: t('LANDING.FEATURES.ANALYTICS_REPORTING'),
+      description: t('LANDING.FEATURES.ANALYTICS_DESC'),
     },
     {
       icon: <Shield className="h-8 w-8" />,
-      title: "HIPAA Compliance",
-      description: "Built-in security measures with audit trails, encryption, and compliance monitoring.",
+      title: t('LANDING.FEATURES.HIPAA_COMPLIANCE'),
+      description: t('LANDING.FEATURES.HIPAA_DESC'),
     },
     {
       icon: <Smartphone className="h-8 w-8" />,
-      title: "Mobile Access",
-      description: "Access your practice management system from anywhere with our responsive mobile interface.",
+      title: t('LANDING.FEATURES.MOBILE_ACCESS'),
+      description: t('LANDING.FEATURES.MOBILE_DESC'),
     },
   ];
 
   const benefits = [
-    "Reduce administrative overhead by up to 60%",
-    "Improve patient satisfaction with streamlined workflows",
-    "Ensure 100% HIPAA compliance with automated audits",
-    "Increase revenue with optimized billing and scheduling",
-    "Enhance care coordination across your entire team",
-    "Access real-time analytics for better decision making",
+    t('LANDING.BENEFITS.REDUCE_OVERHEAD'),
+    t('LANDING.BENEFITS.PATIENT_SATISFACTION'),
+    t('LANDING.BENEFITS.HIPAA_COMPLIANCE_BENEFIT'),
+    t('LANDING.BENEFITS.INCREASE_REVENUE'),
+    t('LANDING.BENEFITS.CARE_COORDINATION'),
+    t('LANDING.BENEFITS.REAL_TIME_ANALYTICS'),
   ];
 
   const testimonials = [
     {
-      name: "Dr. Sarah Johnson",
-      role: "Family Medicine Physician",
-      practice: "Johnson Family Health",
-      content: "ClinicCare has transformed how we manage our practice. The intuitive interface and comprehensive features have saved us hours every day.",
+      name: t('LANDING.TESTIMONIALS.DR_SARAH_JOHNSON_NAME'),
+      role: t('LANDING.TESTIMONIALS.DR_SARAH_ROLE'),
+      practice: t('LANDING.TESTIMONIALS.DR_SARAH_PRACTICE'),
+      content: t('LANDING.TESTIMONIALS.DR_SARAH_TESTIMONIAL'),
       rating: 5,
     },
     {
-      name: "Michael Chen",
-      role: "Practice Administrator",
-      practice: "Central Medical Group",
-      content: "The reporting and analytics features give us insights we never had before. Our efficiency has improved dramatically since implementing ClinicCare.",
+      name: t('LANDING.TESTIMONIALS.MICHAEL_CHEN_NAME'),
+      role: t('LANDING.TESTIMONIALS.MICHAEL_ROLE'),
+      practice: t('LANDING.TESTIMONIALS.MICHAEL_PRACTICE'),
+      content: t('LANDING.TESTIMONIALS.MICHAEL_TESTIMONIAL'),
       rating: 5,
     },
     {
-      name: "Dr. Amanda Rodriguez",
-      role: "Pediatrician",
-      practice: "Sunshine Pediatrics",
-      content: "Patient management has never been easier. The HIPAA compliance features give us peace of mind while the interface keeps our team productive.",
+      name: t('LANDING.TESTIMONIALS.DR_AMANDA_NAME'),
+      role: t('LANDING.TESTIMONIALS.DR_AMANDA_ROLE'),
+      practice: t('LANDING.TESTIMONIALS.DR_AMANDA_PRACTICE'),
+      content: t('LANDING.TESTIMONIALS.DR_AMANDA_TESTIMONIAL'),
       rating: 5,
     },
   ];
 
   const stats = [
-    { value: "10,000+", label: "Healthcare Providers" },
-    { value: "500,000+", label: "Patients Managed" },
-    { value: "99.9%", label: "Uptime Guarantee" },
-    { value: "24/7", label: "Support Available" },
+    { value: t('LANDING.HERO.STATS_PROVIDERS_VALUE'), label: t('LANDING.HERO.STATS_HEALTHCARE_PROVIDERS') },
+    { value: t('LANDING.HERO.STATS_PATIENTS_VALUE'), label: t('LANDING.HERO.STATS_PATIENTS_MANAGED') },
+    { value: t('LANDING.HERO.STATS_UPTIME_VALUE'), label: t('LANDING.HERO.STATS_UPTIME_GUARANTEE') },
+    { value: t('LANDING.HERO.STATS_SUPPORT_VALUE'), label: t('LANDING.HERO.STATS_SUPPORT_AVAILABLE') },
   ];
 
   return (
@@ -121,23 +123,23 @@ export default function LandingPage() {
               <Stethoscope className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="font-bold text-xl text-foreground">ClinicCare</h1>
-              <p className="text-xs text-muted-foreground">Healthcare Management</p>
+              <h1 className="font-bold text-xl text-foreground">{t('NAVIGATION.CLINIC_CARE')}</h1>
+              <p className="text-xs text-muted-foreground">{t('LANDING.FOOTER.HEALTHCARE_MANAGEMENT')}</p>
             </div>
           </div>
 
           <nav className="hidden md:flex items-center space-x-8">
             <a href="#features" className="text-sm font-medium hover:text-cyan-600 transition-colors">
-              Features
+              {t('LANDING.HEADER.FEATURES')}
             </a>
             <a href="#benefits" className="text-sm font-medium hover:text-cyan-600 transition-colors">
-              Benefits
+              {t('LANDING.HEADER.BENEFITS')}
             </a>
             <a href="#testimonials" className="text-sm font-medium hover:text-cyan-600 transition-colors">
-              Testimonials
+              {t('LANDING.HEADER.TESTIMONIALS')}
             </a>
             <a href="#pricing" className="text-sm font-medium hover:text-cyan-600 transition-colors">
-              Pricing
+              {t('LANDING.HEADER.PRICING')}
             </a>
           </nav>
 
@@ -146,12 +148,12 @@ export default function LandingPage() {
               variant="ghost"
               onClick={() => router.push("/auth/login")}
             >
-              Sign In
+              {t('LANDING.HEADER.SIGN_IN')}
             </Button>
             <Button
               onClick={() => router.push("/auth/register")}
             >
-              Get Started
+              {t('LANDING.HEADER.GET_STARTED')}
             </Button>
           </div>
         </div>
@@ -162,17 +164,16 @@ export default function LandingPage() {
         <div className="container mx-auto text-center max-w-4xl">
           <Badge variant="secondary" className="mb-6">
             <Award className="w-4 h-4 mr-2" />
-            HIPAA Compliant Healthcare Management
+            {t('LANDING.HERO.HIPAA_COMPLIANT_BADGE')}
           </Badge>
           
           <h1 className="text-4xl md:text-6xl font-bold text-foreground mb-6 leading-tight">
-            Transform Your Healthcare Practice with 
-            <span className="text-cyan-600"> ClinicCare</span>
+            {t('LANDING.HERO.MAIN_TITLE')}
+            <span className="text-cyan-600"> {t('LANDING.HERO.CLINIC_CARE_HIGHLIGHT')}</span>
           </h1>
           
           <p className="text-xl text-muted-foreground mb-8 leading-relaxed">
-            Streamline patient management, appointments, and medical records with our comprehensive, 
-            HIPAA-compliant healthcare management system trusted by thousands of providers.
+            {t('LANDING.HERO.DESCRIPTION')}
           </p>
           
           <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
@@ -181,7 +182,7 @@ export default function LandingPage() {
               className="text-lg px-8 py-4"
               onClick={() => router.push("/auth/register")}
             >
-              Start Free Trial
+              {t('LANDING.HERO.START_FREE_TRIAL')}
               <ArrowRight className="ml-2 h-5 w-5" />
             </Button>
             <Button 
@@ -191,7 +192,7 @@ export default function LandingPage() {
               onClick={() => router.push("/auth/login")}
             >
               <Calendar className="mr-2 h-5 w-5" />
-              Schedule Demo
+              {t('LANDING.HERO.SCHEDULE_DEMO')}
             </Button>
           </div>
 
@@ -212,11 +213,10 @@ export default function LandingPage() {
         <div className="container mx-auto max-w-6xl">
           <div className="text-center mb-16">
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-              Everything You Need to Run Your Practice
+              {t('LANDING.FEATURES.SECTION_TITLE')}
             </h2>
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-              Our comprehensive suite of tools helps healthcare providers deliver better care 
-              while reducing administrative burden.
+              {t('LANDING.FEATURES.SECTION_DESCRIPTION')}
             </p>
           </div>
 
@@ -246,11 +246,10 @@ export default function LandingPage() {
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <div>
               <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-6">
-                Why Healthcare Providers Choose ClinicCare
+                {t('LANDING.BENEFITS.SECTION_TITLE')}
               </h2>
               <p className="text-lg text-muted-foreground mb-8">
-                Join thousands of healthcare providers who have transformed their practice 
-                management with our comprehensive, secure, and user-friendly platform.
+                {t('LANDING.BENEFITS.SECTION_DESCRIPTION')}
               </p>
               
               <div className="space-y-4">
@@ -269,11 +268,11 @@ export default function LandingPage() {
                   size="lg"
                   onClick={() => router.push("/auth/register")}
                 >
-                  Get Started Today
+                  {t('LANDING.BENEFITS.GET_STARTED_TODAY')}
                 </Button>
                 <div className="flex items-center text-sm text-muted-foreground">
                   <Shield className="w-4 h-4 mr-2" />
-                  HIPAA Compliant & Secure
+                  {t('LANDING.BENEFITS.HIPAA_COMPLIANT_SECURE')}
                 </div>
               </div>
             </div>
@@ -286,8 +285,8 @@ export default function LandingPage() {
                       <Lock className="w-5 h-5 text-blue-600" />
                     </div>
                     <div>
-                      <div className="font-semibold">Secure</div>
-                      <div className="text-sm text-muted-foreground">End-to-end encryption</div>
+                      <div className="font-semibold">{t('LANDING.BENEFITS.SECURE')}</div>
+                      <div className="text-sm text-muted-foreground">{t('LANDING.BENEFITS.END_TO_END_ENCRYPTION')}</div>
                     </div>
                   </div>
                 </Card>
@@ -298,8 +297,8 @@ export default function LandingPage() {
                       <Zap className="w-5 h-5 text-green-600" />
                     </div>
                     <div>
-                      <div className="font-semibold">Fast</div>
-                      <div className="text-sm text-muted-foreground">Lightning-fast performance</div>
+                      <div className="font-semibold">{t('LANDING.BENEFITS.FAST')}</div>
+                      <div className="text-sm text-muted-foreground">{t('LANDING.BENEFITS.LIGHTNING_FAST_PERFORMANCE')}</div>
                     </div>
                   </div>
                 </Card>
@@ -312,8 +311,8 @@ export default function LandingPage() {
                       <Globe className="w-5 h-5 text-purple-600" />
                     </div>
                     <div>
-                      <div className="font-semibold">Accessible</div>
-                      <div className="text-sm text-muted-foreground">Access from anywhere</div>
+                      <div className="font-semibold">{t('LANDING.BENEFITS.ACCESSIBLE')}</div>
+                      <div className="text-sm text-muted-foreground">{t('LANDING.BENEFITS.ACCESS_FROM_ANYWHERE')}</div>
                     </div>
                   </div>
                 </Card>
@@ -324,8 +323,8 @@ export default function LandingPage() {
                       <TrendingUp className="w-5 h-5 text-orange-600" />
                     </div>
                     <div>
-                      <div className="font-semibold">Scalable</div>
-                      <div className="text-sm text-muted-foreground">Grows with your practice</div>
+                      <div className="font-semibold">{t('LANDING.BENEFITS.SCALABLE')}</div>
+                      <div className="text-sm text-muted-foreground">{t('LANDING.BENEFITS.GROWS_WITH_PRACTICE')}</div>
                     </div>
                   </div>
                 </Card>
@@ -340,10 +339,10 @@ export default function LandingPage() {
         <div className="container mx-auto max-w-6xl">
           <div className="text-center mb-16">
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-              Trusted by Healthcare Professionals
+              {t('LANDING.TESTIMONIALS.SECTION_TITLE')}
             </h2>
             <p className="text-xl text-muted-foreground">
-              See what healthcare providers are saying about ClinicCare
+              {t('LANDING.TESTIMONIALS.SECTION_DESCRIPTION')}
             </p>
           </div>
 
@@ -376,11 +375,10 @@ export default function LandingPage() {
         <div className="container mx-auto max-w-4xl text-center">
           <div className="bg-gradient-to-r from-cyan-500 to-blue-600 rounded-3xl p-12 text-white">
             <h2 className="text-3xl md:text-4xl font-bold mb-6">
-              Ready to Transform Your Practice?
+              {t('LANDING.CTA.TITLE')}
             </h2>
             <p className="text-xl mb-8 opacity-90">
-              Join thousands of healthcare providers who trust ClinicCare with their practice management.
-              Start your free trial today and experience the difference.
+              {t('LANDING.CTA.DESCRIPTION')}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Button 
@@ -389,7 +387,7 @@ export default function LandingPage() {
                 className="text-lg px-8 py-4"
                 onClick={() => router.push("/auth/register")}
               >
-                Start Free 30-Day Trial
+                {t('LANDING.CTA.START_FREE_TRIAL')}
               </Button>
               <Button 
                 size="lg" 
@@ -397,11 +395,11 @@ export default function LandingPage() {
                 className="text-lg px-8 py-4 border-white text-white hover:bg-white hover:text-cyan-600"
               >
                 <Phone className="mr-2 h-5 w-5" />
-                Call (555) 123-4567
+                {t('LANDING.CTA.CALL_PHONE')}
               </Button>
             </div>
             <p className="text-sm mt-6 opacity-75">
-              No credit card required • HIPAA compliant • 24/7 support
+              {t('LANDING.CTA.NO_CREDIT_CARD')}
             </p>
           </div>
         </div>
@@ -417,60 +415,60 @@ export default function LandingPage() {
                   <Stethoscope className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-lg">ClinicCare</h3>
-                  <p className="text-xs text-muted-foreground">Healthcare Management</p>
+                  <h3 className="font-bold text-lg">{t('NAVIGATION.CLINIC_CARE')}</h3>
+                  <p className="text-xs text-muted-foreground">{t('LANDING.FOOTER.HEALTHCARE_MANAGEMENT')}</p>
                 </div>
               </div>
               <p className="text-muted-foreground text-sm mb-4">
-                Empowering healthcare providers with secure, efficient, and comprehensive practice management solutions.
+                {t('LANDING.FOOTER.DESCRIPTION')}
               </p>
               <div className="flex items-center space-x-2 text-sm text-muted-foreground">
                 <Shield className="w-4 h-4" />
-                <span>HIPAA Compliant</span>
+                <span>{t('LANDING.FOOTER.HIPAA_COMPLIANT')}</span>
               </div>
             </div>
 
             <div>
-              <h4 className="font-semibold mb-4">Product</h4>
+              <h4 className="font-semibold mb-4">{t('LANDING.FOOTER.PRODUCT')}</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><a href="#features" className="hover:text-foreground transition-colors">Features</a></li>
-                <li><a href="#pricing" className="hover:text-foreground transition-colors">Pricing</a></li>
-                <li><a href="#" className="hover:text-foreground transition-colors">Security</a></li>
-                <li><a href="#" className="hover:text-foreground transition-colors">Integrations</a></li>
+                <li><a href="#features" className="hover:text-foreground transition-colors">{t('LANDING.FOOTER.FEATURES')}</a></li>
+                <li><a href="#pricing" className="hover:text-foreground transition-colors">{t('LANDING.FOOTER.PRICING')}</a></li>
+                <li><a href="#" className="hover:text-foreground transition-colors">{t('LANDING.FOOTER.SECURITY')}</a></li>
+                <li><a href="#" className="hover:text-foreground transition-colors">{t('LANDING.FOOTER.INTEGRATIONS')}</a></li>
               </ul>
             </div>
 
             <div>
-              <h4 className="font-semibold mb-4">Support</h4>
+              <h4 className="font-semibold mb-4">{t('LANDING.FOOTER.SUPPORT')}</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><a href="#" className="hover:text-foreground transition-colors">Help Center</a></li>
-                <li><a href="#" className="hover:text-foreground transition-colors">Documentation</a></li>
-                <li><a href="#" className="hover:text-foreground transition-colors">Training</a></li>
-                <li><a href="#" className="hover:text-foreground transition-colors">Contact Us</a></li>
+                <li><a href="#" className="hover:text-foreground transition-colors">{t('LANDING.FOOTER.HELP_CENTER')}</a></li>
+                <li><a href="#" className="hover:text-foreground transition-colors">{t('LANDING.FOOTER.DOCUMENTATION')}</a></li>
+                <li><a href="#" className="hover:text-foreground transition-colors">{t('LANDING.FOOTER.TRAINING')}</a></li>
+                <li><a href="#" className="hover:text-foreground transition-colors">{t('LANDING.FOOTER.CONTACT_US')}</a></li>
               </ul>
             </div>
 
             <div>
-              <h4 className="font-semibold mb-4">Contact</h4>
+              <h4 className="font-semibold mb-4">{t('LANDING.FOOTER.CONTACT')}</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li className="flex items-center">
                   <Phone className="w-4 h-4 mr-2" />
-                  (555) 123-4567
+                  {t('LANDING.FOOTER.PHONE_LABEL')}
                 </li>
                 <li className="flex items-center">
                   <Mail className="w-4 h-4 mr-2" />
-                  support@cliniccare.com
+                  {t('LANDING.FOOTER.EMAIL_LABEL')}
                 </li>
                 <li className="flex items-center">
                   <Clock className="w-4 h-4 mr-2" />
-                  24/7 Support
+                  {t('LANDING.FOOTER.SUPPORT_HOURS')}
                 </li>
               </ul>
             </div>
           </div>
 
           <div className="border-t mt-8 pt-8 text-center text-sm text-muted-foreground">
-            <p>&copy; 2024 ClinicCare. All rights reserved. | Privacy Policy | Terms of Service | HIPAA Compliance</p>
+            <p>{t('LANDING.FOOTER.COPYRIGHT')}</p>
           </div>
         </div>
       </footer>

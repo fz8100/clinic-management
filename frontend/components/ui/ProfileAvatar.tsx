@@ -79,8 +79,12 @@ export default function ProfileAvatar({
     profileImage: undefined
   };
 
-  const imageUrl = userData.profileImage?.imageUrl;
   const hasImage = userData.profileImage?.hasImage ?? false;
+  const rawImageUrl = userData.profileImage?.imageUrl;
+  
+  // Only use imageUrl if hasImage is true AND we have a valid URL
+  const imageUrl = hasImage && rawImageUrl && rawImageUrl.startsWith('https://') ? rawImageUrl : null;
+  
 
   // Generate initials from name
   const getInitials = (first: string, last: string) => {
@@ -108,11 +112,13 @@ export default function ProfileAvatar({
   }, [isExpiringSoon, userData.userId, onImageExpiringSoon]);
 
   useEffect(() => {
-    if (!imageUrl || !hasImage) {
+    // If backend says hasImage is false or we don't have a valid URL, show fallback immediately
+    if (!hasImage || !imageUrl) {
       setIsLoading(false);
       setHasError(true);
       setImageLoaded(false);
     } else {
+      // Reset states to allow image loading to proceed
       setIsLoading(true);
       setHasError(false);
       setImageLoaded(false);
@@ -131,12 +137,17 @@ export default function ProfileAvatar({
     setImageLoaded(false);
     
     if (!suppressErrors && process.env.NODE_ENV === 'development') {
-      console.warn(`Profile image failed to load for user ${userData.userId}:`, imageUrl);
+      console.warn(`ProfileAvatar: Image failed to load for user ${userData.userId}:`, {
+        imageUrl,
+        hasImage,
+        profileImageData: userData.profileImage
+      });
     }
   };
 
-  // Show fallback if no image, no URL, has error, or image hasn't loaded yet
-  if (!hasImage || !imageUrl || hasError || !imageLoaded) {
+  // Show fallback if backend says no image, no valid URL, or if loading failed with error
+  // Allow Image component to render and handle loading when we have valid image data
+  if (!hasImage || !imageUrl || hasError) {
     return (
       <div className={cn("relative", className)}>
         <div 

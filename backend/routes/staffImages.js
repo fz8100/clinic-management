@@ -118,6 +118,15 @@ router.post('/upload/:userId', authenticate, (req, res, next) => {
         return next(error);
       }
 
+      // Verify the file was actually uploaded by checking its existence
+      const { checkFileExists } = require('../config/s3');
+      const verificationResult = await checkFileExists(uploadResult.key);
+      if (!verificationResult.success) {
+        const error = new Error('Image upload verification failed - file not found in S3 after upload');
+        error.statusCode = 500;
+        return next(error);
+      }
+
       // Update user record with new image info
       const updateParams = {
         TableName: 'clinic_users',
@@ -193,14 +202,41 @@ router.get('/:userId/image', authenticate, async (req, res, next) => {
     const downloadResult = await getFileDownloadUrl(targetUser.profileImageS3Key, 3600); // 1 hour expiration
     
     if (!downloadResult.success) {
-      const error = new Error('Failed to generate image URL: ' + downloadResult.error);
-        error.statusCode = 500;
+      // If the error is because file doesn't exist, clean up the database record
+      if (downloadResult.error && downloadResult.error.includes('File not found')) {
+        console.log(`Cleaning up orphaned image record for user ${userId}: ${targetUser.profileImageS3Key}`);
+        
+        const cleanupParams = {
+          TableName: 'clinic_users',
+          Key: { userId },
+          UpdateExpression: 'REMOVE profileImageS3Key, profileImageUrl SET updatedAt = :updatedAt',
+          ExpressionAttributeValues: {
+            ':updatedAt': new Date().toISOString()
+          }
+        };
+
+        try {
+          await docClient.send(new UpdateCommand(cleanupParams));
+          console.log(`Successfully cleaned up orphaned image record for user ${userId}`);
+        } catch (cleanupError) {
+          console.error(`Failed to clean up orphaned record for user ${userId}:`, cleanupError);
+        }
+
+        // Return 404 since the image doesn't actually exist
+        const error = new Error('No profile image found');
+        error.statusCode = 404;
         return next(error);
+      }
+
+      const error = new Error('Failed to generate image URL: ' + downloadResult.error);
+      error.statusCode = 500;
+      return next(error);
     }
 
     res.json({
       imageUrl: downloadResult.url,
-      s3Key: targetUser.profileImageS3Key
+      s3Key: targetUser.profileImageS3Key,
+      expiresAt: new Date(Date.now() + 3600000).toISOString()
     });
 
   } catch (error) {

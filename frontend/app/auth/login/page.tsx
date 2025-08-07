@@ -21,6 +21,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Stethoscope, Shield, Eye, EyeOff } from "lucide-react";
+import { useTranslation } from "@/hooks/useTranslation";
 
 interface LoginForm {
   email: string;
@@ -31,6 +32,7 @@ export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
+  const { t } = useTranslation();
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const [showPassword, setShowPassword] = useState(false);
   const [login, { isLoading }] = useLoginMutation();
@@ -62,33 +64,33 @@ export default function LoginPage() {
     const reason = searchParams.get("reason");
     
     if (reason) {
-      let title = "Please Log In";
+      let title = t('AUTH.PLEASE_LOG_IN');
       let description = "Please log in to continue.";
       let type: 'info' | 'warning' | 'error' = 'info';
 
       switch (reason) {
         case 'timeout':
-          title = "Session Timeout";
-          description = "Your session has expired due to inactivity. Please log in again to continue.";
+          title = t('AUTH.SESSION_TIMEOUT');
+          description = t('AUTH.SESSION_TIMEOUT_MESSAGE');
           type = 'warning';
           break;
         case 'expired':
-          title = "Session Expired";
+          title = t('AUTH.SESSION_EXPIRED');
           description = "Your session has expired for security reasons. Please log in again.";
           type = 'error';
           break;
         case 'refresh-failed':
-          title = "Authentication Error";
+          title = t('AUTH.AUTHENTICATION_ERROR');
           description = "Unable to refresh your session. Please log in again.";
           type = 'error';
           break;
         case 'unauthorized':
-          title = "Access Required";
+          title = t('AUTH.ACCESS_REQUIRED');
           description = "Please log in to access this area of the application.";
           type = 'info';
           break;
         case 'manual':
-          title = "Logged Out";
+          title = t('AUTH.LOGGED_OUT');
           description = "You have been successfully logged out.";
           type = 'info';
           break;
@@ -115,8 +117,8 @@ export default function LoginPage() {
 
       dispatch(
         addToast({
-          title: "Welcome back!",
-          description: "You have been successfully logged in.",
+          title: t('AUTH.WELCOME_BACK_SUCCESS'),
+          description: t('AUTH.LOGIN_SUCCESS_MESSAGE'),
           type: "success",
         })
       );
@@ -127,8 +129,8 @@ export default function LoginPage() {
     } catch (error: any) {
       dispatch(
         addToast({
-          title: "Login Failed",
-          description: error.data?.error || "Invalid email or password",
+          title: t('AUTH.LOGIN_FAILED'),
+          description: error.data?.error || t('AUTH.INVALID_CREDENTIALS'),
           type: "error",
         })
       );
@@ -148,16 +150,16 @@ export default function LoginPage() {
           <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-3xl mb-6 shadow-lg shadow-cyan-500/25 hover:shadow-xl hover:shadow-cyan-500/30 transition-all duration-300 hover:scale-105">
             <Stethoscope className="w-10 h-10 text-white" />
           </div>
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">ClinicCare</h1>
-          <p className="text-gray-600 text-lg mt-2">Management System</p>
+          <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">{t('AUTH.CLINIC_CARE')}</h1>
+          <p className="text-gray-600 text-lg mt-2">{t('AUTH.MANAGEMENT_SYSTEM')}</p>
         </div>
 
         {/* Login Form */}
         <Card className="backdrop-blur-sm bg-white/80 border-0 shadow-2xl shadow-gray-500/10 hover:shadow-3xl hover:shadow-gray-500/15 transition-all duration-500">
           <CardHeader className="text-center pb-8">
-            <CardTitle className="text-2xl font-bold text-gray-900 mb-2">Welcome Back</CardTitle>
+            <CardTitle className="text-2xl font-bold text-gray-900 mb-2">{t('AUTH.WELCOME_BACK')}</CardTitle>
             <CardDescription className="text-gray-600 text-base">
-              Sign in to your account to continue
+              {t('AUTH.SIGN_IN_DESCRIPTION')}
             </CardDescription>
           </CardHeader>
           <CardContent className="px-8 pb-8">
@@ -165,19 +167,19 @@ export default function LoginPage() {
               <div className="space-y-3">
                 <label htmlFor="email" className="text-sm font-semibold text-gray-700 flex items-center gap-2">
                   <div className="w-2 h-2 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full"></div>
-                  Email Address
+                  {t('AUTH.EMAIL_ADDRESS')}
                 </label>
                 <Input
                   id="email"
                   type="email"
-                  placeholder="Enter your email"
+                  placeholder={t('AUTH.ENTER_EMAIL_PLACEHOLDER')}
                   error={errors.email?.message}
                   className="h-12 text-base transition-all duration-200 focus:scale-[1.02] focus:shadow-lg focus:shadow-cyan-500/20"
                   {...register("email", {
-                    required: "Email is required",
+                    required: t('VALIDATION.EMAIL_REQUIRED'),
                     pattern: {
                       value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                      message: "Please enter a valid email",
+                      message: t('VALIDATION.EMAIL_INVALID'),
                     },
                   })}
                 />
@@ -186,20 +188,20 @@ export default function LoginPage() {
               <div className="space-y-3">
                 <label htmlFor="password" className="text-sm font-semibold text-gray-700 flex items-center gap-2">
                   <div className="w-2 h-2 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full"></div>
-                  Password
+                  {t('AUTH.PASSWORD')}
                 </label>
                 <div className="relative">
                   <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
-                    placeholder="Enter your password"
+                    placeholder={t('AUTH.ENTER_PASSWORD_PLACEHOLDER')}
                     error={errors.password?.message}
                     className="h-12 text-base transition-all duration-200 focus:scale-[1.02] focus:shadow-lg focus:shadow-cyan-500/20 pr-12"
                     {...register("password", {
-                      required: "Password is required",
+                      required: t('VALIDATION.PASSWORD_REQUIRED'),
                       minLength: {
                         value: 1,
-                        message: "Password is required",
+                        message: t('VALIDATION.PASSWORD_REQUIRED'),
                       },
                     })}
                   />
@@ -226,7 +228,7 @@ export default function LoginPage() {
                   className="px-0 text-sm text-cyan-600 hover:text-cyan-700 font-medium"
                   onClick={() => router.push("/auth/forgot-password")}
                 >
-                  Forgot password?
+                  {t('AUTH.FORGOT_PASSWORD')}
                 </Button>
               </div>
 
@@ -236,19 +238,19 @@ export default function LoginPage() {
                 loading={isLoading}
                 disabled={isLoading}
               >
-                Sign In
+                {t('AUTH.SIGN_IN')}
               </Button>
             </form>
 
             <div className="mt-8 text-center">
               <p className="text-gray-600">
-                Don't have an account?{" "}
+                {t('AUTH.NO_ACCOUNT')}{" "}
                 <Button
                   variant="link"
                   className="p-0 font-semibold text-cyan-600 hover:text-cyan-700 hover:underline"
                   onClick={() => router.push("/auth/register")}
                 >
-                  Sign up
+                  {t('AUTH.SIGN_UP')}
                 </Button>
               </p>
             </div>
@@ -264,24 +266,23 @@ export default function LoginPage() {
               </div>
               <div>
                 <h4 className="text-base font-semibold text-gray-800">
-                  Secure Healthcare Platform
+                  {t('AUTH.SECURE_PLATFORM_TITLE')}
                 </h4>
                 <p className="text-sm text-gray-600 mt-2 leading-relaxed">
-                  This system is HIPAA compliant and uses enterprise-grade
-                  security to protect patient data.
+                  {t('AUTH.SECURITY_DESCRIPTION')}
                 </p>
                 <div className="flex flex-wrap items-center gap-4 mt-4 text-xs text-gray-700">
                   <div className="flex items-center gap-1">
                     <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
-                    <span>HIPAA Compliant</span>
+                    <span>{t('AUTH.HIPAA_COMPLIANT')}</span>
                   </div>
                   <div className="flex items-center gap-1">
                     <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
-                    <span>End-to-End Encrypted</span>
+                    <span>{t('AUTH.END_TO_END_ENCRYPTED')}</span>
                   </div>
                   <div className="flex items-center gap-1">
                     <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
-                    <span>Audit Logged</span>
+                    <span>{t('AUTH.AUDIT_LOGGED')}</span>
                   </div>
                 </div>
               </div>
@@ -294,29 +295,29 @@ export default function LoginPage() {
           <CardHeader className="pb-4">
             <CardTitle className="text-base font-semibold text-gray-800 flex items-center gap-2">
               <div className="w-2 h-2 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full"></div>
-              Demo Accounts
+              {t('AUTH.DEMO_ACCOUNTS')}
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-0">
             <div className="grid gap-3 text-sm">
               <div className="flex justify-between items-center py-1">
-                <span className="text-gray-600 font-medium">Super Admin:</span>
+                <span className="text-gray-600 font-medium">{t('AUTH.SUPER_ADMIN_LABEL')}</span>
                 <span className="font-mono text-gray-800 bg-gray-100 px-2 py-1 rounded text-xs">admin@clinic.com</span>
               </div>
               <div className="flex justify-between items-center py-1">
-                <span className="text-gray-600 font-medium">Clinic Admin:</span>
+                <span className="text-gray-600 font-medium">{t('AUTH.CLINIC_ADMIN_LABEL')}</span>
                 <span className="font-mono text-gray-800 bg-gray-100 px-2 py-1 rounded text-xs">clinic@example.com</span>
               </div>
               <div className="flex justify-between items-center py-1">
-                <span className="text-gray-600 font-medium">Staff:</span>
+                <span className="text-gray-600 font-medium">{t('AUTH.STAFF_LABEL')}</span>
                 <span className="font-mono text-gray-800 bg-gray-100 px-2 py-1 rounded text-xs">staff@example.com</span>
               </div>
               <div className="flex justify-between items-center py-1">
-                <span className="text-gray-600 font-medium">Patient:</span>
+                <span className="text-gray-600 font-medium">{t('AUTH.PATIENT_LABEL')}</span>
                 <span className="font-mono text-gray-800 bg-gray-100 px-2 py-1 rounded text-xs">patient@example.com</span>
               </div>
               <div className="flex justify-between items-center mt-3 pt-3 border-t border-gray-200">
-                <span className="text-gray-600 font-medium">Password:</span>
+                <span className="text-gray-600 font-medium">{t('AUTH.PASSWORD_LABEL')}</span>
                 <span className="font-mono text-gray-800 bg-gray-100 px-2 py-1 rounded text-xs">Demo123!@#</span>
               </div>
             </div>
