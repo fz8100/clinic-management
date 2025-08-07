@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ModernPageHeader, ModernSectionCard, ModernStatsCard } from '@/components/ui/modern/ModernComponents';
 import { designSystem, getColorScheme, getStatusColor } from '@/lib/designSystem';
-import AppointmentDetail from "../appoinment-detail/page";
+import AppointmentDetail from "../appointment-detail/page";
 import { Appointment } from "../types";
 
 export default function DailyAppointmentsPage() {

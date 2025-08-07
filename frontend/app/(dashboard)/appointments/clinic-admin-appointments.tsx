@@ -26,7 +26,7 @@ import {
   ModernSectionCard,
   ModernStatsCard,
 } from "@/components/ui/modern/ModernComponents";
-import AppointmentDetail from "./appoinment-detail/page";
+import AppointmentDetail from "./appointment-detail/page";
 import { AppointmentsSkeleton } from "@/components/ui/skeleton-loader";
 import { ButtonLink } from "@/components/navigation/OptimizedLink";
 import { AppointmentNavigation } from "@/components/navigation/InnerNavigation";
