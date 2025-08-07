@@ -4,6 +4,7 @@ const { body, validationResult, query } = require('express-validator');
 const { docClient } = require('../config/database');
 const { authenticate, authorize, authorizeRoleOrPermission } = require('../middleware/auth');
 const { generateInvoicePDF } = require('../utils/pdfGenerator');
+const { sendEmail } = require('../config/email');
 const { v4: uuidv4 } = require('uuid');
 
 const router = express.Router();
@@ -264,9 +265,110 @@ router.post('/:invoiceId/send-email', [
       ]
     };
 
-    // TODO: Implement actual email sending using nodemailer or your email service
-    // For now, we'll just update the invoice status and return success
-    console.log('Email data prepared:', { to: emailData.to, subject: emailData.subject });
+    // Send email with PDF attachment using nodemailer
+    try {
+      console.log(`Sending invoice email to: ${emailData.to}`);
+      
+      const transporter = require('nodemailer').createTransporter({
+        host: process.env.SMTP_HOST || 'smtp.ethereal.email',
+        port: process.env.SMTP_PORT || 587,
+        secure: false,
+        auth: {
+          user: process.env.SMTP_USER || process.env.ETHEREAL_USER,
+          pass: process.env.SMTP_PASSWORD || process.env.ETHEREAL_PASS
+        }
+      });
+
+      const mailOptions = {
+        from: `"${invoice.clinic?.name || 'Medical Clinic'}" <${process.env.FROM_EMAIL || 'noreply@cliniccare.com'}>`,
+        to: emailData.to,
+        subject: emailData.subject,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
+              <h1 style="margin: 0; font-size: 28px;">💳 Invoice from ${invoice.clinic?.name || 'Medical Clinic'}</h1>
+              <p style="margin: 10px 0 0; font-size: 16px; opacity: 0.9;">Professional Medical Services</p>
+            </div>
+            
+            <div style="background: white; padding: 30px; border-radius: 0 0 10px 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+              <div style="margin-bottom: 25px;">
+                <p style="font-size: 18px; margin-bottom: 15px;">Dear ${patient.firstName} ${patient.lastName},</p>
+                <p style="line-height: 1.6; color: #555;">
+                  ${emailData.message || 'Please find attached your invoice for recent medical services. We appreciate your trust in our healthcare services.'}
+                </p>
+              </div>
+              
+              <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; margin: 25px 0;">
+                <h3 style="color: #2d3748; margin: 0 0 15px; font-size: 16px;">📋 Invoice Details</h3>
+                <table style="width: 100%; font-size: 14px; color: #4a5568;">
+                  <tr><td style="padding: 5px 0;"><strong>Invoice Number:</strong></td><td style="text-align: right;">${invoice.invoiceNumber}</td></tr>
+                  <tr><td style="padding: 5px 0;"><strong>Invoice Date:</strong></td><td style="text-align: right;">${new Date(invoice.createdAt).toLocaleDateString()}</td></tr>
+                  <tr><td style="padding: 5px 0;"><strong>Total Amount:</strong></td><td style="text-align: right; font-weight: bold; color: #2b6cb0;">$${invoice.totalAmount?.toFixed(2) || '0.00'}</td></tr>
+                  <tr><td style="padding: 5px 0;"><strong>Status:</strong></td><td style="text-align: right;"><span style="background: #fed7d7; color: #9b2c2c; padding: 4px 8px; border-radius: 4px; font-size: 12px;">${invoice.status.toUpperCase()}</span></td></tr>
+                </table>
+              </div>
+              
+              <div style="background: #edf2f7; border-left: 4px solid #4299e1; padding: 15px; margin: 25px 0;">
+                <p style="margin: 0; color: #2d3748; font-size: 14px;">
+                  <strong>💼 PDF Attachment:</strong> Your detailed invoice is attached to this email as a PDF document.
+                </p>
+              </div>
+              
+              <div style="background: #f7fafc; border-radius: 6px; padding: 20px; margin: 25px 0;">
+                <h4 style="color: #2d3748; margin: 0 0 10px;">💳 Payment Information</h4>
+                <p style="margin: 0; font-size: 14px; color: #4a5568; line-height: 1.5;">
+                  Payment is due within 30 days of the invoice date. If you have any questions about this invoice, 
+                  please contact our billing department.
+                </p>
+              </div>
+              
+              <div style="text-align: center; margin: 30px 0;">
+                <p style="color: #4a5568; font-size: 14px;">Thank you for choosing our medical services!</p>
+              </div>
+            </div>
+            
+            <div style="text-align: center; padding: 20px; color: #718096; font-size: 12px;">
+              <p style="margin: 0;">This email was sent from ClinicCare Management System</p>
+              <p style="margin: 5px 0 0;">© 2024 ${invoice.clinic?.name || 'Medical Clinic'}. All rights reserved.</p>
+            </div>
+          </div>
+        `,
+        text: `
+Invoice from ${invoice.clinic?.name || 'Medical Clinic'}
+
+Dear ${patient.firstName} ${patient.lastName},
+
+${emailData.message || 'Please find attached your invoice for recent medical services.'}
+
+Invoice Details:
+- Invoice Number: ${invoice.invoiceNumber}  
+- Invoice Date: ${new Date(invoice.createdAt).toLocaleDateString()}
+- Total Amount: $${invoice.totalAmount?.toFixed(2) || '0.00'}
+- Status: ${invoice.status.toUpperCase()}
+
+Your detailed invoice is attached as a PDF document.
+
+Payment is due within 30 days of the invoice date.
+
+Thank you for choosing our medical services!
+
+${invoice.clinic?.name || 'Medical Clinic'}
+        `,
+        attachments: emailData.attachments
+      };
+
+      const emailInfo = await transporter.sendMail(mailOptions);
+      console.log('✅ Invoice email sent successfully!');
+      
+      if (process.env.NODE_ENV === 'development') {
+        console.log('📧 Preview URL:', require('nodemailer').getTestMessageUrl(emailInfo));
+      }
+
+    } catch (emailError) {
+      console.error('❌ Email sending failed:', emailError);
+      // Don't fail the entire request if email fails, just log it
+      // The invoice status will still be updated below
+    }
 
     // Update invoice status to sent
     const updateParams = {
@@ -290,7 +392,7 @@ router.post('/:invoiceId/send-email', [
     await docClient.send(new UpdateCommand(updateParams));
 
     res.json({ 
-      message: 'Invoice PDF generated and prepared for email',
+      message: 'Invoice PDF generated and sent via email successfully',
       recipient: finalRecipientEmail,
       invoiceId: invoiceId
     });

@@ -3,10 +3,12 @@
 import React from "react";
 import { useRouter } from "next/navigation";
 import { useAppSelector } from "@/hooks/redux";
-import { selectUserRole } from "@/store/slices/authSlice";
+import { selectUserRole, selectAccessToken } from "@/store/slices/authSlice";
 import {
   useGetInvoiceQuery,
   useSendInvoiceMutation,
+  useGenerateInvoicePDFQuery,
+  useSendInvoiceEmailMutation,
 } from "@/store/api/invoicesApi";
 import {
   Card,
@@ -62,8 +64,10 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
   const router = useRouter();
   const { toast } = useToast();
   const userRole = useAppSelector(selectUserRole);
+  const accessToken = useAppSelector(selectAccessToken);
 
   const [sendInvoice, { isLoading: isSending }] = useSendInvoiceMutation();
+  const [sendInvoiceEmail, { isLoading: isSendingEmail }] = useSendInvoiceEmailMutation();
   const {
     data: invoiceData,
     isLoading: isLoadingInvoice,
@@ -87,6 +91,36 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
     );
   }
 
+  const handleSendInvoiceEmail = async () => {
+    if (!invoice) return;
+
+    try {
+      const patientEmail = invoice.patient?.email || '';
+      const patientName = invoice.patient?.firstName || invoice.patientName.split(' ')[0] || 'Patient';
+      const clinicName = invoice.clinic?.name || 'Medical Clinic';
+
+      if (!patientEmail) {
+        toast.error("Error", "Patient email address is required to send invoice.");
+        return;
+      }
+
+      await sendInvoiceEmail({
+        invoiceId: invoice.invoiceId,
+        recipientEmail: patientEmail,
+        subject: `Invoice ${invoice.invoiceNumber} from ${clinicName}`,
+        message: `Dear ${patientName},\n\nPlease find attached your invoice for recent medical services.\n\nThank you for choosing our medical services.`
+      }).unwrap();
+      
+      toast.success(
+        "Invoice emailed",
+        `Invoice ${invoice.invoiceNumber} has been sent to ${patientEmail}.`
+      );
+    } catch (error) {
+      console.error('Email send error:', error);
+      toast.error("Error", "Failed to send invoice via email. Please try again.");
+    }
+  };
+
   const handleSendInvoice = async () => {
     if (!invoice) return;
 
@@ -107,10 +141,104 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
     }
   };
 
-  const handlePrintInvoice = () => {
-    if (invoice) {
-      window.print();
-      toast.success("Print", `Printing invoice ${invoice.invoiceNumber}...`);
+  const handleDownloadPDF = async () => {
+    if (!invoice) return;
+
+    try {
+      toast.info("Generating PDF", "Please wait while we generate your invoice PDF...");
+      
+      // Check if user is authenticated
+      if (!accessToken) {
+        toast.error("Authentication Error", "Please log in again to download the PDF.");
+        return;
+      }
+
+      // Fetch PDF with authentication
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4379'}/api/invoices/${invoice.invoiceId}/pdf`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/pdf'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      // Get the PDF blob
+      const pdfBlob = await response.blob();
+      
+      // Create blob URL and download
+      const blobUrl = URL.createObjectURL(pdfBlob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.setAttribute('download', `invoice-${invoice.invoiceNumber || invoice.invoiceId.slice(0, 8)}.pdf`);
+      
+      // Trigger download
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      // Clean up blob URL
+      URL.revokeObjectURL(blobUrl);
+      
+      toast.success("Download started", `Invoice ${invoice.invoiceNumber} PDF download has started.`);
+    } catch (error) {
+      console.error('PDF download error:', error);
+      toast.error("Error", "Failed to download invoice PDF. Please try again.");
+    }
+  };
+
+  const handlePrintInvoice = async () => {
+    if (!invoice) return;
+
+    try {
+      toast.info("Preparing to print", "Generating PDF for printing...");
+      
+      // Check if user is authenticated
+      if (!accessToken) {
+        toast.error("Authentication Error", "Please log in again to print the PDF.");
+        return;
+      }
+
+      // Fetch PDF with authentication
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4379'}/api/invoices/${invoice.invoiceId}/pdf`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/pdf'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      // Get the PDF blob
+      const pdfBlob = await response.blob();
+      
+      // Create blob URL and open in new window for printing
+      const blobUrl = URL.createObjectURL(pdfBlob);
+      const printWindow = window.open(blobUrl, '_blank');
+      
+      if (printWindow) {
+        printWindow.onload = () => {
+          printWindow.print();
+          // Clean up blob URL after a delay to ensure printing works
+          setTimeout(() => {
+            URL.revokeObjectURL(blobUrl);
+          }, 1000);
+        };
+        toast.success("Print ready", `Invoice ${invoice.invoiceNumber} is ready for printing.`);
+      } else {
+        // Clean up blob URL if window fails to open
+        URL.revokeObjectURL(blobUrl);
+        throw new Error('Unable to open print window. Please check your popup blocker settings.');
+      }
+    } catch (error) {
+      console.error('PDF print error:', error);
+      toast.error("Error", "Failed to prepare invoice for printing. Please try again.");
     }
   };
 
@@ -200,32 +328,38 @@ export default function ViewInvoicePage({ params }: ViewInvoicePageProps) {
                   <Edit className="h-4 w-4 mr-2" />
                   Edit Invoice
                 </Button>
-                {invoice.status === "pending" && (
-                  <Button
-                    onClick={handleSendInvoice}
-                    disabled={isSending}
-                    className="h-11 px-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5 disabled:opacity-50"
-                  >
-                    {isSending ? (
-                      <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                        Sending...
-                      </>
-                    ) : (
-                      <>
-                        <Send className="h-4 w-4 mr-2" />
-                        Send Invoice
-                      </>
-                    )}
-                  </Button>
-                )}
+                <Button
+                  onClick={handleSendInvoiceEmail}
+                  disabled={isSendingEmail}
+                  className="h-11 px-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5 disabled:opacity-50"
+                >
+                  {isSendingEmail ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                      Sending...
+                    </>
+                  ) : (
+                    <>
+                      <Send className="h-4 w-4 mr-2" />
+                      Send via Email
+                    </>
+                  )}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={handleDownloadPDF}
+                  className="h-11 px-6 border-2 border-green-300 hover:border-green-400 bg-white hover:bg-green-50 text-green-700 hover:text-green-800 transition-all duration-200"
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  Download PDF
+                </Button>
                 <Button
                   variant="outline"
                   onClick={handlePrintInvoice}
                   className="h-11 px-6 border-2 border-purple-300 hover:border-purple-400 bg-white hover:bg-purple-50 text-purple-700 hover:text-purple-800 transition-all duration-200"
                 >
                   <Printer className="h-4 w-4 mr-2" />
-                  Print
+                  Print PDF
                 </Button>
               </div>
             }

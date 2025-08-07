@@ -8,6 +8,24 @@ export interface InvoiceItem {
   unitPrice: number;
 }
 
+export interface Patient {
+  patientId: string;
+  firstName: string;
+  lastName: string;
+  email?: string;
+  phoneNumber?: string;
+  address?: string;
+}
+
+export interface Clinic {
+  clinicId: string;
+  name: string;
+  address?: string;
+  phone?: string;
+  email?: string;
+  website?: string;
+}
+
 export interface Invoice {
   invoiceId: string;
   invoiceNumber: string;
@@ -20,6 +38,7 @@ export interface Invoice {
   taxName: string;
   taxAmount: number;
   total: number;
+  totalAmount?: number; // Alternative naming
   country: string;
   status: "pending" | "sent" | "paid" | "overdue" | "cancelled";
   issueDate: string;
@@ -30,6 +49,9 @@ export interface Invoice {
   updatedAt: string;
   createdBy: string;
   updatedBy: string;
+  // Enhanced properties that may be populated by backend
+  patient?: Patient;
+  clinic?: Clinic;
 }
 
 export interface Country {
