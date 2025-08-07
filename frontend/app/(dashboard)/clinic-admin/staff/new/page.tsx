@@ -151,11 +151,11 @@ export default function CreateStaffPage() {
         icon={UserPlus}
         variant="primary"
         breadcrumb={[
-          { label: "Staff Management", href: "/clinic-admin/staff" },
+          { label: "Staff Management", href: "/staff" },
           { label: "Add New Member" }
         ]}
         actions={
-          <OptimizedLink href="/clinic-admin/staff">
+          <OptimizedLink href="/staff">
             <Button 
               variant="outline"
               className="h-11 px-6 border-2 border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 transition-all duration-200"
@@ -493,7 +493,7 @@ export default function CreateStaffPage() {
 
         {/* Modern Actions */}
         <div className="flex flex-col sm:flex-row justify-end gap-3 pt-6 border-t border-gray-200">
-          <OptimizedLink href="/clinic-admin/staff">
+          <OptimizedLink href="/staff">
             <Button 
               variant="outline" 
               type="button"

@@ -125,7 +125,7 @@ export const appointmentsApi = createApi({
           updatedAt: new Date().toISOString(),
           createdBy: "current-user",
           firstName: data?.firstName ?? "",
-          lastNameName: data?.lastName ?? "",
+          lastName: data?.lastName ?? "",
         };
 
         const patchResult = dispatch(

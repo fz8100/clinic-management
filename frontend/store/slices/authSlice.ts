@@ -143,12 +143,26 @@ const authSlice = createSlice({
         // Session expired, clear state
         authSlice.caseReducers.logout(state)
       }
-      // Mark initialization as complete
-      state.initializing = false
+      // Only mark initialization as complete if we have a valid user or confirmed no auth
+      if (state.user || !state.isAuthenticated) {
+        state.initializing = false
+      }
     },
   },
   
   extraReducers: (builder) => {
+    // Handle redux-persist rehydration
+    builder.addCase('persist/REHYDRATE' as any, (state, action: any) => {
+      if (action.payload?.auth) {
+        const rehydratedAuth = action.payload.auth;
+        // Only update if we have valid rehydrated data
+        if (rehydratedAuth.user && rehydratedAuth.isAuthenticated) {
+          Object.assign(state, rehydratedAuth);
+        }
+      }
+      state.initializing = false;
+    });
+
     // Login
     builder.addMatcher(
       authApi.endpoints.login.matchPending,

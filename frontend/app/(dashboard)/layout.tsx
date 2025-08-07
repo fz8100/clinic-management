@@ -5,13 +5,16 @@ import { useAppSelector } from "@/hooks/redux";
 import {
   selectIsAuthenticated,
   selectAuthInitializing,
+  selectCurrentUser,
 } from "@/store/slices/authSlice";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
 import { redirect } from "next/navigation";
 import { ErrorBoundary, PageErrorBoundary } from "@/components/error/ErrorBoundary";
+import NavigationErrorBoundary from "@/components/error/NavigationErrorBoundary";
 import DataPrefetcher from "@/components/optimization/DataPrefetcher";
 import PageTransition from "@/components/layout/PageTransition";
+import { SmartPrefetcher } from "@/components/optimization/SmartPrefetcher";
 
 export default function DashboardLayout({
   children,
@@ -40,21 +43,25 @@ export default function DashboardLayout({
 
   return (
     <ErrorBoundary>
-      <DataPrefetcher>
-        <div className="flex h-screen overflow-hidden">
-          <Sidebar />
-          <div className="flex-1 flex flex-col min-w-0">
-            <Header />
-            <main className="flex-1 overflow-y-auto custom-scrollbar p-2 sm:p-4">
-              <PageErrorBoundary>
-                <PageTransition>
-                  {children}
-                </PageTransition>
-              </PageErrorBoundary>
-            </main>
+      <SmartPrefetcher>
+        <DataPrefetcher>
+          <div className="flex h-screen overflow-hidden">
+            <Sidebar />
+            <div className="flex-1 flex flex-col min-w-0">
+              <Header />
+              <main className="flex-1 overflow-y-auto custom-scrollbar p-2 sm:p-4">
+                <NavigationErrorBoundary>
+                  <PageErrorBoundary>
+                    <PageTransition>
+                      {children}
+                    </PageTransition>
+                  </PageErrorBoundary>
+                </NavigationErrorBoundary>
+              </main>
           </div>
         </div>
       </DataPrefetcher>
+      </SmartPrefetcher>
     </ErrorBoundary>
   );
 }

@@ -1,10 +1,15 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import React, { Suspense } from "react";
 import { useAppSelector } from "@/hooks/redux";
 import { selectUserRole, selectIsAuthenticated } from "@/store/slices/authSlice";
 import { Activity } from "lucide-react";
+
+// Dynamic imports for role-specific dashboard components
+const SuperAdminDashboard = React.lazy(() => import("../super-admin/page"));
+const ClinicAdminDashboard = React.lazy(() => import("./clinic-admin-dashboard"));
+const StaffDashboard = React.lazy(() => import("../staff/page"));
+const PatientDashboard = React.lazy(() => import("../patient/page"));
 
 // Modern Loading component
 const DashboardLoading = () => (
@@ -30,60 +35,56 @@ const DashboardLoading = () => (
 );
 
 export default function DashboardPage() {
-  const router = useRouter();
   const userRole = useAppSelector(selectUserRole);
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
 
-  useEffect(() => {
-    if (!isAuthenticated) {
-      router.push("/auth/login");
-      return;
-    }
-
-    // Redirect to role-specific dashboard
-    switch (userRole) {
-      case "super_admin":
-        router.replace("/super-admin");
-        break;
-      case "clinic_admin":
-        router.replace("/clinic-admin");
-        break;
-      case "staff":
-        router.replace("/staff");
-        break;
-      case "patient":
-        router.replace("/patient");
-        break;
-      default:
-        // If no valid role, stay on this page to show error
-        break;
-    }
-  }, [isAuthenticated, userRole, router]);
-
-  // Show loading if not authenticated
-  if (!isAuthenticated) {
+  // Show loading if not authenticated or role not determined
+  if (!isAuthenticated || !userRole) {
     return <DashboardLoading />;
   }
 
-  // Show error for invalid roles only
-  if (!userRole || !["super_admin", "clinic_admin", "staff", "patient"].includes(userRole)) {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-center">
-          <div className="inline-flex p-4 rounded-full bg-red-100 mb-4">
-            <Activity className="h-12 w-12 text-red-500" />
+  // Render role-specific dashboard with dynamic loading
+  switch (userRole) {
+    case "super_admin":
+      return (
+        <Suspense fallback={<DashboardLoading />}>
+          <SuperAdminDashboard />
+        </Suspense>
+      );
+    case "clinic_admin":
+      return (
+        <Suspense fallback={<DashboardLoading />}>
+          <ClinicAdminDashboard />
+        </Suspense>
+      );
+    case "staff":
+      return (
+        <Suspense fallback={<DashboardLoading />}>
+          <StaffDashboard />
+        </Suspense>
+      );
+    case "patient":
+      return (
+        <Suspense fallback={<DashboardLoading />}>
+          <PatientDashboard />
+        </Suspense>
+      );
+    default:
+      // Show error for invalid roles
+      return (
+        <div className="flex items-center justify-center h-96">
+          <div className="text-center">
+            <div className="inline-flex p-4 rounded-full bg-red-100 mb-4">
+              <Activity className="h-12 w-12 text-red-500" />
+            </div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              Invalid User Role
+            </h3>
+            <p className="text-gray-600">
+              Please contact your administrator for access.
+            </p>
           </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">
-            Invalid User Role
-          </h3>
-          <p className="text-gray-600">
-            Please contact your administrator for access.
-          </p>
         </div>
-      </div>
-    );
+      );
   }
-
-  // Show loading while redirecting
-  return <DashboardLoading />;
 }

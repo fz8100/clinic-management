@@ -472,7 +472,7 @@ export default function ClinicAdminDashboard() {
                           variant="outline"
                           onClick={() =>
                             router.push(
-                              `/clinic-admin/staff/schedule/${staff.staffId}`
+                              `/staff/schedule/${staff.staffId}`
                             )
                           }
                         >
@@ -548,7 +548,7 @@ export default function ClinicAdminDashboard() {
                   <Button
                     variant="outline"
                     onClick={() =>
-                      router.push("/clinic-admin/staff/availability")
+                      router.push("/staff/availability")
                     }
                   >
                     Show More Staff (
@@ -620,7 +620,7 @@ export default function ClinicAdminDashboard() {
                       onClick={() => {
                         // Navigate to appointment details - this will be handled by the appointment details popup
                         router.push(
-                          `/clinic-admin/appointments/daily?date=${
+                          `/appointments/daily?date=${
                             new Date().toISOString().split("T")[0]
                           }&appointmentId=${appointment.appointmentId}`
                         );
@@ -676,7 +676,7 @@ export default function ClinicAdminDashboard() {
                         size="sm"
                         onClick={() => {
                           router.push(
-                            `/clinic-admin/appointments/daily?date=${
+                            `/appointments/daily?date=${
                               new Date().toISOString().split("T")[0]
                             }`
                           );
@@ -853,7 +853,7 @@ export default function ClinicAdminDashboard() {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
             <Button
               className="h-24 flex flex-col gap-3 bg-gradient-to-br from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5"
-              onClick={() => router.push("/clinic-admin/appointments")}
+              onClick={() => router.push("/appointments")}
             >
               <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
                 <Calendar className="h-6 w-6" />
@@ -862,7 +862,7 @@ export default function ClinicAdminDashboard() {
             </Button>
             <Button
               className="h-24 flex flex-col gap-3 bg-gradient-to-br from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5"
-              onClick={() => router.push("/clinic-admin/patients/new")}
+              onClick={() => router.push("/patients/new")}
             >
               <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
                 <Users className="h-6 w-6" />
@@ -871,7 +871,7 @@ export default function ClinicAdminDashboard() {
             </Button>
             <Button
               className="h-24 flex flex-col gap-3 bg-gradient-to-br from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5"
-              onClick={() => router.push("/clinic-admin/staff")}
+              onClick={() => router.push("/staff")}
             >
               <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
                 <UserCheck className="h-6 w-6" />
@@ -880,7 +880,7 @@ export default function ClinicAdminDashboard() {
             </Button>
             <Button
               className="h-24 flex flex-col gap-3 bg-gradient-to-br from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5"
-              onClick={() => router.push("/clinic-admin/invoices")}
+              onClick={() => router.push("/invoices")}
             >
               <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
                 <FileText className="h-6 w-6" />
