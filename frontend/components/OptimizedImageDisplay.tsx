@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import Image from "next/image";
+import React, { useState } from "react";
 import { User } from "lucide-react";
 
 interface OptimizedImageDisplayProps {
@@ -10,7 +9,7 @@ interface OptimizedImageDisplayProps {
   fallbackInitials?: string;
   size?: number;
   className?: string;
-  suppressErrors?: boolean; // New prop to suppress error logging/toasts
+  suppressErrors?: boolean;
 }
 
 export default function OptimizedImageDisplay({
@@ -18,59 +17,35 @@ export default function OptimizedImageDisplay({
   alt = "Profile image",
   fallbackInitials = "??",
   size = 128,
-  className = "",
-  suppressErrors = true // Default to true since we have fallbacks
+  className = ""
 }: OptimizedImageDisplayProps) {
-  const [hasError, setHasError] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [imageLoaded, setImageLoaded] = useState(false);
+  const [loadState, setLoadState] = useState<'loading' | 'loaded' | 'error'>('loading');
 
-  useEffect(() => {
-    if (!imageUrl) {
-      setIsLoading(false);
-      setHasError(true);
-      setImageLoaded(false);
-    } else {
-      setIsLoading(true);
-      setHasError(false);
-      setImageLoaded(false);
-    }
-  }, [imageUrl]);
-
-  const handleImageLoad = () => {
-    setIsLoading(false);
-    setHasError(false);
-    setImageLoaded(true);
+  const handleLoad = () => {
+    setLoadState('loaded');
   };
 
-  const handleImageError = () => {
-    setIsLoading(false);
-    setHasError(true);
-    setImageLoaded(false);
-    
-    // Only log errors if not suppressed and in development
-    if (!suppressErrors && process.env.NODE_ENV === 'development') {
-      console.warn(`Image failed to load: ${imageUrl}`);
-    }
+  const handleError = () => {
+    setLoadState('error');
   };
 
-  // Show fallback if no URL, has error, or is loading
-  if (!imageUrl || hasError || !imageLoaded) {
+  // If no URL or error, show fallback
+  if (!imageUrl || loadState === 'error') {
     return (
       <div 
-        className={`rounded-full bg-muted border-2 border-border flex items-center justify-center ${className}`}
+        className={`rounded-full bg-gray-100 border-2 border-gray-200 flex items-center justify-center ${className}`}
         style={{ width: size, height: size }}
       >
-        {fallbackInitials !== "??" ? (
+        {fallbackInitials && fallbackInitials !== "??" ? (
           <span 
-            className="text-muted-foreground font-semibold select-none" 
+            className="text-gray-600 font-semibold select-none" 
             style={{ fontSize: size * 0.35 }}
           >
             {fallbackInitials.toUpperCase()}
           </span>
         ) : (
           <User 
-            className="text-muted-foreground" 
+            className="text-gray-400" 
             style={{ width: size * 0.5, height: size * 0.5 }} 
           />
         )}
@@ -78,27 +53,41 @@ export default function OptimizedImageDisplay({
     );
   }
 
-  return (
-    <div className={`relative ${className}`} style={{ width: size, height: size }}>
-      <Image
-        src={imageUrl}
-        alt={alt}
-        width={size}
-        height={size}
-        className="rounded-full object-cover border-2 border-border"
-        onLoad={handleImageLoad}
-        onError={handleImageError}
-        priority={size > 100} // Prioritize larger images
-      />
-      
-      {isLoading && (
+  // Show loading while image loads
+  if (loadState === 'loading') {
+    return (
+      <div className="relative" style={{ width: size, height: size }}>
+        {/* Loading state with spinner */}
         <div 
-          className="absolute inset-0 rounded-full bg-muted border-2 border-border flex items-center justify-center"
+          className={`rounded-full bg-gray-100 border-2 border-gray-200 flex items-center justify-center ${className}`}
           style={{ width: size, height: size }}
         >
-          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
+          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
         </div>
-      )}
+        {/* Hidden image that loads in background */}
+        <img
+          src={imageUrl}
+          alt={alt}
+          className="absolute inset-0 opacity-0 rounded-full object-cover border-2 border-gray-200"
+          onLoad={handleLoad}
+          onError={handleError}
+          crossOrigin="anonymous"
+          style={{ width: size, height: size }}
+        />
+      </div>
+    );
+  }
+
+  // Show actual image once loaded
+  return (
+    <div className={`relative ${className}`} style={{ width: size, height: size }}>
+      <img
+        src={imageUrl}
+        alt={alt}
+        className="rounded-full object-cover border-2 border-gray-200"
+        style={{ width: size, height: size }}
+        crossOrigin="anonymous"
+      />
     </div>
   );
 }

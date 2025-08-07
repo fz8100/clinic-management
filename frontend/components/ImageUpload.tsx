@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useRef } from "react";
-import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -121,12 +120,11 @@ export default function ImageUpload({
         <div className="relative">
           {previewUrl ? (
             <div className="relative">
-              <Image
+              <img
                 src={previewUrl}
                 alt="Profile image preview"
-                width={128}
-                height={128}
-                className="w-32 h-32 rounded-full object-cover border-2 border-border"
+                className="w-32 h-32 rounded-full object-cover border-2 border-gray-200"
+                crossOrigin="anonymous"
               />
               {!isUploading && !isDeleting && (
                 <Button
@@ -141,8 +139,8 @@ export default function ImageUpload({
               )}
             </div>
           ) : (
-            <div className="w-32 h-32 rounded-full bg-muted border-2 border-border flex items-center justify-center">
-              <User className="h-16 w-16 text-muted-foreground" />
+            <div className="w-32 h-32 rounded-full bg-gray-100 border-2 border-gray-200 flex items-center justify-center">
+              <User className="h-16 w-16 text-gray-400" />
             </div>
           )}
           

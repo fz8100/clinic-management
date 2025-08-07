@@ -33,8 +33,8 @@ const nextConfig = {
             key: "Content-Security-Policy",
             value:
               process.env.NODE_ENV === "development"
-                ? "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' data: https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' http://localhost:* ws://localhost:*; frame-src 'none'; object-src 'none';"
-                : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' data: https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://api.clinic-management.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self';",
+                ? "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https: https://clinic-management-files.s3.us-east-1.amazonaws.com; font-src 'self' data: https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' http://localhost:* ws://localhost:* https://clinic-management-files.s3.us-east-1.amazonaws.com; frame-src 'none'; object-src 'none';"
+                : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https: https://clinic-management-files.s3.us-east-1.amazonaws.com; font-src 'self' data: https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://api.clinic-management.com https://clinic-management-files.s3.us-east-1.amazonaws.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self';",
           },
         ],
       },
@@ -55,6 +55,16 @@ const nextConfig = {
   images: {
     domains: ["clinic-management-files.s3.us-east-1.amazonaws.com"],
     formats: ["image/webp", "image/avif"],
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "clinic-management-files.s3.us-east-1.amazonaws.com",
+        port: "",
+        pathname: "/staff-images/**",
+      },
+    ],
+    dangerouslyAllowSVG: false,
+    contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
   },
 
   // Experimental features (appDir is now stable in Next.js 14)

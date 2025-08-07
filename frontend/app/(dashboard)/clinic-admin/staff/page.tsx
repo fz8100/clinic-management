@@ -527,12 +527,10 @@ export default function StaffManagement() {
           {selectedStaff && (
             <div className="space-y-4">
               <div className="flex items-center space-x-4">
-                <div className="w-16 h-16 bg-primary rounded-full flex items-center justify-center">
-                  <span className="text-2xl font-medium text-primary-foreground">
-                    {selectedStaff.firstName.charAt(0)}
-                    {selectedStaff.lastName.charAt(0)}
-                  </span>
-                </div>
+                <StaffImageCell
+                  staff={selectedStaff}
+                  size={64}
+                />
                 <div>
                   <h3 className="text-lg font-semibold">
                     {selectedStaff.firstName} {selectedStaff.lastName}

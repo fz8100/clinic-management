@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "clean-build": "node scripts/clean-build.js",
+    "clean": "rimraf .next node_modules/.cache .swc"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
