@@ -1,7 +1,6 @@
 "use client";
 
 import React, { Suspense } from "react";
-import { useRouter } from "next/navigation";
 import { useAppSelector } from "@/hooks/redux";
 import { selectUserRole } from "@/store/slices/authSlice";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -11,6 +10,13 @@ import { User } from "lucide-react";
 const ClinicAdminStaffManagement = React.lazy(() => 
   import("./clinic-admin-staff").then(module => ({ 
     default: module.default 
+  }))
+);
+
+// Staff Dashboard for staff users
+const StaffDashboard = React.lazy(() => 
+  import("./dashboard/StaffDashboard").then(module => ({ 
+    default: module.StaffDashboard 
   }))
 );
 
@@ -37,18 +43,6 @@ const AccessDenied: React.FC<{ t: (key: string) => string }> = ({ t }) => (
   </div>
 );
 
-// Staff profile component for staff users
-const StaffProfile = () => {
-  const router = useRouter();
-
-  React.useEffect(() => {
-    // Redirect staff users to their profile page
-    router.replace("/profile");
-  }, [router]);
-
-  return <StaffLoading t={t} />;
-};
-
 export default function UnifiedStaffPage() {
   const { t } = useTranslation();
   const userRole = useAppSelector(selectUserRole);
@@ -70,8 +64,12 @@ export default function UnifiedStaffPage() {
       );
       
     case "staff":
-      // Staff users get redirected to their profile
-      return <StaffProfile />;
+      // Staff users see their personalized dashboard
+      return (
+        <Suspense fallback={<StaffLoading t={t} />}>
+          <StaffDashboard />
+        </Suspense>
+      );
       
     case "patient":
     default:
