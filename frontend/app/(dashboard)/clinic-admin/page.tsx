@@ -324,10 +324,10 @@ export default function ClinicAdminDashboard() {
         <div className="text-center">
           <UserCheck className="mx-auto h-12 w-12 text-muted-foreground" />
           <h3 className="mt-2 text-sm font-medium text-foreground">
-            Access Denied
+            {t('CLINIC_ADMIN.ACCESS_DENIED')}
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            You don&apos;t have permission to access this page.
+            {t('CLINIC_ADMIN.NO_PERMISSION_ACCESS')}
           </p>
         </div>
       </div>
@@ -345,10 +345,9 @@ export default function ClinicAdminDashboard() {
     <div className="h-full space-y-6 p-6">
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold text-foreground">Clinic Dashboard</h1>
+        <h1 className="text-3xl font-bold text-foreground">{t('CLINIC_ADMIN.DASHBOARD')}</h1>
         <p className="text-muted-foreground">
-          Welcome back, {user?.firstName}. Here&apos;s your clinic overview for
-          today.
+          {t('CLINIC_ADMIN.WELCOME_BACK_MESSAGE', { firstName: user?.firstName })}
         </p>
       </div>
 
@@ -373,10 +372,10 @@ export default function ClinicAdminDashboard() {
               <div>
                 <CardTitle className="text-xl font-bold text-gray-900 flex items-center gap-2">
                   <div className="w-2 h-2 bg-gradient-to-r from-blue-500 to-blue-600 rounded-full"></div>
-                  Appointment & Revenue Trends
+                  {t('CLINIC_ADMIN.APPOINTMENT_REVENUE_TRENDS')}
                 </CardTitle>
                 <CardDescription className="text-gray-600 mt-1">
-                  Monthly appointments and revenue over the last 6 months
+                  {t('CLINIC_ADMIN.APPOINTMENT_TRENDS_DESCRIPTION')}
                 </CardDescription>
               </div>
               <div className="p-2 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg">
@@ -396,10 +395,10 @@ export default function ClinicAdminDashboard() {
               <div>
                 <CardTitle className="text-xl font-bold text-gray-900 flex items-center gap-2">
                   <div className="w-2 h-2 bg-gradient-to-r from-purple-500 to-purple-600 rounded-full"></div>
-                  Appointment Status Distribution
+                  {t('CLINIC_ADMIN.APPOINTMENT_STATUS_DISTRIBUTION')}
                 </CardTitle>
                 <CardDescription className="text-gray-600 mt-1">
-                  Current appointment breakdown by status
+                  {t('CLINIC_ADMIN.APPOINTMENT_STATUS_DESCRIPTION')}
                 </CardDescription>
               </div>
               <div className="p-2 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl shadow-lg">
@@ -422,10 +421,10 @@ export default function ClinicAdminDashboard() {
                 <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
                   <UserCheck className="h-6 w-6" />
                 </div>
-                Staff Schedule - Today
+                {t('CLINIC_ADMIN.STAFF_SCHEDULE_TODAY')}
               </CardTitle>
               <CardDescription className="text-indigo-100 mt-2">
-                Current staff availability and schedule for{" "}
+                {t('CLINIC_ADMIN.STAFF_AVAILABILITY_DESCRIPTION')} 
                 <span className="font-semibold text-white">
                   {new Date().toLocaleDateString("en-US", {
                     weekday: "long",
@@ -440,7 +439,7 @@ export default function ClinicAdminDashboard() {
               <div className="text-2xl font-bold text-white">
                 {dailyOverviewData?.staffOverview?.length || 0}
               </div>
-              <div className="text-sm text-indigo-200">Staff Members</div>
+              <div className="text-sm text-indigo-200">{t('CLINIC_ADMIN.STAFF_MEMBERS')}</div>
             </div>
           </div>
         </CardHeader>
@@ -448,7 +447,7 @@ export default function ClinicAdminDashboard() {
           {isLoadingDailyOverview ? (
             <div className="flex items-center justify-center py-8">
               <Clock className="h-8 w-8 animate-spin text-muted-foreground" />
-              <span className="ml-2">Loading staff schedules...</span>
+              <span className="ml-2">{t('CLINIC_ADMIN.LOADING_STAFF_SCHEDULES')}</span>
             </div>
           ) : dailyOverviewData?.staffOverview ? (
             <div className="space-y-4">
@@ -479,14 +478,14 @@ export default function ClinicAdminDashboard() {
                           }
                         >
                           <Eye className="h-4 w-4 mr-1" />
-                          View Schedule
+                          {t('CLINIC_ADMIN.VIEW_SCHEDULE')}
                         </Button>
                       </div>
 
                       <div className="space-y-2">
                         <div className="flex justify-between text-sm">
                           <span className="text-muted-foreground">
-                            Availability:
+                            {t('CLINIC_ADMIN.AVAILABILITY')}
                           </span>
                           <span
                             className={
@@ -495,12 +494,12 @@ export default function ClinicAdminDashboard() {
                                 : "text-orange-600"
                             }
                           >
-                            {staff.hasAvailabilitySet ? "Set" : "Not Set"}
+                            {staff.hasAvailabilitySet ? t('CLINIC_ADMIN.SET') : t('CLINIC_ADMIN.NOT_SET')}
                           </span>
                         </div>
                         <div className="flex justify-between text-sm">
                           <span className="text-muted-foreground">
-                            Today&apos;s Appointments:
+                            {t('CLINIC_ADMIN.TODAYS_APPOINTMENTS')}
                           </span>
                           <span className="text-foreground font-medium">
                             {staff.totalAppointments}
@@ -512,7 +511,7 @@ export default function ClinicAdminDashboard() {
                           staff.timeSlots.length > 0 && (
                             <div className="mt-2">
                               <p className="text-xs text-muted-foreground mb-1">
-                                Available Times:
+                                {t('CLINIC_ADMIN.AVAILABLE_TIMES')}
                               </p>
                               <div className="flex flex-wrap gap-1">
                                 {staff.timeSlots
@@ -534,7 +533,7 @@ export default function ClinicAdminDashboard() {
                                     {staff.timeSlots.filter(
                                       (slot) => slot.isAvailable
                                     ).length - 3}{" "}
-                                    more
+                                    {t('CLINIC_ADMIN.MORE')}
                                   </span>
                                 )}
                               </div>
@@ -553,8 +552,8 @@ export default function ClinicAdminDashboard() {
                       router.push("/staff/availability")
                     }
                   >
-                    Show More Staff (
-                    {dailyOverviewData.staffOverview.length - 2} remaining)
+                    {t('CLINIC_ADMIN.SHOW_MORE_STAFF')} (
+                    {dailyOverviewData.staffOverview.length - 2} {t('CLINIC_ADMIN.REMAINING')})
                   </Button>
                 </div>
               )}
@@ -563,7 +562,7 @@ export default function ClinicAdminDashboard() {
                 <div className="text-center py-8">
                   <UserCheck className="mx-auto h-8 w-8 text-muted-foreground" />
                   <p className="text-sm text-muted-foreground mt-2">
-                    No staff members found
+                    {t('CLINIC_ADMIN.NO_STAFF_MEMBERS_FOUND')}
                   </p>
                 </div>
               )}
@@ -572,7 +571,7 @@ export default function ClinicAdminDashboard() {
             <div className="text-center py-8">
               <AlertTriangle className="mx-auto h-8 w-8 text-muted-foreground" />
               <p className="text-sm text-muted-foreground mt-2">
-                Unable to load staff schedules
+                {t('CLINIC_ADMIN.UNABLE_TO_LOAD_SCHEDULES')}
               </p>
             </div>
           )}
@@ -590,17 +589,17 @@ export default function ClinicAdminDashboard() {
                   <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
                     <Clock className="h-5 w-5" />
                   </div>
-                  Today&apos;s Schedule
+                  {t('CLINIC_ADMIN.TODAYS_SCHEDULE')}
                 </CardTitle>
                 <CardDescription className="text-cyan-100 mt-1">
-                  Upcoming appointments and staff availability
+                  {t('CLINIC_ADMIN.UPCOMING_APPOINTMENTS_AVAILABILITY')}
                 </CardDescription>
               </div>
               <div className="text-right">
                 <div className="text-xl font-bold text-white">
                   {todaysAppointments.length}
                 </div>
-                <div className="text-xs text-cyan-200">Appointments</div>
+                <div className="text-xs text-cyan-200">{t('CLINIC_ADMIN.APPOINTMENTS_COUNT')}</div>
               </div>
             </div>
           </CardHeader>
@@ -610,7 +609,7 @@ export default function ClinicAdminDashboard() {
                 <div className="text-center py-8">
                   <Calendar className="mx-auto h-8 w-8 text-muted-foreground" />
                   <p className="text-sm text-muted-foreground mt-2">
-                    No appointments scheduled for today
+                    {t('CLINIC_ADMIN.NO_APPOINTMENTS_TODAY')}
                   </p>
                 </div>
               ) : (
@@ -686,7 +685,7 @@ export default function ClinicAdminDashboard() {
                         className="bg-white/50 border-cyan-300 text-cyan-700 hover:bg-cyan-50 hover:border-cyan-400 transition-all duration-200"
                       >
                         <Calendar className="h-4 w-4 mr-2" />
-                        Show More ({todaysAppointments.length - 2} remaining)
+                        {t('CLINIC_ADMIN.SHOW_MORE')} ({todaysAppointments.length - 2} {t('CLINIC_ADMIN.REMAINING')})
                       </Button>
                     </div>
                   )}
@@ -705,17 +704,17 @@ export default function ClinicAdminDashboard() {
                   <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
                     <AlertTriangle className="h-5 w-5" />
                   </div>
-                  Alerts & Tasks
+                  {t('CLINIC_ADMIN.ALERTS_TASKS')}
                 </CardTitle>
                 <CardDescription className="text-orange-100 mt-1">
-                  Important notifications and pending tasks
+                  {t('CLINIC_ADMIN.NOTIFICATIONS_TASKS')}
                 </CardDescription>
               </div>
               <div className="text-right">
                 <div className="text-xl font-bold text-white">
                   {alertsData?.alerts?.length || 0}
                 </div>
-                <div className="text-xs text-orange-200">Active Alerts</div>
+                <div className="text-xs text-orange-200">{t('CLINIC_ADMIN.ACTIVE_ALERTS')}</div>
               </div>
             </div>
           </CardHeader>
@@ -725,7 +724,7 @@ export default function ClinicAdminDashboard() {
                 <div className="text-center py-8">
                   <AlertTriangle className="mx-auto h-8 w-8 text-muted-foreground" />
                   <p className="text-sm text-muted-foreground mt-2">
-                    No alerts at this time
+                    {t('CLINIC_ADMIN.NO_ALERTS')}
                   </p>
                 </div>
               ) : (
@@ -832,10 +831,10 @@ export default function ClinicAdminDashboard() {
                 <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
                   <Activity className="h-6 w-6" />
                 </div>
-                Quick Actions
+                {t('CLINIC_ADMIN.QUICK_ACTIONS')}
               </CardTitle>
               <CardDescription className="text-purple-100 mt-1">
-                Common clinic management tasks
+                {t('CLINIC_ADMIN.COMMON_TASKS')}
               </CardDescription>
             </div>
             <div className="flex space-x-2">
@@ -860,7 +859,7 @@ export default function ClinicAdminDashboard() {
               <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
                 <Calendar className="h-6 w-6" />
               </div>
-              <span className="text-sm font-semibold">Appointments</span>
+              <span className="text-sm font-semibold">{t('CLINIC_ADMIN.APPOINTMENTS_ACTION')}</span>
             </Button>
             <Button
               className="h-24 flex flex-col gap-3 bg-gradient-to-br from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5"
@@ -869,7 +868,7 @@ export default function ClinicAdminDashboard() {
               <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
                 <Users className="h-6 w-6" />
               </div>
-              <span className="text-sm font-semibold">Add Patient</span>
+              <span className="text-sm font-semibold">{t('CLINIC_ADMIN.ADD_PATIENT_ACTION')}</span>
             </Button>
             <Button
               className="h-24 flex flex-col gap-3 bg-gradient-to-br from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5"
@@ -878,7 +877,7 @@ export default function ClinicAdminDashboard() {
               <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
                 <UserCheck className="h-6 w-6" />
               </div>
-              <span className="text-sm font-semibold">Manage Staff</span>
+              <span className="text-sm font-semibold">{t('CLINIC_ADMIN.MANAGE_STAFF_ACTION')}</span>
             </Button>
             <Button
               className="h-24 flex flex-col gap-3 bg-gradient-to-br from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5"
@@ -887,7 +886,7 @@ export default function ClinicAdminDashboard() {
               <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
                 <FileText className="h-6 w-6" />
               </div>
-              <span className="text-sm font-semibold">Generate Report</span>
+              <span className="text-sm font-semibold">{t('CLINIC_ADMIN.GENERATE_REPORT_ACTION')}</span>
             </Button>
             <Button
               className="h-24 flex flex-col gap-3 bg-gradient-to-br from-cyan-500 to-cyan-600 hover:from-cyan-600 hover:to-cyan-700 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5"
@@ -896,7 +895,7 @@ export default function ClinicAdminDashboard() {
               <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
                 <Package className="h-6 w-6" />
               </div>
-              <span className="text-sm font-semibold">Update Inventory</span>
+              <span className="text-sm font-semibold">{t('CLINIC_ADMIN.UPDATE_INVENTORY_ACTION')}</span>
             </Button>
           </div>
         </CardContent>

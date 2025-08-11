@@ -10,7 +10,6 @@ import {
   Activity,
   Bell,
   FileText,
-  Heart,
   CheckCircle
 } from "lucide-react";
 import {
@@ -26,7 +25,6 @@ import { useTranslation } from "@/hooks/useTranslation";
 
 // Dashboard Charts Components
 import { StaffAppointmentTrendsChart } from "./charts/StaffAppointmentTrendsChart";
-import { StaffPerformanceChart } from "./charts/StaffPerformanceChart";
 import { StaffAppointmentStatusChart } from "./charts/StaffAppointmentStatusChart";
 
 // Dashboard Sections
@@ -212,19 +210,6 @@ export const StaffDashboard: React.FC = () => {
             alerts={alertsData?.alerts || []}
             isLoading={isLoadingAlerts}
           />
-
-          {/* Performance Overview */}
-          <ModernSectionCard
-            title={t('DASHBOARD.PERFORMANCE_OVERVIEW')}
-            description={t('DASHBOARD.YOUR_METRICS')}
-            icon={Heart}
-            variant="secondary"
-            loading={isLoading}
-          >
-            <StaffPerformanceChart 
-              metrics={metrics?.performance}
-            />
-          </ModernSectionCard>
 
           {/* Recent Patients */}
           <RecentPatientsSection 

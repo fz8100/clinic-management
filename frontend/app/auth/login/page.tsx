@@ -65,7 +65,7 @@ export default function LoginPage() {
     
     if (reason) {
       let title = t('AUTH.PLEASE_LOG_IN');
-      let description = "Please log in to continue.";
+      let description = t('AUTH.PLEASE_LOG_IN_CONTINUE');
       let type: 'info' | 'warning' | 'error' = 'info';
 
       switch (reason) {
@@ -76,22 +76,22 @@ export default function LoginPage() {
           break;
         case 'expired':
           title = t('AUTH.SESSION_EXPIRED');
-          description = "Your session has expired for security reasons. Please log in again.";
+          description = t('AUTH.SESSION_EXPIRED_SECURITY');
           type = 'error';
           break;
         case 'refresh-failed':
           title = t('AUTH.AUTHENTICATION_ERROR');
-          description = "Unable to refresh your session. Please log in again.";
+          description = t('AUTH.UNABLE_REFRESH_SESSION');
           type = 'error';
           break;
         case 'unauthorized':
           title = t('AUTH.ACCESS_REQUIRED');
-          description = "Please log in to access this area of the application.";
+          description = t('AUTH.ACCESS_REQUIRED_MESSAGE');
           type = 'info';
           break;
         case 'manual':
           title = t('AUTH.LOGGED_OUT');
-          description = "You have been successfully logged out.";
+          description = t('AUTH.LOGGED_OUT_SUCCESS');
           type = 'info';
           break;
         default:

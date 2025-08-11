@@ -27,7 +27,7 @@ import {
   ModernSectionCard,
   ModernStatsCard,
 } from "@/components/ui/modern/ModernComponents";
-import AppointmentDetail from "./appointment-detail/page";
+import AppointmentDetail from "./components/AppointmentDetail";
 import { AppointmentsSkeleton } from "@/components/ui/skeleton-loader";
 import { ButtonLink } from "@/components/navigation/OptimizedLink";
 import { AppointmentNavigation } from "@/components/navigation/InnerNavigation";
@@ -97,8 +97,8 @@ export default function AppointmentsPage() {
   // Use the extracted handleShowMore function
   const handleShowMore = helperHandleShowMore;
 
-  // Block on clinic ID availability and critical appointments data
-  if (!clinicId || isLoadingAppointments) {
+  // Show UI immediately, don't block on data loading
+  if (!clinicId) {
     return <AppointmentsSkeleton />;
   }
 
@@ -131,59 +131,55 @@ export default function AppointmentsPage() {
         }
       />
 
-      {/* Modern Statistics Cards */}
+      {/* Modern Statistics Cards - Show with loading states */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-6">
         <ModernStatsCard
           title={t('APPOINTMENTS.TOTAL')}
-          value={appointmentEvents.length}
+          value={isLoadingAppointments ? "..." : appointmentEvents.length}
           description={t('APPOINTMENTS.ALL_SCHEDULED')}
           icon={CalendarIconLucide}
           variant="primary"
-          trend={{
-            value:
-              appointmentEvents.length > 0
-                ? `${Math.round(
-                    (appointmentEvents.filter((apt) =>
-                      moment(apt.start).isAfter(moment())
-                    ).length /
-                      appointmentEvents.length) *
-                      100
-                  )}% upcoming`
-                : "No data",
+          loading={isLoadingAppointments}
+          trend={!isLoadingAppointments && appointmentEvents.length > 0 ? {
+            value: `${Math.round(
+              (appointmentEvents.filter((apt) =>
+                moment(apt.start).isAfter(moment())
+              ).length /
+                appointmentEvents.length) *
+                100
+            )}% upcoming`,
             isPositive: true,
-          }}
+          } : undefined}
         />
         <ModernStatsCard
           title={t('APPOINTMENTS.TODAY_SCHEDULE')}
-          value={
-            appointmentEvents.filter((apt) =>
-              moment(apt.start).isSame(moment(), "day")
-            ).length
-          }
+          value={isLoadingAppointments ? "..." : appointmentEvents.filter((apt) =>
+            moment(apt.start).isSame(moment(), "day")
+          ).length}
           description={t('APPOINTMENTS.TODAY_SCHEDULED')}
           icon={Clock}
           variant="success"
-          trend={{
-            value: `${
-              appointmentEvents.filter(
-                (apt) =>
-                  moment(apt.start).isSame(moment(), "day") &&
-                  apt.status === "confirmed"
-              ).length
-            } confirmed`,
+          loading={isLoadingAppointments}
+          trend={!isLoadingAppointments ? {
+            value: `${appointmentEvents.filter(
+              (apt) =>
+                moment(apt.start).isSame(moment(), "day") &&
+                apt.status === "confirmed"
+            ).length} confirmed`,
             isPositive: true,
-          }}
+          } : undefined}
         />
         <ModernStatsCard
           title={t('APPOINTMENTS.ACTIVE_STAFF')}
-          value={staffMembers.length}
+          value={isLoadingStaff ? "..." : staffMembers.length}
           description={t('APPOINTMENTS.AVAILABLE_STAFF')}
           icon={Users}
           variant="info"
+          loading={isLoadingStaff}
         />
         <ModernStatsCard
           title={t('APPOINTMENTS.COMPLETION_RATE')}
-          value={`${
+          value={isLoadingAppointments ? "..." : `${
             appointmentEvents.length > 0
               ? Math.round(
                   (appointmentEvents.filter((apt) => apt.status === "completed")
@@ -196,13 +192,11 @@ export default function AppointmentsPage() {
           description={t('APPOINTMENTS.SUCCESSFULLY_COMPLETED')}
           icon={Activity}
           variant="warning"
-          trend={{
-            value: `${
-              appointmentEvents.filter((apt) => apt.status === "completed")
-                .length
-            } completed`,
+          loading={isLoadingAppointments}
+          trend={!isLoadingAppointments ? {
+            value: `${appointmentEvents.filter((apt) => apt.status === "completed").length} completed`,
             isPositive: true,
-          }}
+          } : undefined}
         />
       </div>
       {/* Modern Calendar Section */}

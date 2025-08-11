@@ -1,12 +1,16 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { useRouter, useParams } from "next/navigation";
-import { useAppSelector } from "@/hooks/redux";
-import { selectCurrentUser, selectUserRole } from "@/store/slices/authSlice";
-import { useGetPatientByIdQuery } from "@/store/api/patientsApi";
-import { useGetAppointmentsQuery } from "@/store/api/appointmentsApi";
-import { useGetTreatmentNotesQuery } from "@/store/api/treatmentNotesApi";
+import React, { useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { usePatientProfile } from "@/hooks/usePatientProfile";
+import PatientProfileLayout from "@/components/patient/PatientProfileLayout";
+import {
+  getNavigationItems,
+  getSectionDescriptions,
+  getBackPath,
+  getEditPath
+} from "@/config/patientProfileConfig";
+import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import {
   Card,
   CardContent,
@@ -17,13 +21,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
-  ModernPageHeader,
   ModernSectionCard,
   ModernStatsCard,
   ModernLoadingState,
   ModernEmptyState,
 } from "@/components/ui/modern/ModernComponents";
-import ProfileAvatar from "@/components/ui/ProfileAvatar";
 import {
   Table,
   TableBody,
@@ -42,68 +44,32 @@ import {
   FileText,
   Heart,
   Activity,
-  ChevronLeft,
   AlertTriangle,
+  AlertCircle,
   Eye,
 } from "lucide-react";
-
-interface NavigationItem {
-  id: string;
-  label: string;
-  icon: React.ReactNode;
-}
-
-const navigationItems: NavigationItem[] = [
-  { id: "overview", label: "Patient Overview", icon: <User className="h-4 w-4" /> },
-  { id: "appointments", label: "Appointments", icon: <Calendar className="h-4 w-4" /> },
-  { id: "notes", label: "Treatment Notes", icon: <FileText className="h-4 w-4" /> },
-];
 
 export default function StaffPatientDetailsPage() {
   const router = useRouter();
   const params = useParams();
-  const user = useAppSelector(selectCurrentUser);
-  const userRole = useAppSelector(selectUserRole);
-  
   const patientId = params.patientId as string;
-  const [activeSection, setActiveSection] = useState("overview");
-
-  // Data queries
-  const { data: patientData, isLoading: isLoadingPatient } = useGetPatientByIdQuery(
-    patientId,
-    { skip: !patientId }
-  );
-
-  const { data: appointmentsData, isLoading: isLoadingAppointments } = useGetAppointmentsQuery(
-    user?.userId ? { staffId: user.userId, patientId: patientId } : undefined,
-    { skip: !user?.userId || !patientId }
-  );
-
-  const { data: notesData, isLoading: isLoadingNotes } = useGetTreatmentNotesQuery(
-    { patientId: patientId },
-    { skip: !patientId }
-  );
-
-  // Authorization check - only allow staff to view patients they have appointments with
-  const hasAccess = useMemo(() => {
-    if (userRole !== "staff") return false;
-    if (!appointmentsData?.appointments) return false;
-    return appointmentsData.appointments.length > 0;
-  }, [userRole, appointmentsData]);
-
-  const patient = patientData?.patient;
-
-  const calculateAge = (dateOfBirth: string) => {
-    if (!dateOfBirth) return "Unknown";
-    const today = new Date();
-    const birthDate = new Date(dateOfBirth);
-    let age = today.getFullYear() - birthDate.getFullYear();
-    const monthDiff = today.getMonth() - birthDate.getMonth();
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-      age--;
-    }
-    return age;
-  };
+  
+  const {
+    activeSection,
+    setActiveSection,
+    user,
+    userRole,
+    patient,
+    appointmentsData,
+    notesData,
+    soapNotesData,
+    isLoadingPatient,
+    isLoadingAppointments,
+    isLoadingNotes,
+    isLoadingSOAP,
+    hasAccess,
+    calculateAge
+  } = usePatientProfile({ patientId, initialSection: "overview" });
 
   const getAppointmentStatusColor = (status: string) => {
     switch (status) {
@@ -115,15 +81,38 @@ export default function StaffPatientDetailsPage() {
   };
 
   const renderContent = () => {
-    switch (activeSection) {
-      case "overview":
-        return <PatientOverview patient={patient} appointments={appointmentsData?.appointments || []} />;
-      case "appointments":
-        return <AppointmentsSection patient={patient} appointments={appointmentsData?.appointments || []} />;
-      case "notes":
-        return <TreatmentNotesSection patient={patient} notes={notesData?.notes || []} />;
-      default:
-        return <PatientOverview patient={patient} appointments={appointmentsData?.appointments || []} />;
+    if (!patient) {
+      return (
+        <div className="text-center py-8">
+          <p className="text-muted-foreground">Patient information not available</p>
+        </div>
+      );
+    }
+
+    try {
+      switch (activeSection) {
+        case "overview":
+          return <PatientOverview patient={patient} appointments={appointmentsData?.appointments || []} />;
+        case "appointments":
+          return <AppointmentsSection patient={patient} appointments={appointmentsData?.appointments || []} />;
+        case "notes":
+          return <TreatmentNotesSection patient={patient} notes={notesData?.notes || []} />;
+        case "soap":
+          return <SOAPNotesSection 
+            patient={patient} 
+            soapNotes={soapNotesData?.soapNotes || []} 
+            isLoading={isLoadingSOAP || false} 
+          />;
+        default:
+          return <PatientOverview patient={patient} appointments={appointmentsData?.appointments || []} />;
+      }
+    } catch (error) {
+      console.error('Error rendering content:', error);
+      return (
+        <div className="text-center py-8">
+          <p className="text-red-600">Error loading section content</p>
+        </div>
+      );
     }
   };
 
@@ -172,90 +161,79 @@ export default function StaffPatientDetailsPage() {
     );
   }
 
+  const navigationItems = getNavigationItems(userRole);
+  const sectionDescriptions = getSectionDescriptions(userRole);
+  const backPath = getBackPath(userRole);
+  const editPath = getEditPath(userRole, patientId);
+
+  // Add counts to navigation items
+  const navigationItemsWithCounts = navigationItems.map(item => ({
+    ...item,
+    count: item.id === 'soap' ? soapNotesData?.count : undefined
+  }));
+
+  if (isLoadingPatient) {
+    return (
+      <div className="flex-1 space-y-6 p-4 sm:p-6">
+        <div className="flex justify-center py-12">
+          <ModernLoadingState title="Loading patient details..." />
+        </div>
+      </div>
+    );
+  }
+
+  if (!patient) {
+    return (
+      <div className="flex-1 space-y-6 p-4 sm:p-6">
+        <ModernEmptyState
+          title="Patient Not Found"
+          description="The patient you're looking for doesn't exist or you don't have permission to view it."
+          icon={User}
+          action={
+            <Button onClick={() => router.push("/staff/patients")}>
+              Back to Patients
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
+
+  if (!hasAccess) {
+    return (
+      <div className="flex-1 space-y-6 p-4 sm:p-6">
+        <ModernEmptyState
+          title="Access Denied"
+          description="You can only view patients you have appointments with."
+          icon={AlertTriangle}
+          variant="warning"
+          action={
+            <Button onClick={() => router.push("/staff/patients")}>
+              Back to Patients
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="flex -m-4">
-      {/* Left Sidebar Navigation - Fixed */}
-      <div className="w-64 bg-background border-r sticky top-0 h-[calc(100vh-4rem)]">
-        {/* Back Button */}
-        <div className="p-4 border-b">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push("/staff/patients")}
-            className="w-full justify-start"
-          >
-            <ChevronLeft className="h-4 w-4 mr-2" />
-            Back to Patients
-          </Button>
-        </div>
-
-        {/* Patient Header */}
-        <div className="p-6 border-b">
-          <div className="flex items-center space-x-3">
-            <ProfileAvatar
-              user={{
-                userId: patient.patientId,
-                firstName: patient.firstName,
-                lastName: patient.lastName,
-                profileImage: patient.profileImage
-              }}
-              size="lg"
-              fallbackClassName="bg-medical-500"
-            />
-            <div>
-              <h3 className="font-semibold text-foreground">
-                {patient.firstName} {patient.lastName}
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                {calculateAge(patient.dateOfBirth)} years old
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Navigation Menu */}
-        <div className="p-4">
-          <nav className="space-y-2">
-            {navigationItems.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => setActiveSection(item.id)}
-                className={`w-full flex items-center space-x-3 px-3 py-2 text-sm rounded-lg transition-colors ${
-                  activeSection === item.id
-                    ? "bg-medical-100 text-medical-700 font-medium"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                }`}
-              >
-                {item.icon}
-                <span>{item.label}</span>
-              </button>
-            ))}
-          </nav>
-        </div>
-      </div>
-
-      {/* Main Content Area */}
-      <div className="flex-1">
-        <div className="p-6">
-          {/* Modern Header */}
-          <ModernPageHeader
-            title={navigationItems.find(item => item.id === activeSection)?.label || "Patient Overview"}
-            description={`${patient.firstName} ${patient.lastName} - ${calculateAge(patient.dateOfBirth)} years old`}
-            icon={navigationItems.find(item => item.id === activeSection)?.icon || <User className="h-5 w-5" />}
-            variant="primary"
-            breadcrumbs={[
-              { label: "My Patients", href: "/staff/patients" },
-              { label: `${patient.firstName} ${patient.lastName}`, href: "#" }
-            ]}
-          />
-
-          {/* Dynamic Content */}
-          <div className="pb-20">
-            {renderContent()}
-          </div>
-        </div>
-      </div>
-    </div>
+    <ErrorBoundary>
+      <PatientProfileLayout
+        patient={patient}
+        activeSection={activeSection}
+        setActiveSection={setActiveSection}
+        navigationItems={navigationItemsWithCounts}
+        userRole={userRole as 'clinic_admin' | 'super_admin' | 'staff'}
+        backPath={backPath}
+        editPath={editPath}
+        sectionDescriptions={sectionDescriptions}
+      >
+        <ErrorBoundary>
+          {renderContent()}
+        </ErrorBoundary>
+      </PatientProfileLayout>
+    </ErrorBoundary>
   );
 }
 
@@ -563,36 +541,298 @@ function AppointmentsSection({ patient, appointments }: { patient: any; appointm
 
 // Treatment Notes Section Component
 function TreatmentNotesSection({ patient, notes }: { patient: any; notes: any[] }) {
+  const [openAccordions, setOpenAccordions] = useState<string[]>(notes.length > 0 ? [notes[0]?.noteId] : []);
+
+  const toggleAccordion = (noteId: string) => {
+    setOpenAccordions(prev =>
+      prev.includes(noteId)
+        ? prev.filter(id => id !== noteId)
+        : [...prev, noteId]
+    );
+  };
+
   return (
     <ModernSectionCard
       title="Treatment Notes"
-      description={`Clinical notes and treatment history for ${patient?.firstName} ${patient?.lastName}`}
+      description={`Clinical notes and treatment history for ${patient?.firstName} ${patient?.lastName} - visible to patient in their dashboard`}
       icon={FileText}
       variant="info"
     >
-        <div className="space-y-4">
-          {notes.length > 0 ? (
-            notes.map((note) => (
-              <div key={note.noteId} className="border rounded-lg p-4">
-                <div className="flex justify-between items-start mb-2">
-                  <h4 className="font-medium">{note.title}</h4>
-                  <Badge variant="secondary" className="text-xs capitalize">
-                    {note.category}
-                  </Badge>
-                </div>
-                <p className="text-sm text-muted-foreground mb-2">
-                  {new Date(note.createdAt).toLocaleDateString()} • {note.createdByName}
-                </p>
-                <p className="text-sm whitespace-pre-wrap">{note.content}</p>
-              </div>
-            ))
-          ) : (
-            <div className="text-center py-8 text-muted-foreground">
-              <FileText className="h-8 w-8 mx-auto mb-2" />
-              <p>No treatment notes available</p>
-            </div>
-          )}
+      <div className="space-y-4">
+        {notes.length > 0 ? (
+          <div className="space-y-3">
+            {notes
+              .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+              .map((note, index) => {
+                const isOpen = openAccordions.includes(note.noteId);
+                const appointmentDate = new Date(note.date).toLocaleDateString('en-US', {
+                  weekday: 'short',
+                  year: 'numeric',
+                  month: 'short',
+                  day: 'numeric'
+                });
+
+                return (
+                  <div key={note.noteId} className="border rounded-lg overflow-hidden">
+                    <button
+                      onClick={() => toggleAccordion(note.noteId)}
+                      className="w-full px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors text-left flex items-center justify-between"
+                    >
+                      <div className="flex items-center space-x-3">
+                        <div className="flex items-center space-x-2">
+                          <Calendar className="h-4 w-4 text-blue-600" />
+                          <span className="font-medium text-gray-900">{appointmentDate}</span>
+                        </div>
+                        <Badge variant="outline" className="text-xs capitalize">
+                          {note.category.replace('-', ' ')}
+                        </Badge>
+                        <span className="text-sm text-gray-600">by {note.createdByName}</span>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        {index === 0 && (
+                          <Badge variant="secondary" className="bg-green-100 text-green-700 text-xs">
+                            Latest
+                          </Badge>
+                        )}
+                        <div className={`transform transition-transform ${isOpen ? 'rotate-180' : ''}`}>
+                          <svg className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                          </svg>
+                        </div>
+                      </div>
+                    </button>
+                    
+                    {isOpen && (
+                      <div className="p-4 bg-white border-t">
+                        <div className="space-y-3">
+                          <div className="text-sm text-gray-600">
+                            <p><strong>Date:</strong> {appointmentDate}</p>
+                            <p><strong>Category:</strong> {note.category.replace('-', ' ')}</p>
+                            <p><strong>Doctor:</strong> {note.createdByName}</p>
+                          </div>
+                          <div className="border-t pt-3">
+                            <h4 className="font-medium text-gray-900 mb-2">Treatment Notes</h4>
+                            <div className="bg-gray-50 rounded-lg p-3">
+                              <p className="text-gray-800 whitespace-pre-wrap leading-relaxed">{note.content}</p>
+                            </div>
+                          </div>
+                          <div className="text-xs text-gray-500 border-t pt-2">
+                            Created: {new Date(note.createdAt).toLocaleString()}
+                            {note.updatedAt !== note.createdAt && (
+                              <span className="ml-4">Updated: {new Date(note.updatedAt).toLocaleString()}</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+          </div>
+        ) : (
+          <div className="text-center py-8 text-muted-foreground">
+            <FileText className="h-8 w-8 mx-auto mb-2" />
+            <p>No treatment notes available</p>
+            <p className="text-xs mt-1">Treatment notes from appointments will appear here</p>
+          </div>
+        )}
+      </div>
+    </ModernSectionCard>
+  );
+}
+
+// SOAP Notes Section Component
+function SOAPNotesSection({ patient, soapNotes, isLoading }: { patient: any; soapNotes: any[]; isLoading: boolean }) {
+  const [openAccordions, setOpenAccordions] = useState<string[]>(soapNotes.length > 0 ? [soapNotes[0]?.noteId] : []);
+
+  const toggleAccordion = (noteId: string) => {
+    setOpenAccordions(prev =>
+      prev.includes(noteId)
+        ? prev.filter(id => id !== noteId)
+        : [...prev, noteId]
+    );
+  };
+
+  if (isLoading) {
+    return (
+      <ModernSectionCard
+        title="SOAP Notes"
+        description="Professional medical documentation - confidential and only visible to authorized medical staff"
+        icon={Activity}
+        variant="secondary"
+      >
+        <div className="flex justify-center py-8">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
         </div>
+      </ModernSectionCard>
+    );
+  }
+
+  return (
+    <ModernSectionCard
+      title="SOAP Notes"
+      description={`Professional medical documentation for ${patient?.firstName} ${patient?.lastName} - confidential and only visible to authorized medical staff`}
+      icon={Activity}
+      variant="secondary"
+    >
+      <div className="space-y-4">
+        {soapNotes.length > 0 ? (
+          <div className="space-y-3">
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">
+              <div className="flex items-center space-x-2 text-amber-700">
+                <AlertCircle className="h-4 w-4" />
+                <span className="text-sm font-medium">Confidential Medical Information</span>
+              </div>
+              <p className="text-xs text-amber-600 mt-1">
+                This information is protected by patient-doctor confidentiality and should not be shared with unauthorized personnel.
+              </p>
+            </div>
+            
+            {soapNotes
+              .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+              .map((note, index) => {
+                const isOpen = openAccordions.includes(note.noteId);
+                const appointmentDate = new Date(note.createdAt).toLocaleDateString('en-US', {
+                  weekday: 'short',
+                  year: 'numeric',
+                  month: 'short',
+                  day: 'numeric'
+                });
+
+                return (
+                  <div key={note.noteId} className="border rounded-lg overflow-hidden bg-white shadow-sm">
+                    <button
+                      onClick={() => toggleAccordion(note.noteId)}
+                      className="w-full px-4 py-3 bg-blue-50 hover:bg-blue-100 transition-colors text-left flex items-center justify-between"
+                    >
+                      <div className="flex items-center space-x-3">
+                        <div className="flex items-center space-x-2">
+                          <Activity className="h-4 w-4 text-blue-600" />
+                          <span className="font-medium text-gray-900">{note.templateName || 'SOAP Note'}</span>
+                        </div>
+                        <Badge variant="outline" className="text-xs bg-white">
+                          {appointmentDate}
+                        </Badge>
+                        <span className="text-sm text-gray-600">by {note.createdByName}</span>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        {index === 0 && (
+                          <Badge variant="secondary" className="bg-blue-100 text-blue-700 text-xs">
+                            Latest
+                          </Badge>
+                        )}
+                        {note.finalized && (
+                          <Badge variant="secondary" className="bg-green-100 text-green-700 text-xs">
+                            Finalized
+                          </Badge>
+                        )}
+                        <div className={`transform transition-transform ${isOpen ? 'rotate-180' : ''}`}>
+                          <svg className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                          </svg>
+                        </div>
+                      </div>
+                    </button>
+                    
+                    {isOpen && (
+                      <div className="p-6 bg-white border-t">
+                        <div className="space-y-6">
+                          <div className="flex justify-between text-sm text-gray-600 border-b pb-3">
+                            <div>
+                              <p><strong>Template:</strong> {note.templateName || 'Standard SOAP'}</p>
+                              <p><strong>Date:</strong> {appointmentDate}</p>
+                              <p><strong>Provider:</strong> {note.createdByName}</p>
+                            </div>
+                            <div>
+                              <p><strong>Status:</strong> {note.finalized ? 'Finalized' : 'Draft'}</p>
+                              {note.appointmentId && <p><strong>Appointment ID:</strong> ...{note.appointmentId.slice(-8)}</p>}
+                            </div>
+                          </div>
+                          
+                          {note.soapData && (
+                            <div className="space-y-4">
+                              {note.soapData.subjective && (
+                                <div className="bg-red-50 rounded-lg p-4">
+                                  <h4 className="font-semibold text-red-800 mb-2">Subjective</h4>
+                                  <div className="space-y-2">
+                                    {Object.values(note.soapData.subjective.responses || {}).map((response: any, idx) => (
+                                      response.value && (
+                                        <p key={idx} className="text-red-700 text-sm">{response.value}</p>
+                                      )
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                              
+                              {note.soapData.objective && (
+                                <div className="bg-blue-50 rounded-lg p-4">
+                                  <h4 className="font-semibold text-blue-800 mb-2">Objective</h4>
+                                  <div className="space-y-2">
+                                    {Object.values(note.soapData.objective.responses || {}).map((response: any, idx) => (
+                                      response.value && (
+                                        <p key={idx} className="text-blue-700 text-sm">{response.value}</p>
+                                      )
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                              
+                              {note.soapData.assessment && (
+                                <div className="bg-yellow-50 rounded-lg p-4">
+                                  <h4 className="font-semibold text-yellow-800 mb-2">Assessment</h4>
+                                  <div className="space-y-2">
+                                    {Object.values(note.soapData.assessment.responses || {}).map((response: any, idx) => (
+                                      response.value && (
+                                        <p key={idx} className="text-yellow-700 text-sm">{response.value}</p>
+                                      )
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                              
+                              {note.soapData.plan && (
+                                <div className="bg-green-50 rounded-lg p-4">
+                                  <h4 className="font-semibold text-green-800 mb-2">Plan</h4>
+                                  <div className="space-y-2">
+                                    {Object.values(note.soapData.plan.responses || {}).map((response: any, idx) => (
+                                      response.value && (
+                                        <p key={idx} className="text-green-700 text-sm">{response.value}</p>
+                                      )
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                          
+                          <div className="text-xs text-gray-500 border-t pt-3">
+                            <div className="flex justify-between">
+                              <span>Created: {new Date(note.createdAt).toLocaleString()}</span>
+                              {note.updatedAt !== note.createdAt && (
+                                <span>Updated: {new Date(note.updatedAt).toLocaleString()}</span>
+                              )}
+                            </div>
+                            {note.finalized && note.finalizedAt && (
+                              <div className="mt-1">
+                                Finalized: {new Date(note.finalizedAt).toLocaleString()} by {note.finalizedBy}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+          </div>
+        ) : (
+          <div className="text-center py-8 text-muted-foreground">
+            <Activity className="h-8 w-8 mx-auto mb-2" />
+            <p>No SOAP notes available</p>
+            <p className="text-xs mt-1">Professional SOAP notes from appointments will appear here</p>
+          </div>
+        )}
+      </div>
     </ModernSectionCard>
   );
 }

@@ -57,13 +57,13 @@ router.get('/:patientId', authenticate, authorize('super_admin', 'clinic_admin',
   }
 });
 
-// Create new treatment note
+// Create new treatment note for appointment
 router.post('/:patientId', [
   authenticate,
   authorize('super_admin', 'clinic_admin', 'staff'),
-  body('category').notEmpty().trim().isIn(['consultation', 'diagnosis', 'treatment', 'medication', 'procedure', 'follow-up']),
-  body('content').notEmpty().trim().isLength({ min: 1, max: 5000 }),
-  body('date').optional().isISO8601()
+  body('appointmentId').notEmpty().isString().withMessage('Appointment ID is required'),
+  body('content').notEmpty().trim().isLength({ min: 1, max: 5000 }).withMessage('Treatment notes content is required'),
+  body('category').optional().isIn(['consultation', 'diagnosis', 'treatment', 'medication', 'procedure', 'follow-up'])
 ], async (req, res, next) => {
   try {
     const errors = validationResult(req);
@@ -75,25 +75,59 @@ router.post('/:patientId', [
     }
 
     const { patientId } = req.params;
-    const { category, content, date } = req.body;
+    const { appointmentId, content, category = 'treatment' } = req.body;
     const user = req.user;
 
-    // Verify patient exists and user has access
-    const patientParams = {
-      TableName: 'clinic_patients',
-      Key: { patientId }
+    // Verify appointment exists and user has access
+    const appointmentParams = {
+      TableName: 'clinic_appointments',
+      Key: { appointmentId }
     };
 
-    const patientResult = await docClient.send(new GetCommand(patientParams));
-    if (!patientResult.Item) {
-      const error = new Error('Patient not found');
+    const appointmentResult = await docClient.send(new GetCommand(appointmentParams));
+    if (!appointmentResult.Item) {
+      const error = new Error('Appointment not found');
       error.statusCode = 404;
       return next(error);
     }
 
-    if (user.role !== 'super_admin' && user.clinicId !== patientResult.Item.clinicId) {
+    const appointment = appointmentResult.Item;
+
+    // Verify appointment belongs to the patient
+    if (appointment.patientId !== patientId) {
+      const error = new Error('Appointment does not belong to this patient');
+      error.statusCode = 400;
+      return next(error);
+    }
+
+    // Check access permissions
+    if (user.role !== 'super_admin' && user.clinicId !== appointment.clinicId) {
       const error = new Error('Access denied');
       error.statusCode = 403;
+      return next(error);
+    }
+
+    // Staff can only create notes for their own appointments
+    if (user.role === 'staff' && user.userId !== appointment.staffId) {
+      const error = new Error('You can only create treatment notes for your own appointments');
+      error.statusCode = 403;
+      return next(error);
+    }
+
+    // Check if treatment note already exists for this appointment
+    const existingNoteParams = {
+      TableName: 'clinic_patient_treatment_notes',
+      IndexName: 'appointment-treatment-notes-index',
+      KeyConditionExpression: 'appointmentId = :appointmentId',
+      ExpressionAttributeValues: {
+        ':appointmentId': appointmentId
+      }
+    };
+
+    const existingNoteResult = await docClient.send(new QueryCommand(existingNoteParams));
+    if (existingNoteResult.Items && existingNoteResult.Items.length > 0) {
+      const error = new Error('Treatment note already exists for this appointment');
+      error.statusCode = 400;
       return next(error);
     }
 
@@ -103,10 +137,11 @@ router.post('/:patientId', [
     const note = {
       noteId,
       patientId,
-      clinicId: patientResult.Item.clinicId,
+      appointmentId,
+      clinicId: appointment.clinicId,
       category,
       content,
-      date: date || now,
+      date: appointment.appointmentDate, // Use appointment date
       createdAt: now,
       updatedAt: now,
       createdBy: user.userId,
@@ -127,6 +162,122 @@ router.post('/:patientId', [
 
   } catch (error) {
     console.error('Create treatment note error:', error);
+    next(error);
+  }
+});
+
+// Get treatment note for a specific appointment
+router.get('/appointment/:appointmentId', authenticate, authorize('super_admin', 'clinic_admin', 'staff'), async (req, res, next) => {
+  try {
+    const { appointmentId } = req.params;
+    const user = req.user;
+
+    // First verify appointment exists and user has access
+    const appointmentParams = {
+      TableName: 'clinic_appointments',
+      Key: { appointmentId }
+    };
+
+    const appointmentResult = await docClient.send(new GetCommand(appointmentParams));
+    if (!appointmentResult.Item) {
+      const error = new Error('Appointment not found');
+      error.statusCode = 404;
+      return next(error);
+    }
+
+    const appointment = appointmentResult.Item;
+
+    // Check access permissions
+    if (user.role !== 'super_admin' && user.clinicId !== appointment.clinicId) {
+      const error = new Error('Access denied');
+      error.statusCode = 403;
+      return next(error);
+    }
+
+    // Staff can only view notes for their own appointments
+    if (user.role === 'staff' && user.userId !== appointment.staffId) {
+      const error = new Error('You can only view treatment notes for your own appointments');
+      error.statusCode = 403;
+      return next(error);
+    }
+
+    // Get treatment note for appointment
+    const params = {
+      TableName: 'clinic_patient_treatment_notes',
+      IndexName: 'appointment-treatment-notes-index',
+      KeyConditionExpression: 'appointmentId = :appointmentId',
+      ExpressionAttributeValues: {
+        ':appointmentId': appointmentId
+      }
+    };
+
+    const result = await docClient.send(new QueryCommand(params));
+    
+    res.json({
+      note: result.Items && result.Items.length > 0 ? result.Items[0] : null,
+      hasNote: result.Items && result.Items.length > 0
+    });
+
+  } catch (error) {
+    console.error('Get appointment treatment note error:', error);
+    next(error);
+  }
+});
+
+// Get treatment notes for patient (for patient dashboard access)
+router.get('/patient-access/:patientId', authenticate, async (req, res, next) => {
+  try {
+    const { patientId } = req.params;
+    const user = req.user;
+
+    // Patients can only access their own notes
+    if (user.role === 'patient' && user.userId !== patientId) {
+      const error = new Error('You can only access your own treatment notes');
+      error.statusCode = 403;
+      return next(error);
+    }
+
+    // Staff/admin access control (existing logic for clinic access)
+    if (user.role !== 'patient') {
+      const patientParams = {
+        TableName: 'clinic_patients',
+        Key: { patientId }
+      };
+
+      const patientResult = await docClient.send(new GetCommand(patientParams));
+      if (!patientResult.Item) {
+        const error = new Error('Patient not found');
+        error.statusCode = 404;
+        return next(error);
+      }
+
+      if (user.role !== 'super_admin' && user.clinicId !== patientResult.Item.clinicId) {
+        const error = new Error('Access denied');
+        error.statusCode = 403;
+        return next(error);
+      }
+    }
+
+    // Get treatment notes
+    const params = {
+      TableName: 'clinic_patient_treatment_notes',
+      IndexName: 'patient-treatment-notes-index',
+      KeyConditionExpression: 'patientId = :patientId',
+      ExpressionAttributeValues: {
+        ':patientId': patientId
+      },
+      ScanIndexForward: false // Get newest first
+    };
+
+    const result = await docClient.send(new QueryCommand(params));
+    
+    res.json({
+      notes: result.Items || [],
+      count: result.Items ? result.Items.length : 0
+    });
+
+  } catch (error) {
+    console.error('Get patient treatment notes error:', error);
     next(error);
   }
 });

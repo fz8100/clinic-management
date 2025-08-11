@@ -497,6 +497,78 @@ const tableSchemas = {
       }
     ],
     BillingMode: 'PAY_PER_REQUEST'
+  },
+
+  SOAPTemplates: {
+    TableName: 'clinic_soap_templates',
+    KeySchema: [
+      { AttributeName: 'templateId', KeyType: 'HASH' }
+    ],
+    AttributeDefinitions: [
+      { AttributeName: 'templateId', AttributeType: 'S' },
+      { AttributeName: 'clinicId', AttributeType: 'S' },
+      { AttributeName: 'createdBy', AttributeType: 'S' },
+      { AttributeName: 'createdAt', AttributeType: 'S' }
+    ],
+    GlobalSecondaryIndexes: [
+      {
+        IndexName: 'clinic-soap-templates-index',
+        KeySchema: [
+          { AttributeName: 'clinicId', KeyType: 'HASH' },
+          { AttributeName: 'createdAt', KeyType: 'RANGE' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      },
+      {
+        IndexName: 'user-soap-templates-index',
+        KeySchema: [
+          { AttributeName: 'createdBy', KeyType: 'HASH' },
+          { AttributeName: 'createdAt', KeyType: 'RANGE' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      }
+    ],
+    BillingMode: 'PAY_PER_REQUEST'
+  },
+
+  SOAPNotes: {
+    TableName: 'clinic_soap_notes',
+    KeySchema: [
+      { AttributeName: 'noteId', KeyType: 'HASH' }
+    ],
+    AttributeDefinitions: [
+      { AttributeName: 'noteId', AttributeType: 'S' },
+      { AttributeName: 'patientId', AttributeType: 'S' },
+      { AttributeName: 'appointmentId', AttributeType: 'S' },
+      { AttributeName: 'clinicId', AttributeType: 'S' },
+      { AttributeName: 'createdAt', AttributeType: 'S' }
+    ],
+    GlobalSecondaryIndexes: [
+      {
+        IndexName: 'patient-soap-notes-index',
+        KeySchema: [
+          { AttributeName: 'patientId', KeyType: 'HASH' },
+          { AttributeName: 'createdAt', KeyType: 'RANGE' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      },
+      {
+        IndexName: 'appointment-soap-notes-index',
+        KeySchema: [
+          { AttributeName: 'appointmentId', KeyType: 'HASH' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      },
+      {
+        IndexName: 'clinic-soap-notes-index',
+        KeySchema: [
+          { AttributeName: 'clinicId', KeyType: 'HASH' },
+          { AttributeName: 'createdAt', KeyType: 'RANGE' }
+        ],
+        Projection: { ProjectionType: 'ALL' }
+      }
+    ],
+    BillingMode: 'PAY_PER_REQUEST'
   }
 };
 

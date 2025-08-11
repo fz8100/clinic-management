@@ -33,8 +33,8 @@ export const useAvailabilityEvents = ({
         : undefined,
       {
         skip: !clinicId,
-        refetchOnMountOrArgChange: true,
-        refetchOnReconnect: true,
+        refetchOnMountOrArgChange: 300, // Cache availability for 5 minutes
+        refetchOnReconnect: false,
       }
     );
 

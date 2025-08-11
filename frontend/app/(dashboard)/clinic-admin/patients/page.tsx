@@ -104,7 +104,9 @@ export default function PatientsManagement() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedPatient, setSelectedPatient] = useState<any>(null);
   const [showViewDialog, setShowViewDialog] = useState(false);
-  const [sortBy, setSortBy] = useState<"status" | "createdAt" | "firstName" | "lastName">("status");
+  const [sortBy, setSortBy] = useState<
+    "status" | "createdAt" | "firstName" | "lastName"
+  >("status");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -127,8 +129,9 @@ export default function PatientsManagement() {
   );
 
   // Check authorization - user must have admin role OR patients read permission
-  const hasAccess = hasAnyRole(["clinic_admin", "super_admin"]) || canRead("patients");
-  
+  const hasAccess =
+    hasAnyRole(["clinic_admin", "super_admin"]) || canRead("patients");
+
   if (!hasAccess) {
     return (
       <div className="flex items-center justify-center h-96">
@@ -154,7 +157,9 @@ export default function PatientsManagement() {
     setCurrentPage(1);
   };
 
-  const handleSort = (field: "status" | "createdAt" | "firstName" | "lastName") => {
+  const handleSort = (
+    field: "status" | "createdAt" | "firstName" | "lastName"
+  ) => {
     if (sortBy === field) {
       setSortOrder(sortOrder === "asc" ? "desc" : "asc");
     } else {
@@ -164,7 +169,9 @@ export default function PatientsManagement() {
     setCurrentPage(1);
   };
 
-  const getSortIcon = (field: "status" | "createdAt" | "firstName" | "lastName") => {
+  const getSortIcon = (
+    field: "status" | "createdAt" | "firstName" | "lastName"
+  ) => {
     if (sortBy !== field) {
       return <ArrowUpDown className="h-4 w-4" />;
     }
@@ -445,7 +452,7 @@ export default function PatientsManagement() {
   // Removed local getStatusBadge function - now using the design system's color scheme approach
 
   const calculateAge = (dateOfBirth: string) => {
-    if (!dateOfBirth) return t('COMMON.UNKNOWN');
+    if (!dateOfBirth) return t("COMMON.UNKNOWN");
 
     try {
       const today = new Date();
@@ -453,7 +460,7 @@ export default function PatientsManagement() {
 
       // Check if the birthDate is valid
       if (isNaN(birthDate.getTime())) {
-        return t('COMMON.UNKNOWN');
+        return t("COMMON.UNKNOWN");
       }
 
       let age = today.getFullYear() - birthDate.getFullYear();
@@ -468,7 +475,7 @@ export default function PatientsManagement() {
 
       // Ensure age is positive and reasonable
       if (age < 0 || age > 150) {
-        return t('COMMON.UNKNOWN');
+        return t("COMMON.UNKNOWN");
       }
 
       return age;
@@ -534,13 +541,10 @@ export default function PatientsManagement() {
             value:
               patients.length > 0
                 ? Math.round(
-                    patients.reduce(
-                      (sum, p) => {
-                        const age = calculateAge(p.dateOfBirth);
-                        return sum + (typeof age === 'number' ? age : 0);
-                      },
-                      0
-                    ) / patients.length
+                    patients.reduce((sum, p) => {
+                      const age = calculateAge(p.dateOfBirth);
+                      return sum + (typeof age === "number" ? age : 0);
+                    }, 0) / patients.length
                   )
                 : 0,
             icon: Calendar,
@@ -586,7 +590,9 @@ export default function PatientsManagement() {
                 <SelectContent>
                   <SelectItem value="status-desc">📊 Active First</SelectItem>
                   <SelectItem value="status-asc">📊 Inactive First</SelectItem>
-                  <SelectItem value="createdAt-desc">📅 Newest First</SelectItem>
+                  <SelectItem value="createdAt-desc">
+                    📅 Newest First
+                  </SelectItem>
                   <SelectItem value="createdAt-asc">📅 Oldest First</SelectItem>
                   <SelectItem value="firstName-asc">👤 Name A-Z</SelectItem>
                   <SelectItem value="firstName-desc">👤 Name Z-A</SelectItem>
@@ -612,7 +618,7 @@ export default function PatientsManagement() {
         description={`Complete directory of ${patients.length} registered patients with their medical information and status`}
         icon={FileText}
       >
-        <div className="p-6">
+        <div className="py-6">
           <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
             <Table>
               <TableHeader>
@@ -632,16 +638,6 @@ export default function PatientsManagement() {
                   </TableHead>
                   <TableHead className="font-semibold text-gray-900">
                     Contact
-                  </TableHead>
-                  <TableHead>
-                    <Button
-                      variant="ghost"
-                      onClick={() => handleSort("createdAt")}
-                      className="h-auto p-0 font-semibold hover:text-blue-600 transition-colors"
-                    >
-                      Registration Date
-                      {getSortIcon("createdAt")}
-                    </Button>
                   </TableHead>
                   <TableHead>
                     <Button
@@ -672,10 +668,7 @@ export default function PatientsManagement() {
                     >
                       <TableCell className="py-4">
                         <div className="flex items-center space-x-4">
-                          <PatientImageCell
-                            patient={patient}
-                            size={48}
-                          />
+                          <PatientImageCell patient={patient} size={48} />
                           <div className="min-w-0 flex-1">
                             <div className="font-semibold text-gray-900 truncate">
                               {patient.firstName} {patient.lastName}
@@ -708,21 +701,6 @@ export default function PatientsManagement() {
                             <Phone className="h-4 w-4 text-gray-400" />
                             <span>{patient.phoneNumber}</span>
                           </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="py-4">
-                        <div className="flex items-center gap-2 text-sm text-gray-600">
-                          <Calendar className="h-4 w-4 text-gray-400" />
-                          <span className="font-medium">
-                            {new Date(patient.createdAt).toLocaleDateString(
-                              "en-US",
-                              {
-                                month: "short",
-                                day: "numeric",
-                                year: "numeric",
-                              }
-                            )}
-                          </span>
                         </div>
                       </TableCell>
                       <TableCell className="py-4">
@@ -883,7 +861,14 @@ export default function PatientsManagement() {
             {pagination && pagination.totalPages > 1 && (
               <div className="flex items-center justify-between mt-6 pt-4 border-t border-gray-200">
                 <div className="text-sm font-medium text-gray-600">
-                  Showing {((pagination.currentPage - 1) * pagination.itemsPerPage) + 1} to {Math.min(pagination.currentPage * pagination.itemsPerPage, pagination.totalItems)} of {pagination.totalItems} patients
+                  Showing{" "}
+                  {(pagination.currentPage - 1) * pagination.itemsPerPage + 1}{" "}
+                  to{" "}
+                  {Math.min(
+                    pagination.currentPage * pagination.itemsPerPage,
+                    pagination.totalItems
+                  )}{" "}
+                  of {pagination.totalItems} patients
                 </div>
                 <div className="flex items-center space-x-2">
                   <Button
@@ -896,31 +881,38 @@ export default function PatientsManagement() {
                     <ChevronLeft className="h-4 w-4 mr-1" />
                     Previous
                   </Button>
-                  
+
                   {/* Page numbers */}
                   <div className="flex items-center space-x-1">
-                    {[...Array(Math.min(5, pagination.totalPages))].map((_, index) => {
-                      const pageNumber = Math.max(1, pagination.currentPage - 2) + index;
-                      if (pageNumber > pagination.totalPages) return null;
-                      
-                      return (
-                        <Button
-                          key={pageNumber}
-                          variant={pageNumber === pagination.currentPage ? "default" : "outline"}
-                          size="sm"
-                          onClick={() => setCurrentPage(pageNumber)}
-                          className={`h-9 w-9 p-0 ${
-                            pageNumber === pagination.currentPage 
-                              ? "bg-blue-600 text-white border-blue-600" 
-                              : "border-2 border-gray-300 hover:border-gray-400"
-                          }`}
-                        >
-                          {pageNumber}
-                        </Button>
-                      );
-                    })}
+                    {[...Array(Math.min(5, pagination.totalPages))].map(
+                      (_, index) => {
+                        const pageNumber =
+                          Math.max(1, pagination.currentPage - 2) + index;
+                        if (pageNumber > pagination.totalPages) return null;
+
+                        return (
+                          <Button
+                            key={pageNumber}
+                            variant={
+                              pageNumber === pagination.currentPage
+                                ? "default"
+                                : "outline"
+                            }
+                            size="sm"
+                            onClick={() => setCurrentPage(pageNumber)}
+                            className={`h-9 w-9 p-0 ${
+                              pageNumber === pagination.currentPage
+                                ? "bg-blue-600 text-white border-blue-600"
+                                : "border-2 border-gray-300 hover:border-gray-400"
+                            }`}
+                          >
+                            {pageNumber}
+                          </Button>
+                        );
+                      }
+                    )}
                   </div>
-                  
+
                   <Button
                     variant="outline"
                     size="sm"

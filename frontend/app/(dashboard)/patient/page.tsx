@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import { useAppSelector } from '@/hooks/redux'
 import { selectUserRole, selectCurrentUser } from '@/store/slices/authSlice'
 import { useGetAppointmentsQuery } from '@/store/api/appointmentsApi'
+import { useGetPatientTreatmentNotesQuery } from '@/store/api/treatmentNotesApi'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import {
@@ -32,6 +33,12 @@ export default function PatientDashboard() {
   
   const { data: appointmentsData, isLoading: isLoadingAppointments } = useGetAppointmentsQuery(
     user?.userId ? { patientId: user.userId } : undefined,
+    { skip: !user?.userId }
+  )
+
+  // Fetch treatment notes for this patient
+  const { data: treatmentNotesData } = useGetPatientTreatmentNotesQuery(
+    user?.userId || '',
     { skip: !user?.userId }
   )
 
@@ -284,6 +291,15 @@ export default function PatientDashboard() {
                       <p className="text-sm text-gray-500">
                         Dr. {appointment.staffId.slice(-8)}
                       </p>
+                      {/* Show treatment notes for this appointment if available */}
+                      {treatmentNotesData?.notes && treatmentNotesData.notes
+                        .filter(note => note.appointmentId === appointment.appointmentId)
+                        .map(note => (
+                          <div key={note.noteId} className="mt-2 p-2 bg-blue-50 rounded text-xs">
+                            <p className="text-blue-800 font-medium">Treatment Notes:</p>
+                            <p className="text-blue-700 line-clamp-2">{note.content}</p>
+                          </div>
+                        ))}
                     </div>
                   </div>
                   <div className="flex items-center space-x-3">
@@ -294,7 +310,14 @@ export default function PatientDashboard() {
                     }`}>
                       {appointment.status}
                     </span>
-                    <Button size="sm" variant="ghost" className="hover:bg-gray-100">
+                    <Button 
+                      size="sm" 
+                      variant="ghost" 
+                      className="hover:bg-gray-100"
+                      onClick={() => {
+                        // TODO: Open appointment details modal
+                      }}
+                    >
                       <Eye className="h-4 w-4" />
                     </Button>
                   </div>
@@ -322,7 +345,7 @@ export default function PatientDashboard() {
               <div className="p-2 bg-white/20 rounded-lg mr-3 backdrop-blur-sm">
                 <FileText className="h-5 w-5" />
               </div>
-              <span className="font-semibold">View Medical Records</span>
+              <span className="font-semibold">View Treatment Notes ({treatmentNotesData?.count || 0})</span>
             </Button>
             <Button className="justify-start h-14 bg-gradient-to-br from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5">
               <div className="p-2 bg-white/20 rounded-lg mr-3 backdrop-blur-sm">

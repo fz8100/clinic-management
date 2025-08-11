@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="300" height="700" viewBox="0 0 300 700" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <style>
+      .body-outline { 
+        fill: none; 
+        stroke: #000000; 
+        stroke-width: 1.5; 
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      .muscle-line {
+        fill: none;
+        stroke: #000000;
+        stroke-width: 1;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      .detail-line {
+        fill: none;
+        stroke: #000000;
+        stroke-width: 0.8;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+    </style>
+  </defs>
+  
+  <!-- Clean white background -->
+  <rect width="300" height="700" fill="#ffffff"/>
+  
+  <!-- MEDICAL ANATOMICAL ILLUSTRATION - FEMALE ANTERIOR VIEW -->
+  
+  <!-- HEAD -->
+  <path d="M 150 40 
+           C 163 40 172 50 172 65
+           C 172 80 163 90 150 90
+           C 137 90 128 80 128 65
+           C 128 50 137 40 150 40 Z" class="body-outline"/>
+  
+  <!-- NECK (more slender) -->
+  <path d="M 142 90 L 142 110 L 158 110 L 158 90" class="body-outline"/>
+  <path d="M 147 95 L 147 105" class="detail-line"/>
+  <path d="M 153 95 L 153 105" class="detail-line"/>
+  
+  <!-- SHOULDERS AND CLAVICLES (narrower) -->
+  <path d="M 110 110 
+           C 118 108 130 110 142 110
+           L 158 110
+           C 170 110 182 108 190 110
+           C 194 115 190 120 186 125" class="body-outline"/>
+  
+  <path d="M 110 115
+           c -8 5 -5 10 0 15" class="body-outline"/>
+  
+  <!-- BREASTS -->
+  <path d="M 142 110
+           C 138 125 138 140 142 150
+           C 145 155 150 155 150 150
+           C 150 155 155 155 158 150
+           C 162 140 162 125 158 110" class="body-outline"/>
+  
+  <!-- Breast contour -->
+  <path d="M 135 130
+           C 140 138 145 145 150 148" class="muscle-line"/>
+  <path d="M 165 130
+           C 160 138 155 145 150 148" class="muscle-line"/>
+  
+  <!-- RIBCAGE AND TORSO OUTLINE (more curved waist) -->
+  <path d="M 186 125
+           L 182 140
+           C 178 160 175 180 172 200
+           C 168 220 165 240 168 260
+           C 172 280 176 285 180 290" class="body-outline"/>
+  
+  <path d="M 114 130
+           L 118 140
+           C 122 160 125 180 128 200
+           C 132 220 135 240 132 260
+           C 128 280 124 285 120 290" class="body-outline"/>
+  
+  <!-- ABDOMINAL DEFINITION (subtler than male) -->
+  <path d="M 135 175 L 165 175" class="detail-line"/>
+  <path d="M 138 190 L 162 190" class="detail-line"/>
+  <path d="M 138 205 L 162 205" class="detail-line"/>
+  <path d="M 140 220 L 160 220" class="detail-line"/>
+  
+  <!-- Vertical midline -->
+  <path d="M 150 160 L 150 250" class="detail-line"/>
+  
+  <!-- PELVIS AND HIPS (wider) -->
+  <path d="M 120 290
+           C 115 300 110 315 115 330
+           C 120 345 125 350 130 355" class="body-outline"/>
+  
+  <path d="M 180 290
+           C 185 300 190 315 185 330
+           C 180 345 175 350 170 355" class="body-outline"/>
+  
+  <!-- Pelvic curve -->
+  <path d="M 125 280 Q 150 290 175 280" class="muscle-line"/>
+  
+  <!-- ARMS (more slender) -->
+  <!-- Left arm -->
+  <path d="M 110 120
+           C 102 130 98 145 94 160
+           c -4 15 -4 30 0 45
+           c 4 15 8 30 12 45" class="body-outline"/>
+  
+  <!-- Subtle muscle definition -->
+  <path d="M 100 140 C 96 155 100 170 104 180" class="detail-line"/>
+  
+  <!-- Forearm -->
+  <path d="M 106 250
+           C 102 270 98 290 94 310
+           C 90 330 86 350 82 370" class="body-outline"/>
+  
+  <!-- Right arm -->
+  <path d="M 190 120
+           C 198 130 202 145 206 160
+           C 210 175 210 190 206 205
+           c -4 15 -8 30 -12 45" class="body-outline"/>
+  
+  <path d="M 200 140 C 204 155 200 170 196 180" class="detail-line"/>
+  
+  <path d="M 194 250
+           C 198 270 202 290 206 310
+           C 210 330 214 350 218 370" class="body-outline"/>
+  
+  <!-- HANDS (more delicate) -->
+  <path d="M 82 370
+           C 78 375 74 380 70 385
+           C 66 390 66 400 70 405
+           C 78 410 86 405 90 395
+           C 94 385 90 375 86 370" class="body-outline"/>
+  
+  <!-- Delicate fingers -->
+  <path d="M 70 405 L 68 415" class="detail-line"/>
+  <path d="M 74 407 L 72 417" class="detail-line"/>
+  <path d="M 78 407 L 76 417" class="detail-line"/>
+  <path d="M 82 405 L 80 415" class="detail-line"/>
+  
+  <path d="M 218 370
+           C 222 375 226 380 230 385
+           C 234 390 234 400 230 405
+           C 222 410 214 405 210 395
+           C 206 385 210 375 214 370" class="body-outline"/>
+  
+  <path d="M 230 405 L 232 415" class="detail-line"/>
+  <path d="M 226 407 L 228 417" class="detail-line"/>
+  <path d="M 222 407 L 224 417" class="detail-line"/>
+  <path d="M 218 405 L 220 415" class="detail-line"/>
+  
+  <!-- LEGS -->
+  <!-- Left thigh (more curved) -->
+  <path d="M 130 355
+           C 126 370 122 385 120 400
+           C 118 420 120 440 124 460
+           C 128 480 132 500 136 520" class="body-outline"/>
+  
+  <!-- Subtle quadriceps definition -->
+  <path d="M 128 370 C 126 390 128 410 132 430" class="detail-line"/>
+  <path d="M 118 365 C 116 385 118 405 122 425" class="body-outline"/>
+  
+  <!-- Right thigh -->
+  <path d="M 170 355
+           C 174 370 178 385 180 400
+           C 182 420 180 440 176 460
+           C 172 480 168 500 164 520" class="body-outline"/>
+  
+  <path d="M 172 370 C 174 390 172 410 168 430" class="detail-line"/>
+  <path d="M 182 365 C 184 385 182 405 178 425" class="body-outline"/>
+  
+  <!-- KNEES -->
+  <path d="M 118 520 Q 136 525 164 520 Q 182 520 182 525" class="muscle-line"/>
+  <circle cx="130" cy="520" r="2" fill="none" class="body-outline"/>
+  <circle cx="170" cy="520" r="2" fill="none" class="body-outline"/>
+  
+  <!-- Left lower leg -->
+  <path d="M 136 520
+           C 134 540 132 560 130 580
+           C 128 600 130 620 132 640" class="body-outline"/>
+  
+  <path d="M 122 525
+           C 119 545 116 565 114 585
+           C 112 605 114 625 116 645" class="body-outline"/>
+  
+  <!-- Shin line -->
+  <path d="M 128 530 L 126 630" class="detail-line"/>
+  
+  <!-- Right lower leg -->
+  <path d="M 164 520
+           C 166 540 168 560 170 580
+           C 172 600 170 620 168 640" class="body-outline"/>
+  
+  <path d="M 178 525
+           C 181 545 184 565 186 585
+           C 188 605 186 625 184 645" class="body-outline"/>
+  
+  <path d="M 172 530 L 174 630" class="detail-line"/>
+  
+  <!-- FEET -->
+  <path d="M 132 640
+           C 128 645 120 648 112 648
+           C 104 648 100 645 100 640
+           C 100 635 108 632 116 632
+           C 128 632 136 635 136 640" class="body-outline"/>
+  
+  <!-- Delicate toes -->
+  <path d="M 106 640 L 104 650" class="detail-line"/>
+  <path d="M 110 641 L 108 651" class="detail-line"/>
+  <path d="M 114 642 L 112 652" class="detail-line"/>
+  <path d="M 118 642 L 116 652" class="detail-line"/>
+  <path d="M 122 641 L 120 651" class="detail-line"/>
+  
+  <path d="M 168 640
+           C 172 645 180 648 188 648
+           C 196 648 200 645 200 640
+           C 200 635 192 632 184 632
+           C 172 632 164 635 164 640" class="body-outline"/>
+  
+  <path d="M 194 640 L 196 650" class="detail-line"/>
+  <path d="M 190 641 L 192 651" class="detail-line"/>
+  <path d="M 186 642 L 188 652" class="detail-line"/>
+  <path d="M 182 642 L 184 652" class="detail-line"/>
+  <path d="M 178 641 L 180 651" class="detail-line"/>
+</svg>

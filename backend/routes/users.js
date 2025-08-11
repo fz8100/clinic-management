@@ -142,6 +142,137 @@ router.get('/clinic/:clinicId', authenticate, authorizeRoleOrPermission(['super_
   }
 });
 
+// Get user preferences
+router.get('/preferences', authenticate, async (req, res, next) => {
+  try {
+    const user = req.user;
+
+    // Get current user with preferences
+    const params = {
+      TableName: 'clinic_users',
+      Key: { userId: user.userId }
+    };
+
+    const result = await docClient.send(new GetCommand(params));
+    
+    if (!result.Item) {
+      const error = new Error('User not found');
+      error.statusCode = 404;
+      return next(error);
+    }
+
+    const preferences = result.Item.preferences || {
+      defaultSOAPTemplate: null,
+      theme: 'light',
+      language: 'en'
+    };
+
+    res.json({ preferences });
+
+  } catch (error) {
+    console.error('Get user preferences error:', error);
+    next(error);
+  }
+});
+
+// Update user preferences
+router.put('/preferences', [
+  authenticate,
+  body('defaultSOAPTemplate').optional().isString(),
+  body('theme').optional().isIn(['light', 'dark']),
+  body('language').optional().isIn(['en', 'es', 'fr', 'ar'])
+], async (req, res, next) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      const error = new Error('Validation failed');
+      error.statusCode = 400;
+      error.details = errors.array();
+      return next(error);
+    }
+
+    const user = req.user;
+    const { defaultSOAPTemplate, theme, language } = req.body;
+
+    // Get current preferences
+    const getParams = {
+      TableName: 'clinic_users',
+      Key: { userId: user.userId }
+    };
+
+    const result = await docClient.send(new GetCommand(getParams));
+    
+    if (!result.Item) {
+      const error = new Error('User not found');
+      error.statusCode = 404;
+      return next(error);
+    }
+
+    const currentPreferences = result.Item.preferences || {};
+
+    // If setting a default SOAP template, verify it exists and user has access
+    if (defaultSOAPTemplate) {
+      const templateParams = {
+        TableName: 'clinic_soap_templates',
+        Key: { templateId: defaultSOAPTemplate }
+      };
+
+      const templateResult = await docClient.send(new GetCommand(templateParams));
+      
+      if (!templateResult.Item) {
+        const error = new Error('SOAP template not found');
+        error.statusCode = 404;
+        return next(error);
+      }
+
+      // Check access to template
+      if (user.role !== 'super_admin' && user.clinicId !== templateResult.Item.clinicId) {
+        const error = new Error('Access denied to SOAP template');
+        error.statusCode = 403;
+        return next(error);
+      }
+
+      // Staff can only set templates they created or clinic-wide templates
+      if (user.role === 'staff' && templateResult.Item.createdBy !== user.userId && !templateResult.Item.isClinicWide) {
+        const error = new Error('Access denied to SOAP template');
+        error.statusCode = 403;
+        return next(error);
+      }
+    }
+
+    // Update preferences
+    const updatedPreferences = {
+      ...currentPreferences
+    };
+
+    if (defaultSOAPTemplate !== undefined) updatedPreferences.defaultSOAPTemplate = defaultSOAPTemplate;
+    if (theme !== undefined) updatedPreferences.theme = theme;
+    if (language !== undefined) updatedPreferences.language = language;
+
+    const updateParams = {
+      TableName: 'clinic_users',
+      Key: { userId: user.userId },
+      UpdateExpression: 'SET preferences = :preferences, updatedAt = :now',
+      ExpressionAttributeValues: {
+        ':preferences': updatedPreferences,
+        ':now': new Date().toISOString()
+      },
+      ReturnValues: 'ALL_NEW'
+    };
+
+    const updateResult = await docClient.send(new UpdateCommand(updateParams));
+
+    res.json({
+      message: 'User preferences updated successfully',
+      preferences: updateResult.Attributes.preferences
+    });
+
+  } catch (error) {
+    console.error('Update user preferences error:', error);
+    next(error);
+  }
+});
+
 // Get single user
 router.get('/:userId', authenticate, async (req, res, next) => {
   try {

@@ -144,11 +144,6 @@ export const useStaffDashboard = () => {
                  createdDate.getFullYear() === now.getFullYear();
         }).length || 0,
       },
-      performance: {
-        completionRate,
-        averageSessionTime: 30, // This would come from analytics
-        patientSatisfaction: 4.8, // This would come from feedback system
-      },
     };
 
     return {

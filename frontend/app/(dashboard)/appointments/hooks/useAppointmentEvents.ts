@@ -28,15 +28,19 @@ export const useAppointmentEvents = ({
         : undefined,
       {
         skip: !clinicId,
-        refetchOnMountOrArgChange: true,
-        refetchOnReconnect: true,
+        refetchOnMountOrArgChange: 300, // Only refetch if data is older than 5 minutes
+        refetchOnReconnect: false,
       }
     );
 
-  // Fetch staff data
+  // Fetch staff data - cache for 10 minutes
   const { data: staffData, isLoading: isLoadingStaff } = useGetClinicUsersQuery(
     clinicId ? { clinicId } : { clinicId: "" },
-    { skip: !clinicId }
+    { 
+      skip: !clinicId,
+      refetchOnMountOrArgChange: 600, // Cache staff data for 10 minutes
+      refetchOnReconnect: false,
+    }
   );
 
   // Filter staff members only

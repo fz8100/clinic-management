@@ -18,9 +18,11 @@ import ImageUpload from '@/components/ImageUpload';
 import OptimizedLink from '@/components/navigation/OptimizedLink';
 import { ModernPageHeader, ModernSectionCard, ModernFormSection } from '@/components/ui/modern/ModernComponents';
 import { designSystem, getColorScheme } from '@/lib/designSystem';
+import { useTranslation } from "@/hooks/useTranslation";
 
 export default function CreateStaffPage() {
   const router = useRouter();
+  const { t } = useTranslation();
   const { toast } = useToast();
   const clinicId = useAppSelector(selectUserClinic);
   const [createStaff, { isLoading }] = useCreateStaffMutation();
@@ -146,13 +148,13 @@ export default function CreateStaffPage() {
     <div className="flex-1 space-y-6 p-4 md:p-6">
       {/* Modern Header */}
       <ModernPageHeader
-        title="Add New Staff Member"
-        description="Create a new staff member account with login credentials and professional details for your clinic"
+        title={t('STAFF_MANAGEMENT.ADD_NEW_STAFF_MEMBER')}
+        description={t('STAFF_MANAGEMENT.CREATE_COMPREHENSIVE_PROFILE')}
         icon={UserPlus}
         variant="primary"
         breadcrumb={[
-          { label: "Staff Management", href: "/staff" },
-          { label: "Add New Member" }
+          { label: t('STAFF_MANAGEMENT.STAFF_MANAGEMENT'), href: "/staff" },
+          { label: t('STAFF_MANAGEMENT.ADD_NEW_STAFF_MEMBER') }
         ]}
         actions={
           <OptimizedLink href="/staff">
@@ -170,12 +172,12 @@ export default function CreateStaffPage() {
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Modern Personal Information */}
         <ModernSectionCard 
-          title="Personal Information"
-          description="Basic personal details and contact information for the new staff member"
+          title={t('FORMS.PERSONAL_INFORMATION')}
+          description={t('STAFF_MANAGEMENT.PERSONAL_INFO_DESCRIPTION')}
           icon={User}
         >
           <div className="p-6 space-y-6">
-            <ModernFormSection title="Full Name" icon={User}>
+            <ModernFormSection title={t('FORMS.FULL_NAME')} icon={User}>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="firstName" className="text-sm font-medium text-gray-700">
@@ -186,7 +188,7 @@ export default function CreateStaffPage() {
                     type="text"
                     value={formData.firstName}
                     onChange={(e) => handleInputChange('firstName', e.target.value)}
-                    placeholder="Enter first name"
+                    placeholder={t('STAFF_MANAGEMENT.ENTER_FIRST_NAME')}
                     className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
                     required
                   />
@@ -200,7 +202,7 @@ export default function CreateStaffPage() {
                     type="text"
                     value={formData.lastName}
                     onChange={(e) => handleInputChange('lastName', e.target.value)}
-                    placeholder="Enter last name"
+                    placeholder={t('STAFF_MANAGEMENT.ENTER_LAST_NAME')}
                     className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
                     required
                   />
@@ -209,7 +211,7 @@ export default function CreateStaffPage() {
             </ModernFormSection>
             
             {/* Modern Profile Image */}
-            <ModernFormSection title="Profile Image" icon={Upload}>
+            <ModernFormSection title={t('FORMS.PROFILE_IMAGE')} icon={Upload}>
               {createdUserId ? (
                 <div className="bg-green-50 border border-green-200 rounded-lg p-4">
                   <div className="flex items-center gap-3 mb-4">
@@ -222,13 +224,13 @@ export default function CreateStaffPage() {
                     userId={createdUserId}
                     onImageUploaded={handleImageUploaded}
                     maxSizeMB={5}
-                    label="Upload Profile Image"
+                    label={t('FORMS.UPLOAD_PROFILE_IMAGE')}
                   />
                 </div>
               ) : (
                 <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 text-center">
                   <Upload className="h-8 w-8 text-blue-500 mx-auto mb-3" />
-                  <h4 className="font-medium text-blue-900 mb-2">Profile Image Upload</h4>
+                  <h4 className="font-medium text-blue-900 mb-2">{t('FORMS.PROFILE_IMAGE')} {t('FORMS.UPLOAD')}</h4>
                   <p className="text-sm text-blue-700">
                     The profile image can be uploaded after creating the staff member account. 
                     Complete the form below first, then return to add their photo.
@@ -237,7 +239,7 @@ export default function CreateStaffPage() {
               )}
             </ModernFormSection>
             
-            <ModernFormSection title="Contact Information" icon={Key}>
+            <ModernFormSection title={t('FORMS.CONTACT_INFORMATION')} icon={Key}>
               <div className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="email" className="text-sm font-medium text-gray-700">
@@ -248,11 +250,11 @@ export default function CreateStaffPage() {
                     type="email"
                     value={formData.email}
                     onChange={(e) => handleInputChange('email', e.target.value)}
-                    placeholder="staff@clinic.com"
+                    placeholder={t('STAFF_MANAGEMENT.ENTER_EMAIL')}
                     className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
                     required
                   />
-                  <p className="text-xs text-gray-600">This will be used for system login and notifications</p>
+                  <p className="text-xs text-gray-600">{t('STAFF_MANAGEMENT.EMAIL_LOGIN_DESCRIPTION')}</p>
                 </div>
                 
                 <div className="space-y-2">
@@ -264,10 +266,10 @@ export default function CreateStaffPage() {
                     type="tel"
                     value={formData.phoneNumber}
                     onChange={(e) => handleInputChange('phoneNumber', e.target.value)}
-                    placeholder="(555) 123-4567"
+                    placeholder={t('STAFF_MANAGEMENT.ENTER_PHONE')}
                     className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
                   />
-                  <p className="text-xs text-gray-600">Optional - for contact and emergency purposes</p>
+                  <p className="text-xs text-gray-600">{t('STAFF_MANAGEMENT.PHONE_DESCRIPTION')}</p>
                 </div>
               </div>
             </ModernFormSection>
@@ -276,12 +278,12 @@ export default function CreateStaffPage() {
 
         {/* Modern Professional Information */}
         <ModernSectionCard 
-          title="Professional Information"
-          description="Role, department, and specialization details for the new staff member"
+          title={t('FORMS.PROFESSIONAL_INFORMATION')}
+          description={t('STAFF_MANAGEMENT.PROFESSIONAL_INFO_DESCRIPTION')}
           icon={Briefcase}
         >
           <div className="p-6 space-y-6">
-            <ModernFormSection title="Department & Role" icon={Briefcase}>
+            <ModernFormSection title={t('FORMS.DEPARTMENT_ROLE')} icon={Briefcase}>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="staffRole" className="text-sm font-medium text-gray-700">
@@ -289,16 +291,16 @@ export default function CreateStaffPage() {
                   </Label>
                   <Select onValueChange={(value) => handleInputChange('staffRole', value)}>
                     <SelectTrigger className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200">
-                      <SelectValue placeholder="Select role" />
+                      <SelectValue placeholder={t('STAFF_MANAGEMENT.SELECT_ROLE')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Doctor">👨‍⚕️ Doctor</SelectItem>
-                      <SelectItem value="Nurse">👩‍⚕️ Nurse</SelectItem>
-                      <SelectItem value="Medical Staff">🩺 Medical Staff</SelectItem>
-                      <SelectItem value="Non medical staff">📋 Non medical staff</SelectItem>
+                      <SelectItem value="Doctor">👨‍⚕️ {t('STAFF_MANAGEMENT.DOCTOR')}</SelectItem>
+                      <SelectItem value="Nurse">👩‍⚕️ {t('STAFF_MANAGEMENT.NURSE')}</SelectItem>
+                      <SelectItem value="Medical Staff">🩺 {t('STAFF_MANAGEMENT.MEDICAL_STAFF')}</SelectItem>
+                      <SelectItem value="Non medical staff">📋 {t('STAFF_MANAGEMENT.NON_MEDICAL_STAFF')}</SelectItem>
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-gray-600">Choose the primary role</p>
+                  <p className="text-xs text-gray-600">{t('STAFF_MANAGEMENT.CHOOSE_PRIMARY_ROLE')}</p>
                 </div>
                 
                 <div className="space-y-2">
@@ -307,7 +309,7 @@ export default function CreateStaffPage() {
                   </Label>
                   <Select onValueChange={(value) => handleInputChange('department', value)}>
                     <SelectTrigger className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200">
-                      <SelectValue placeholder="Select department" />
+                      <SelectValue placeholder={t('STAFF_MANAGEMENT.SELECT_DEPARTMENT')} />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="general">🩺 General Medicine</SelectItem>
@@ -320,7 +322,7 @@ export default function CreateStaffPage() {
                       <SelectItem value="support">🛠️ Support Staff</SelectItem>
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-gray-600">Choose the primary department</p>
+                  <p className="text-xs text-gray-600">{t('STAFF_MANAGEMENT.CHOOSE_PRIMARY_DEPARTMENT')}</p>
                 </div>
               </div>
               
@@ -333,14 +335,14 @@ export default function CreateStaffPage() {
                   type="text"
                   value={formData.specialization}
                   onChange={(e) => handleInputChange('specialization', e.target.value)}
-                  placeholder="e.g., Cardiologist, Registered Nurse"
+                  placeholder={t('STAFF_MANAGEMENT.ENTER_SPECIALIZATION')}
                   className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
                 />
-                <p className="text-xs text-gray-600">Specific area of expertise or certification</p>
+                <p className="text-xs text-gray-600">{t('STAFF_MANAGEMENT.SPECIALIZATION_DESCRIPTION')}</p>
               </div>
             </ModernFormSection>
             
-            <ModernFormSection title="Professional Background" icon={User}>
+            <ModernFormSection title={t('FORMS.PROFESSIONAL_BACKGROUND')} icon={User}>
               <div className="space-y-2">
                 <Label htmlFor="bio" className="text-sm font-medium text-gray-700">
                   Professional Bio
@@ -349,11 +351,11 @@ export default function CreateStaffPage() {
                   id="bio"
                   value={formData.bio}
                   onChange={(e) => handleInputChange('bio', e.target.value)}
-                  placeholder="Brief description of experience, qualifications, and expertise. This will be visible to patients and other staff members..."
+                  placeholder={t('STAFF_MANAGEMENT.ENTER_BIO')}
                   rows={4}
                   className="border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200 resize-none"
                 />
-                <p className="text-xs text-gray-600">Optional - Include relevant experience, education, and certifications</p>
+                <p className="text-xs text-gray-600">{t('STAFF_MANAGEMENT.BIO_DESCRIPTION')}</p>
               </div>
             </ModernFormSection>
           </div>
@@ -361,12 +363,12 @@ export default function CreateStaffPage() {
 
         {/* Modern Login Credentials */}
         <ModernSectionCard 
-          title="System Access & Security"
-          description="Generate secure login credentials for the staff member to access the clinic management system"
+          title={t('FORMS.SYSTEM_ACCESS_SECURITY')}
+          description={t('STAFF_MANAGEMENT.SECURITY_DESCRIPTION')}
           icon={Shield}
         >
           <div className="p-6 space-y-6">
-            <ModernFormSection title="Credential Generation" icon={Key}>
+            <ModernFormSection title={t('FORMS.CREDENTIAL_GENERATION')} icon={Key}>
               <div className="bg-gray-50 border border-gray-200 rounded-lg p-6">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center space-x-4">
@@ -376,7 +378,7 @@ export default function CreateStaffPage() {
                       className="data-[state=checked]:bg-blue-600"
                     />
                     <div>
-                      <Label className="text-sm font-semibold text-gray-900">Generate Login Credentials</Label>
+                      <Label className="text-sm font-semibold text-gray-900">{t('STAFF_MANAGEMENT.GENERATE_CREDENTIALS')}</Label>
                       <p className="text-xs text-gray-600 mt-1">
                         Automatically create secure username and password for system access
                       </p>
@@ -414,7 +416,7 @@ export default function CreateStaffPage() {
             </ModernFormSection>
             
             {formData.generateCredentials && (
-              <ModernFormSection title="Generated Credentials" icon={Shield}>
+              <ModernFormSection title={t('FORMS.GENERATED_CREDENTIALS')} icon={Shield}>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="username" className="text-sm font-medium text-gray-700">
@@ -425,7 +427,7 @@ export default function CreateStaffPage() {
                       type="text"
                       value={formData.username}
                       onChange={(e) => handleInputChange('username', e.target.value)}
-                      placeholder="Click 'Generate New' to create username"
+                      placeholder={t('STAFF_MANAGEMENT.USERNAME_PLACEHOLDER')}
                       className="h-11 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
                       readOnly={!formData.username}
                     />

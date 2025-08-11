@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense } from "react";
+import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -32,6 +33,11 @@ import {
   XCircle,
   AlertCircle,
   Stethoscope,
+  FileText,
+  Eye,
+  Phone,
+  Mail,
+  ChevronRightIcon,
 } from "lucide-react";
 import { useStaffAppointments, type AppointmentFilterType } from "../hooks";
 import type { AppointmentWithPatient } from "../types";
@@ -40,105 +46,177 @@ import type { AppointmentWithPatient } from "../types";
 const AppointmentFilters = React.lazy(() => import("./components/AppointmentFilters"));
 const AppointmentDetails = React.lazy(() => import("./components/AppointmentDetails"));
 
-// Mobile-first appointment item component
+// Professional table-like appointment item component
 const AppointmentItem: React.FC<{
   appointment: AppointmentWithPatient;
-  onViewDetails?: (appointment: AppointmentWithPatient) => void;
   getStatusColor: (status: string) => string;
-}> = ({ appointment, onViewDetails, getStatusColor }) => {
+  onViewDetails: (appointment: AppointmentWithPatient) => void;
+}> = ({ appointment, getStatusColor, onViewDetails }) => {
+  const router = useRouter();
   const isToday = new Date(appointment.appointmentDate).toDateString() === new Date().toDateString();
   const isPast = new Date(appointment.appointmentDate) < new Date();
 
+  const handleViewDetails = () => {
+    router.push(`/staff/appointments/${appointment.appointmentId}`);
+  };
+
+  const handleQuickView = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onViewDetails(appointment);
+  };
+
   return (
     <div
-      className={`group relative p-4 bg-gradient-to-br from-white to-gray-50/50 rounded-xl border transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 ${
-        isToday ? 'border-blue-300 bg-blue-50/30' : 'border-gray-200'
-      } ${onViewDetails ? 'cursor-pointer' : ''}`}
-      onClick={() => onViewDetails?.(appointment)}
+      className={`group relative bg-white border rounded-xl transition-all duration-300 hover:shadow-lg hover:shadow-blue-100/50 hover:-translate-y-0.5 cursor-pointer ${
+        isToday ? 'border-blue-200 bg-gradient-to-r from-blue-50/50 to-transparent' : 'border-gray-200 hover:border-blue-300'
+      }`}
+      onClick={handleViewDetails}
     >
-      <div className="flex items-center justify-between">
-        {/* Appointment Info */}
-        <div className="flex items-center space-x-3 flex-1 min-w-0">
-          {/* Time Badge */}
-          <div className={`flex flex-col items-center px-3 py-2 rounded-xl text-white shadow-lg ${
-            isToday ? 'bg-gradient-to-br from-blue-500 to-blue-600' :
-            isPast ? 'bg-gradient-to-br from-gray-400 to-gray-500' :
-            'bg-gradient-to-br from-green-500 to-green-600'
-          }`}>
-            <Clock className="h-4 w-4 mb-1" />
-            <span className="text-xs font-bold">
-              {new Date(appointment.appointmentDate).toLocaleTimeString('en-US', {
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
-            </span>
-          </div>
+      {/* Professional table-like layout */}
+      <div className="p-5">
+        {/* Header Row */}
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center space-x-3">
+            {/* Time Badge */}
+            <div className={`flex items-center px-3 py-1.5 rounded-lg text-white shadow-sm ${
+              isToday ? 'bg-gradient-to-r from-blue-500 to-blue-600' :
+              isPast ? 'bg-gradient-to-r from-gray-400 to-gray-500' :
+              'bg-gradient-to-r from-emerald-500 to-emerald-600'
+            }`}>
+              <Clock className="h-4 w-4 mr-2" />
+              <span className="text-sm font-semibold">
+                {new Date(appointment.appointmentDate).toLocaleTimeString('en-US', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </span>
+            </div>
 
-          <div className="flex-1 min-w-0">
-            {/* Date and Patient */}
-            <div className="flex items-center gap-2 mb-1">
-              <span className="font-semibold text-gray-900">
+            {/* Date */}
+            <div className="text-gray-700">
+              <span className="font-medium">
                 {new Date(appointment.appointmentDate).toLocaleDateString('en-US', {
                   weekday: 'short',
                   month: 'short',
                   day: 'numeric',
+                  year: 'numeric'
                 })}
               </span>
               {isToday && (
-                <Badge variant="secondary" className="bg-blue-100 text-blue-700 text-xs">
+                <Badge variant="secondary" className="ml-2 bg-blue-100 text-blue-700">
                   Today
                 </Badge>
               )}
             </div>
-
-            {/* Patient Info */}
-            <div className="flex items-center space-x-2 mb-2">
-              <OptimizedImageDisplay
-                src=""
-                alt={appointment.patientName || 'Patient'}
-                fallback={
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-purple-600 flex items-center justify-center">
-                    <User className="h-4 w-4 text-white" />
-                  </div>
-                }
-                className="w-8 h-8 rounded-full"
-                suppressErrors={true}
-              />
-              <div className="flex-1 min-w-0">
-                <p className="font-medium text-gray-900 truncate">
-                  {appointment.patientName || `Patient ${appointment.patientId.slice(-8)}`}
-                </p>
-                <p className="text-sm text-gray-600 capitalize">
-                  {appointment.type} • {appointment.duration} min
-                </p>
-              </div>
-            </div>
-
-            {/* Notes Preview */}
-            {appointment.notes && (
-              <p className="text-xs text-gray-500 truncate mt-1">
-                {appointment.notes}
-              </p>
-            )}
           </div>
-        </div>
 
-        {/* Status and Actions */}
-        <div className="flex flex-col items-end space-y-2">
-          <Badge className={`${getStatusColor(appointment.status)} text-xs`}>
-            {appointment.status.replace('-', ' ')}
-          </Badge>
-          
-          {onViewDetails && (
+          <div className="flex items-center space-x-2">
+            <Badge className={`${getStatusColor(appointment.status)}`}>
+              {appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1).replace('-', ' ')}
+            </Badge>
             <Button
               size="sm"
               variant="ghost"
-              className="opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6 p-0"
+              className="opacity-0 group-hover:opacity-100 transition-opacity"
+              onClick={handleQuickView}
             >
-              <ChevronRight className="h-3 w-3" />
+              <Eye className="h-4 w-4" />
             </Button>
-          )}
+          </div>
         </div>
+
+        {/* Patient Information Row */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* Patient Details */}
+          <div className="flex items-center space-x-3">
+            <div className="relative">
+              <OptimizedImageDisplay
+                imageUrl=""
+                alt={appointment.patientName || 'Patient'}
+                fallbackInitials={appointment.patientName ? appointment.patientName.charAt(0) : 'P'}
+                size={40}
+                className="w-10 h-10 rounded-full"
+                suppressErrors={true}
+              />
+              <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-white rounded-full border-2 border-gray-200 flex items-center justify-center">
+                <div className={`w-2 h-2 rounded-full ${
+                  appointment.status === 'completed' ? 'bg-green-500' :
+                  appointment.status === 'confirmed' ? 'bg-blue-500' :
+                  appointment.status === 'cancelled' ? 'bg-red-500' :
+                  'bg-yellow-500'
+                }`} />
+              </div>
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-gray-900 truncate">
+                {appointment.patientName || `Patient ${appointment.patientId.slice(-8)}`}
+              </p>
+              <div className="flex items-center space-x-4 text-sm text-gray-600">
+                {appointment.patientEmail && (
+                  <div className="flex items-center">
+                    <Mail className="h-3 w-3 mr-1" />
+                    <span className="truncate max-w-[120px]">{appointment.patientEmail}</span>
+                  </div>
+                )}
+                {appointment.patientPhone && (
+                  <div className="flex items-center">
+                    <Phone className="h-3 w-3 mr-1" />
+                    <span>{appointment.patientPhone}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Appointment Type & Duration */}
+          <div className="flex items-center space-x-2">
+            <div className="px-3 py-1 bg-gray-100 rounded-lg">
+              <div className="flex items-center space-x-2">
+                <Stethoscope className="h-4 w-4 text-gray-600" />
+                <span className="text-sm font-medium text-gray-700 capitalize">
+                  {appointment.type}
+                </span>
+              </div>
+              <div className="text-xs text-gray-500 mt-0.5">
+                {appointment.duration} minutes
+              </div>
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className="flex items-center justify-end space-x-2">
+            <Button
+              size="sm"
+              variant="outline"
+              className="opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-blue-50 hover:border-blue-300"
+              onClick={handleQuickView}
+            >
+              <Eye className="h-4 w-4 mr-1" />
+              Quick View
+            </Button>
+            <Button
+              size="sm" 
+              className="opacity-0 group-hover:opacity-100 transition-all duration-300 bg-blue-600 hover:bg-blue-700"
+              onClick={handleViewDetails}
+            >
+              <FileText className="h-4 w-4 mr-1" />
+              Details
+              <ChevronRightIcon className="h-3 w-3 ml-1" />
+            </Button>
+          </div>
+        </div>
+
+        {/* Notes Row (if exists) */}
+        {appointment.notes && (
+          <div className="mt-3 pt-3 border-t border-gray-100">
+            <div className="flex items-start space-x-2">
+              <FileText className="h-4 w-4 text-gray-400 mt-0.5 flex-shrink-0" />
+              <p className="text-sm text-gray-600 leading-relaxed">
+                {appointment.notes}
+              </p>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -146,6 +224,9 @@ const AppointmentItem: React.FC<{
 
 // Main component
 export default function StaffAppointmentsPage() {
+  const [selectedAppointment, setSelectedAppointment] = React.useState<AppointmentWithPatient | null>(null);
+  const [isQuickViewOpen, setIsQuickViewOpen] = React.useState(false);
+
   const {
     appointments,
     stats,
@@ -162,6 +243,16 @@ export default function StaffAppointmentsPage() {
     prevPage,
     getStatusColor,
   } = useStaffAppointments();
+
+  const handleQuickView = (appointment: AppointmentWithPatient) => {
+    setSelectedAppointment(appointment);
+    setIsQuickViewOpen(true);
+  };
+
+  const handleCloseQuickView = () => {
+    setIsQuickViewOpen(false);
+    setSelectedAppointment(null);
+  };
 
   if (error) {
     return (
@@ -280,10 +371,10 @@ export default function StaffAppointmentsPage() {
         </div>
       </div>
 
-      {/* Appointments List - Modern Card Layout */}
+      {/* Appointments List - Professional Table Layout */}
       <ModernSectionCard
-        title="Appointments"
-        description={`${totalItems} appointments ${filters.type !== 'all' ? `(${filters.type})` : ''}`}
+        title="Appointment Schedule"
+        description={`${totalItems} appointments scheduled ${filters.type !== 'all' ? `• Filtered by: ${filters.type}` : ''}`}
         icon={Calendar}
         variant="secondary"
         className="min-h-96"
@@ -329,6 +420,7 @@ export default function StaffAppointmentsPage() {
                   <AppointmentItem
                     appointment={appointment}
                     getStatusColor={getStatusColor}
+                    onViewDetails={handleQuickView}
                   />
                 </Suspense>
               ))}
@@ -410,6 +502,15 @@ export default function StaffAppointmentsPage() {
           </div>
         )}
       </ModernSectionCard>
+
+      {/* Quick View Modal */}
+      <Suspense fallback={null}>
+        <AppointmentDetails
+          appointment={selectedAppointment}
+          isOpen={isQuickViewOpen}
+          onClose={handleCloseQuickView}
+        />
+      </Suspense>
     </div>
   );
 }

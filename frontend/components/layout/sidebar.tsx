@@ -55,6 +55,12 @@ const getNavigationItems = (t: (key: string) => string): NavigationItem[] => [
     permissions: ["patients:read", "patients:write"],
   },
   {
+    name: t('NAVIGATION.SOAP_NOTES'),
+    href: "/soap-notes",
+    icon: ClipboardDocumentCheckIcon,
+    roles: ["super_admin", "clinic_admin", "staff"],
+  },
+  {
     name: t('NAVIGATION.INVENTORY'),
     href: "/inventory",
     icon: CubeIcon,

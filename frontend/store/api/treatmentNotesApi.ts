@@ -6,20 +6,14 @@ export interface TreatmentNote {
   noteId: string;
   patientId: string;
   clinicId: string;
-  appointmentId?: string;
+  appointmentId: string;
   category: 'consultation' | 'diagnosis' | 'treatment' | 'medication' | 'procedure' | 'follow-up';
-  title: string;
   content: string;
-  priority: 'low' | 'medium' | 'high';
-  isPrivate: boolean;
-  attachments?: string[];
-  tags?: string[];
+  date: string; // appointment date
   createdAt: string;
   updatedAt: string;
   createdBy: string;
-  updatedBy: string;
   createdByName: string;
-  updatedByName: string;
 }
 
 export interface TreatmentNoteFilters {
@@ -41,24 +35,14 @@ export interface TreatmentNoteResponse {
 
 export interface CreateTreatmentNoteRequest {
   patientId: string;
-  appointmentId?: string;
-  category: 'consultation' | 'diagnosis' | 'treatment' | 'medication' | 'procedure' | 'follow-up';
-  title: string;
+  appointmentId: string; // Now required
+  category?: 'consultation' | 'diagnosis' | 'treatment' | 'medication' | 'procedure' | 'follow-up';
   content: string;
-  priority?: 'low' | 'medium' | 'high';
-  isPrivate?: boolean;
-  attachments?: string[];
-  tags?: string[];
 }
 
 export interface UpdateTreatmentNoteRequest {
   category?: 'consultation' | 'diagnosis' | 'treatment' | 'medication' | 'procedure' | 'follow-up';
-  title?: string;
   content?: string;
-  priority?: 'low' | 'medium' | 'high';
-  isPrivate?: boolean;
-  attachments?: string[];
-  tags?: string[];
 }
 
 export const treatmentNotesApi = createApi({
@@ -134,6 +118,22 @@ export const treatmentNotesApi = createApi({
       }),
       invalidatesTags: ["TreatmentNote"],
     }),
+
+    // Get treatment note for appointment
+    getAppointmentTreatmentNote: builder.query<{ note: TreatmentNote | null; hasNote: boolean }, string>({
+      query: (appointmentId) => `/appointment/${appointmentId}`,
+      providesTags: (_result, _error, appointmentId) => [
+        { type: "TreatmentNote", id: `appointment-${appointmentId}` },
+      ],
+    }),
+
+    // Get treatment notes for patient access (for patient dashboard)
+    getPatientTreatmentNotes: builder.query<TreatmentNoteResponse, string>({
+      query: (patientId) => `/patient-access/${patientId}`,
+      providesTags: (_result, _error, patientId) => [
+        { type: "TreatmentNote", id: `patient-${patientId}` },
+      ],
+    }),
   }),
 });
 
@@ -143,4 +143,6 @@ export const {
   useCreateTreatmentNoteMutation,
   useUpdateTreatmentNoteMutation,
   useDeleteTreatmentNoteMutation,
+  useGetAppointmentTreatmentNoteQuery,
+  useGetPatientTreatmentNotesQuery,
 } = treatmentNotesApi;

@@ -89,8 +89,8 @@ export const appointmentsApi = createApi({
         }
         return tags;
       },
-      keepUnusedDataFor: 120, // 2 minutes cache for appointments
-      refetchOnMountOrArgChange: 120, // Refetch after 2 minutes
+      keepUnusedDataFor: 300, // 5 minutes cache for appointments
+      refetchOnMountOrArgChange: 300, // Refetch after 5 minutes
     }),
 
     createAppointment: builder.mutation<

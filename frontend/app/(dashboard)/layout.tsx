@@ -44,23 +44,22 @@ export default function DashboardLayout({
   return (
     <ErrorBoundary>
       <SmartPrefetcher>
-        <DataPrefetcher>
-          <div className="flex h-screen overflow-hidden">
-            <Sidebar />
-            <div className="flex-1 flex flex-col min-w-0">
-              <Header />
-              <main className="flex-1 overflow-y-auto custom-scrollbar p-2 sm:p-4">
-                <NavigationErrorBoundary>
-                  <PageErrorBoundary>
-                    <PageTransition>
-                      {children}
-                    </PageTransition>
-                  </PageErrorBoundary>
-                </NavigationErrorBoundary>
-              </main>
+        {/* DataPrefetcher removed - individual components handle their own data needs */}
+        <div className="flex h-screen overflow-hidden">
+          <Sidebar />
+          <div className="flex-1 flex flex-col min-w-0">
+            <Header />
+            <main className="flex-1 overflow-y-auto custom-scrollbar p-2 sm:p-4">
+              <NavigationErrorBoundary>
+                <PageErrorBoundary>
+                  <PageTransition>
+                    {children}
+                  </PageTransition>
+                </PageErrorBoundary>
+              </NavigationErrorBoundary>
+            </main>
           </div>
         </div>
-      </DataPrefetcher>
       </SmartPrefetcher>
     </ErrorBoundary>
   );

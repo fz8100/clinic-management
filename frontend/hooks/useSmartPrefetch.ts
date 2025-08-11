@@ -29,7 +29,11 @@ export const useSmartPrefetch = () => {
   const clinicId = useAppSelector(selectUserClinic);
 
   useEffect(() => {
+    // Intelligent prefetching - only for critical data after navigation is complete
     if (!userRole || !clinicId) return;
+    
+    // Delay prefetching to not interfere with navigation
+    const prefetchTimer = setTimeout(() => {
 
     // Prefetch routes for the user's role
     const routesToPrefetch = ROLE_PREFETCH_ROUTES[userRole as keyof typeof ROLE_PREFETCH_ROUTES];
@@ -76,6 +80,9 @@ export const useSmartPrefetch = () => {
         }
       });
     }
+    }, 2000); // Wait 2 seconds after page load before prefetching
+    
+    return () => clearTimeout(prefetchTimer);
   }, [userRole, clinicId, router, dispatch]);
 };
 

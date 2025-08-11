@@ -225,10 +225,10 @@ export const rtkQueryErrorLogger: Middleware =
         if (action.payload?.status) {
           switch (action.payload.status) {
             case 401:
-              errorMessage = 'Your session has expired. Please log in again.'
-              // Logout is handled by baseQueryWithAuth middleware
-              // Skip toast for 401 as it's handled by session management
-              return next(action);
+              // Don't auto-logout for every 401 - let components handle it
+              errorMessage = 'Authentication required. Please log in to continue.'
+              // Don't skip the action, let it propagate for proper error handling
+              break;
             case 403:
               errorMessage = 'You do not have permission to perform this action.'
               break

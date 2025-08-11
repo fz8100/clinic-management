@@ -20,6 +20,7 @@ import {
   MapPin,
 } from "lucide-react";
 import type { AppointmentWithPatient } from "../../types";
+import { AppointmentSOAPNotes } from "@/components/appointments/AppointmentSOAPNotes";
 
 interface AppointmentDetailsProps {
   appointment: AppointmentWithPatient | null;
@@ -195,6 +196,16 @@ const AppointmentDetails: React.FC<AppointmentDetailsProps> = ({
               </div>
             </div>
           )}
+
+          {/* SOAP Notes Section */}
+          <div className="space-y-4">
+            <AppointmentSOAPNotes
+              appointmentId={appointment.appointmentId}
+              patientId={appointment.patientId}
+              isCompleted={appointment.status === 'completed'}
+              canEdit={appointment.status !== 'cancelled'}
+            />
+          </div>
 
           {/* Action Buttons */}
           {onAction && appointment.status !== 'completed' && appointment.status !== 'cancelled' && (

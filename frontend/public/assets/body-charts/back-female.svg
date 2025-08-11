@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="300" height="700" viewBox="0 0 300 700" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <style>
+      .body-outline { 
+        fill: none; 
+        stroke: #000000; 
+        stroke-width: 1.5; 
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      .muscle-line {
+        fill: none;
+        stroke: #000000;
+        stroke-width: 1;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      .detail-line {
+        fill: none;
+        stroke: #000000;
+        stroke-width: 0.8;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+    </style>
+  </defs>
+  
+  <!-- Clean white background -->
+  <rect width="300" height="700" fill="#ffffff"/>
+  
+  <!-- MEDICAL ANATOMICAL ILLUSTRATION - FEMALE POSTERIOR VIEW -->
+  
+  <!-- HEAD (Back view) -->
+  <path d="M 150 40 
+           C 165 40 175 50 175 65
+           C 175 80 165 90 150 90
+           C 135 90 125 80 125 65
+           C 125 50 135 40 150 40 Z" class="body-outline"/>
+  
+  <!-- NECK (more slender) -->
+  <path d="M 142 90 L 142 110 L 158 110 L 158 90" class="body-outline"/>
+  
+  <!-- TRAPEZIUS AND SHOULDERS (narrower) -->
+  <path d="M 108 110 
+           C 116 108 128 110 142 110
+           L 158 110
+           C 172 110 184 108 192 110
+           C 200 115 204 125 200 135
+           C 196 145 188 155 180 165" class="body-outline"/>
+  
+  <path d="M 108 110
+           C 100 115 96 125 100 135
+           C 104 145 112 155 120 165" class="body-outline"/>
+  
+  <!-- Upper trapezius definition (more subtle) -->
+  <path d="M 150 110 L 138 125" class="detail-line"/>
+  <path d="M 150 110 L 162 125" class="detail-line"/>
+  <path d="M 138 125 L 130 140" class="detail-line"/>
+  <path d="M 162 125 L 170 140" class="detail-line"/>
+  
+  <!-- SHOULDER BLADES (SCAPULAE) -->
+  <path d="M 128 135
+           C 132 145 136 155 132 165
+           C 128 175 124 185 120 195" class="body-outline"/>
+  
+  <path d="M 172 135
+           C 168 145 164 155 168 165
+           C 172 175 176 185 180 195" class="body-outline"/>
+  
+  <!-- Scapular definition -->
+  <path d="M 124 145 L 140 150" class="muscle-line"/>
+  <path d="M 176 145 L 160 150" class="muscle-line"/>
+  
+  <!-- LATISSIMUS DORSI (more subtle) -->
+  <path d="M 180 165
+           C 176 175 172 190 168 205
+           C 164 220 162 235 160 250
+           c -2 15 -2 30 0 45" class="body-outline"/>
+  
+  <path d="M 120 165
+           C 124 175 128 190 132 205
+           C 136 220 138 235 140 250
+           C 142 265 142 280 140 295" class="body-outline"/>
+  
+  <!-- SPINE AND BACK MUSCLES -->
+  <path d="M 150 110 L 150 295" class="detail-line"/>
+  
+  <!-- Vertebral processes -->
+  <circle cx="150" cy="120" r="0.8" class="body-outline"/>
+  <circle cx="150" cy="135" r="0.8" class="body-outline"/>
+  <circle cx="150" cy="150" r="0.8" class="body-outline"/>
+  <circle cx="150" cy="165" r="0.8" class="body-outline"/>
+  <circle cx="150" cy="180" r="0.8" class="body-outline"/>
+  <circle cx="150" cy="195" r="0.8" class="body-outline"/>
+  <circle cx="150" cy="210" r="0.8" class="body-outline"/>
+  <circle cx="150" cy="225" r="0.8" class="body-outline"/>
+  <circle cx="150" cy="240" r="0.8" class="body-outline"/>
+  <circle cx="150" cy="255" r="0.8" class="body-outline"/>
+  <circle cx="150" cy="270" r="0.8" class="body-outline"/>
+  
+  <!-- Erector spinae (more subtle) -->
+  <path d="M 144 140 L 144 285" class="detail-line"/>
+  <path d="M 156 140 L 156 285" class="detail-line"/>
+  
+  <!-- LOWER BACK (more curved waist) -->
+  <path d="M 140 295
+           C 136 300 132 315 136 330
+           C 140 345 145 350 150 355" class="body-outline"/>
+  
+  <path d="M 160 295
+           C 164 300 168 315 164 330
+           C 160 345 155 350 150 355" class="body-outline"/>
+  
+  <!-- BUTTOCKS (GLUTEAL MUSCLES) - female proportions -->
+  <path d="M 136 330
+           C 132 340 128 350 124 360
+           C 122 370 124 380 128 390
+           C 132 400 140 405 150 405" class="body-outline"/>
+  
+  <path d="M 164 330
+           C 168 340 172 350 176 360
+           C 178 370 176 380 172 390
+           C 168 400 160 405 150 405" class="body-outline"/>
+  
+  <!-- Gluteal definition -->
+  <path d="M 150 340 L 150 405" class="detail-line"/>
+  <path d="M 128 390 Q 150 395 172 390" class="muscle-line"/>
+  
+  <!-- ARMS (Back view, more slender) -->
+  <!-- Left arm -->
+  <path d="M 108 125
+           C 100 135 96 150 92 165
+           C 88 180 88 195 92 210
+           C 96 225 100 240 104 255" class="body-outline"/>
+  
+  <!-- Subtle tricep definition -->
+  <path d="M 96 145 C 92 160 96 175 100 185" class="detail-line"/>
+  
+  <!-- Forearm -->
+  <path d="M 104 255
+           C 100 275 96 295 92 315
+           C 88 335 84 355 80 375" class="body-outline"/>
+  
+  <!-- Right arm -->
+  <path d="M 192 125
+           c 8 10 12 25 16 40
+           C 212 180 212 195 208 210
+           c -4 15 -8 30 -12 45" class="body-outline"/>
+  
+  <path d="M 204 145 C 208 160 204 175 200 185" class="detail-line"/>
+  
+  <path d="M 196 255
+           C 200 275 204 295 208 315
+           C 212 335 216 355 220 375" class="body-outline"/>
+  
+  <!-- HANDS -->
+  <path d="M 80 375
+           C 76 380 72 385 68 390
+           C 64 395 64 405 68 410
+           C 76 415 84 410 88 400
+           C 92 390 88 380 84 375" class="body-outline"/>
+  
+  <path d="M 220 375
+           C 224 380 228 385 232 390
+           C 236 395 236 405 232 410
+           c -8 5 -16 0 -20 -10
+           C 208 390 212 380 216 375" class="body-outline"/>
+  
+  <!-- LEGS (Back view, female proportions) -->
+  <!-- Hip to thigh connection -->
+  <path d="M 140 405
+           C 138 420 136 435 134 450
+           C 132 465 134 480 138 495
+           C 142 510 146 525 150 540" class="body-outline"/>
+  
+  <path d="M 160 405
+           C 162 420 164 435 166 450
+           c 2 15 0 30 -4 45
+           C 158 510 154 525 150 540" class="body-outline"/>
+  
+  <!-- Left thigh (hamstrings, more curved) -->
+  <path d="M 128 415
+           C 124 430 122 445 120 460
+           C 118 475 120 490 122 505
+           C 125 520 128 535 132 550" class="body-outline"/>
+  
+  <!-- Subtle hamstring definition -->
+  <path d="M 134 425 C 132 440 134 455 136 470" class="detail-line"/>
+  <path d="M 124 420 C 120 435 124 450 126 465" class="detail-line"/>
+  
+  <!-- Right thigh -->
+  <path d="M 172 415
+           C 176 430 178 445 180 460
+           C 182 475 180 490 178 505
+           C 175 520 172 535 168 550" class="body-outline"/>
+  
+  <path d="M 166 425 C 168 440 166 455 164 470" class="detail-line"/>
+  <path d="M 176 420 C 180 435 176 450 174 465" class="detail-line"/>
+  
+  <!-- POPLITEAL FOSSA (Back of knees) -->
+  <path d="M 132 540 Q 150 545 168 540" class="muscle-line"/>
+  
+  <!-- Left calf (more slender) -->
+  <path d="M 150 540
+           C 148 560 146 580 144 600
+           C 142 620 144 640 146 660" class="body-outline"/>
+  
+  <path d="M 132 545
+           C 130 565 128 585 126 605
+           C 124 625 126 645 128 665" class="body-outline"/>
+  
+  <!-- Subtle calf definition -->
+  <path d="M 142 555 C 140 575 142 595 144 615" class="detail-line"/>
+  
+  <!-- Achilles tendon -->
+  <path d="M 146 655 L 148 670" class="detail-line"/>
+  
+  <!-- Right calf -->
+  <path d="M 150 540
+           C 152 560 154 580 156 600
+           C 158 620 156 640 154 660" class="body-outline"/>
+  
+  <path d="M 168 545
+           C 170 565 172 585 174 605
+           C 176 625 174 645 172 665" class="body-outline"/>
+  
+  <path d="M 158 555 C 160 575 158 595 156 615" class="detail-line"/>
+  <path d="M 154 655 L 152 670" class="detail-line"/>
+  
+  <!-- HEELS AND FEET (more delicate) -->
+  <path d="M 146 660
+           c -4 5 -12 8 -20 8
+           C 118 668 114 665 114 660
+           C 114 655 122 652 130 652
+           C 142 652 150 655 150 660" class="body-outline"/>
+  
+  <path d="M 154 660
+           C 158 665 166 668 174 668
+           C 182 668 186 665 186 660
+           C 186 655 178 652 170 652
+           C 158 652 150 655 150 660" class="body-outline"/>
+</svg>

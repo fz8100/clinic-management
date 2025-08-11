@@ -13,12 +13,8 @@ export default function PageTransition({ children }: PageTransitionProps) {
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    setIsLoading(true);
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 150); // Short delay for smooth transition
-
-    return () => clearTimeout(timer);
+    // Instant transitions - no artificial delays
+    setIsLoading(false);
   }, [pathname]);
 
   const pageVariants = {

@@ -24,6 +24,10 @@ const patientFilesRoutes = require("./routes/patientFiles");
 const casesRoutes = require("./routes/cases");
 const recallsRoutes = require("./routes/recalls");
 
+// SOAP system routes
+const soapTemplatesRoutes = require("./routes/soapTemplates");
+const soapNotesRoutes = require("./routes/soapNotes");
+
 // Image upload routes
 const staffImagesRoutes = require("./routes/staffImages");
 const inventoryImagesRoutes = require("./routes/inventoryImages");
@@ -182,6 +186,12 @@ app.use("/api/treatment-notes", treatmentNotesRoutes);
 app.use("/api/patient-files", patientFilesRoutes);
 app.use("/api/cases", casesRoutes);
 app.use("/api/recalls", recallsRoutes);
+
+// SOAP system routes
+app.use("/api/soap-templates", soapTemplatesRoutes);
+app.use("/api/soap-notes", soapNotesRoutes);
+
+// Production-only system - no development routes
 
 // Image upload routes
 app.use("/api/staff-images", staffImagesRoutes);
