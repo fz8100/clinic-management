@@ -569,6 +569,17 @@ const tableSchemas = {
       }
     ],
     BillingMode: 'PAY_PER_REQUEST'
+  },
+
+  ClinicConfiguration: {
+    TableName: 'clinic_configuration',
+    KeySchema: [
+      { AttributeName: 'clinicId', KeyType: 'HASH' }
+    ],
+    AttributeDefinitions: [
+      { AttributeName: 'clinicId', AttributeType: 'S' }
+    ],
+    BillingMode: 'PAY_PER_REQUEST'
   }
 };
 

@@ -14,7 +14,11 @@ import {
   Zap,
   Plus,
   Star,
-  ArrowRight
+  ArrowRight,
+  Building2,
+  Clock,
+  Package,
+  ShoppingCart
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -50,6 +54,44 @@ export default function SettingsPage() {
           label: 'Choose Default Template',
           href: '/settings/soap-templates/default',
           icon: <Star className="h-4 w-4" />
+        }
+      ]
+    },
+    {
+      id: 'account',
+      title: 'Account Details',
+      description: 'Manage your clinic business information and operating hours',
+      icon: <Building2 className="h-8 w-8" />,
+      color: 'bg-emerald-500',
+      actions: [
+        {
+          label: 'Business Details',
+          href: '/settings/business-details',
+          icon: <Building2 className="h-4 w-4" />
+        },
+        {
+          label: 'Operating Hours',
+          href: '/settings/operating-hours',
+          icon: <Clock className="h-4 w-4" />
+        }
+      ]
+    },
+    {
+      id: 'clinic-offerings',
+      title: 'Clinic Offerings',
+      description: 'Configure inventory categories and consultation types for your clinic',
+      icon: <Package className="h-8 w-8" />,
+      color: 'bg-teal-500',
+      actions: [
+        {
+          label: 'Configure Inventory Categories',
+          href: '/settings/inventory-categories',
+          icon: <Package className="h-4 w-4" />
+        },
+        {
+          label: 'Configure Consultation Types',
+          href: '/settings/consultation-types',
+          icon: <ShoppingCart className="h-4 w-4" />
         }
       ]
     },

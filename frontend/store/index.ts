@@ -24,6 +24,7 @@ import { permissionsApi } from './api/permissionsApi'
 import { soapTemplatesApi } from './api/soapTemplatesApi'
 import { soapNotesApi } from './api/soapNotesApi'
 import { userPreferencesApi } from './api/userPreferencesApi'
+import { clinicConfigurationApi } from './api/clinicConfigurationApi'
 import authReducer from './slices/authSlice'
 import uiReducer from './slices/uiSlice'
 import { rtkQueryErrorLogger } from './middleware/errorMiddleware'
@@ -83,6 +84,7 @@ export const store = configureStore({
     [soapTemplatesApi.reducerPath]: soapTemplatesApi.reducer,
     [soapNotesApi.reducerPath]: soapNotesApi.reducer,
     [userPreferencesApi.reducerPath]: userPreferencesApi.reducer,
+    [clinicConfigurationApi.reducerPath]: clinicConfigurationApi.reducer,
     
     // Regular slices
     auth: persistedAuthReducer,
@@ -129,6 +131,7 @@ export const store = configureStore({
       soapTemplatesApi.middleware,
       soapNotesApi.middleware,
       userPreferencesApi.middleware,
+      clinicConfigurationApi.middleware,
       
       // Custom middleware
       rtkQueryErrorLogger

@@ -19,10 +19,11 @@ const errorHandler = (err, req, res, next) => {
   logSecurityError(err, req);
 
   // Handle specific error types
-  if (err.name === 'ValidationError') {
+  if (err.name === 'ValidationError' || err.message.includes('validation failed')) {
     return res.status(400).json({
-      error: 'Validation failed',
-      details: err.details || err.message
+      error: err.message || 'Validation failed',
+      details: err.details || err.message,
+      timestamp: new Date().toISOString()
     });
   }
 

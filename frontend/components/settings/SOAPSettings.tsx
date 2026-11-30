@@ -133,10 +133,9 @@ export const SOAPSettings: React.FC = () => {
     const canEdit = userRole !== 'staff' || isOwner;
     const canDelete = userRole !== 'staff' || isOwner;
 
-    const totalQuestions = template.sections ? Object.values(template.sections).reduce(
-      (total, section) => total + (section.questions?.length || 0),
-      0
-    ) : 0;
+    // Use pre-calculated questionCount from API instead of calculating from sections
+    // (sections are not included in list view for performance)
+    const totalQuestions = template.questionCount || 0;
 
     return (
       <Card key={template.templateId} className="relative">
@@ -165,7 +164,7 @@ export const SOAPSettings: React.FC = () => {
                   <FileText className="h-3 w-3" />
                   {totalQuestions} questions
                 </div>
-                {template.bodyChartConfig?.enabled && (
+                {template.hasBodyChart && (
                   <div className="flex items-center gap-1">
                     <User className="h-3 w-3" />
                     Body chart

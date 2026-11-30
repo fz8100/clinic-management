@@ -24,6 +24,9 @@ const patientFilesRoutes = require("./routes/patientFiles");
 const casesRoutes = require("./routes/cases");
 const recallsRoutes = require("./routes/recalls");
 
+// Settings routes
+const clinicConfigurationRoutes = require("./routes/clinicConfiguration");
+
 // SOAP system routes
 const soapTemplatesRoutes = require("./routes/soapTemplates");
 const soapNotesRoutes = require("./routes/soapNotes");
@@ -190,6 +193,9 @@ app.use("/api/recalls", recallsRoutes);
 // SOAP system routes
 app.use("/api/soap-templates", soapTemplatesRoutes);
 app.use("/api/soap-notes", soapNotesRoutes);
+
+// Settings routes
+app.use("/api/clinic-configuration", clinicConfigurationRoutes);
 
 // Production-only system - no development routes
 

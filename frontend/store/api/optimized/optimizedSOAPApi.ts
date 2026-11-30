@@ -39,7 +39,7 @@ const baseQueryWithRetry: BaseQueryFn<
   const baseQuery = fetchBaseQuery({
     baseUrl: '/api/',
     prepareHeaders: (headers, { getState }) => {
-      const token = (getState() as any).auth.token;
+      const token = (getState() as any).auth.accessToken;
       if (token) {
         headers.set('authorization', `Bearer ${token}`);
       }

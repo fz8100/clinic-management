@@ -31,7 +31,7 @@ router.post(
     body("clinicId").isUUID(),
     body("appointmentDate").isISO8601(),
     body("duration").isInt({ min: 10, max: 480 }),
-    body("type").isIn(["consultation", "checkup", "procedure", "follow-up"]),
+    body("type").isString(), // Type validation will be done dynamically in the handler
     body("notes").optional().isLength({ max: 1000 }),
     body("firstName").optional().isString().isLength({ min: 1, max: 100 }),
     body("lastName").optional().isString().isLength({ min: 1, max: 100 }),
@@ -76,6 +76,43 @@ router.post(
         const error = new Error("Access denied to this clinic");
         error.statusCode = 403;
         return next(error);
+      }
+
+      // Validate consultation type against clinic's configured types
+      const configParams = {
+        TableName: 'clinic_configuration',
+        Key: { clinicId }
+      };
+
+      const configResult = await docClient.send(new GetCommand(configParams));
+      
+      if (configResult.Item && configResult.Item.clinicOfferings) {
+        const offerings = configResult.Item.clinicOfferings;
+        
+        // Get all enabled consultation type IDs (default + custom)
+        const enabledDefaultTypeIds = offerings.consultationTypes.enabledTypes
+          .filter(consType => consType.enabled)
+          .map(consType => consType.id);
+
+        const enabledCustomTypeIds = offerings.consultationTypes.customTypes
+          .filter(consType => consType.enabled)
+          .map(consType => consType.id);
+
+        const allEnabledTypeIds = [...enabledDefaultTypeIds, ...enabledCustomTypeIds];
+
+        if (!allEnabledTypeIds.includes(type)) {
+          const error = new Error('Invalid consultation type. Type must be one of the enabled consultation types for this clinic.');
+          error.statusCode = 400;
+          return next(error);
+        }
+      } else {
+        // Fallback validation for clinics without configuration
+        const defaultTypes = ['consultation', 'checkup', 'procedure', 'follow-up'];
+        if (!defaultTypes.includes(type)) {
+          const error = new Error('Invalid consultation type. Please use one of the default types.');
+          error.statusCode = 400;
+          return next(error);
+        }
       }
 
       const appointment = {

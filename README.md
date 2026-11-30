@@ -1,350 +1,152 @@
 # Clinic Management System
 
-A comprehensive, secure healthcare practice management system built with modern technologies and full HIPAA/PHI/GDPR compliance.
+An open-source practice management system for small clinics: patients, appointments, staff availability, SOAP notes with body-chart annotations, inventory, invoicing, payments and expenses.
 
-## 🚨 CORS Issues Fixed!
-✅ **Complete CORS configuration implemented** - No more cross-origin errors!  
-📖 **See [CORS_CONFIGURATION.md](./CORS_CONFIGURATION.md)** for full documentation  
-🚀 **Quick test**: Run `test-cors-fix.bat` to verify the fix
+Built with a Node.js/Express API on Amazon DynamoDB and a Next.js 14 frontend.
 
-## 🏥 Overview
+> **Disclaimer:** This project includes features intended to support HIPAA/GDPR-style requirements (audit logging, role-based access, session timeouts, PHI encryption). It has **not** been certified or audited for compliance. If you deploy it with real patient data, you are responsible for your own security review, hosting and regulatory compliance.
 
-This clinic management system helps small practices manage inventory, staff assignments, patient records, appointments, and financial operations with enterprise-level security and compliance features.
+## Features
 
-## 🚀 Features
+### Roles
 
-### Role-Based Access Control
+- **Super Admin** – manages clinics and system-wide settings
+- **Clinic Admin** – manages a clinic's staff, patients, finances and settings
+- **Staff** – patient care, appointments, SOAP notes and availability
+- **Patient** – personal dashboard, appointment booking and records
 
-- **Super Admin**: Complete system access across all clinics
-- **Clinic Admin**: Full clinic management with staff oversight
-- **Staff**: Patient care, appointments, and availability management
-- **Patient**: Personal dashboard, appointment booking, and health records
+### Modules
 
-### Core Functionality
+- 📅 Appointments and calendar, staff availability
+- 👤 Patient records, files, cases, recalls and communications
+- 🩺 SOAP notes with reusable templates and interactive body-chart annotations
+- 📦 Inventory tracking with alerts
+- 💰 Invoices, payments and expenses
+- 📊 Role-specific dashboards
+- 🌐 Multi-locale UI
+- 📝 Audit logging of user activity
 
-#### For Administrators
+### Security
 
-- 📊 Comprehensive dashboards with analytics
-- 👥 Staff management and role assignment
-- 🏥 Multi-clinic support (Super Admin)
-- 💰 Financial management (invoices, payments, expenses)
-- 📦 Inventory tracking and management
-- 📞 Communication tools
-- ⚙️ System settings and configuration
+- JWT authentication with refresh tokens, bcrypt password hashing
+- Role-based access control
+- Rate limiting, Helmet security headers, configurable CORS
+- Input validation (Joi / express-validator on the API, Zod on the client)
 
-#### For Staff
+## Tech Stack
 
-- 📅 Availability management
-- 👤 Patient care and records access
-- 📋 Appointment scheduling
-- ⚙️ Personal settings
+| Layer    | Technology                                                                 |
+| -------- | -------------------------------------------------------------------------- |
+| Backend  | Node.js, Express, AWS SDK (DynamoDB, S3), Multer                           |
+| Frontend | Next.js 14 (App Router), React 18, TypeScript, Redux Toolkit + RTK Query   |
+| UI       | Tailwind CSS, shadcn/ui, Radix UI, Recharts, React Hook Form + Zod         |
+| Data     | Amazon DynamoDB (or DynamoDB Local for development), Amazon S3 for files   |
 
-#### For Patients
+## Project Structure
 
-- 📅 Appointment booking and management
-- 🏥 Personal health dashboard
-- ⚙️ Account settings and preferences
+```
+clinic-management/
+├── backend/     # Express API (routes, middleware, config, scripts)
+└── frontend/    # Next.js application
+```
 
-## 🛡️ Security & Compliance
+## Getting Started
 
-### HIPAA Compliance
-
-- ✅ End-to-end encryption for PHI (Protected Health Information)
-- ✅ Comprehensive audit logging
-- ✅ Role-based access controls
-- ✅ Session timeout management
-- ✅ Secure password requirements
-- ✅ Data integrity verification
-
-### GDPR Compliance
-
-- ✅ Explicit consent management
-- ✅ Data portability
-- ✅ Right to erasure (data deletion)
-- ✅ Privacy by design
-- ✅ Data retention policies
-
-### Security Features
-
-- 🔐 JWT-based authentication
-- 🔄 Automatic token refresh
-- 🚫 Rate limiting and DDoS protection
-- 🛡️ XSS and CSRF protection
-- 📝 Comprehensive security headers
-- 🔍 Real-time security monitoring
-
-## 🏗️ Technical Architecture
-
-### Backend Stack
-
-- **Runtime**: Node.js with Express.js
-- **Database**: Amazon DynamoDB
-- **Authentication**: JWT with bcrypt
-- **Security**: Helmet, Enhanced CORS Configuration, Rate limiting
-- **Validation**: Joi and express-validator
-- **File Upload**: Multer with security validation
-
-### Frontend Stack
-
-- **Framework**: Next.js 14 with App Router
-- **UI Library**: React 18 with TypeScript
-- **State Management**: Redux Toolkit + RTK Query
-- **UI Components**: Shadcn/ui + Radix UI
-- **Styling**: Tailwind CSS with custom healthcare theme
-- **Forms**: React Hook Form + Zod validation
-- **Charts**: Recharts for analytics
-
-### Infrastructure
-
-- **Cloud Provider**: AWS
-- **Database**: DynamoDB with GSI optimization
-- **Security**: WAF, CloudFront, SSL/TLS
-- **Monitoring**: CloudWatch integration
-- **Backup**: Automated daily backups
-
-## 📋 Prerequisites
+### Prerequisites
 
 - Node.js 18+ and npm
-- AWS Account with DynamoDB access
-- Git for version control
+- Either an AWS account (DynamoDB + S3) or [DynamoDB Local](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.html) for development
 
-## 🚀 Installation
-
-### 1. Clone the Repository
+### 1. Clone
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/fz8100/clinic-management.git
 cd clinic-management
 ```
 
-### 2. Backend Setup
+### 2. Backend
 
 ```bash
 cd backend
 npm install
-
-# Configure environment variables
-cp .env.example .env
-# Edit .env with your AWS credentials and settings
-
-# Create DynamoDB tables
-npm run create-tables
-
-# Start development server
-npm run dev
+cp .env.example .env      # then edit .env with your own values
+npm run setup             # creates DynamoDB tables and seeds sample data
+npm run dev               # starts the API on http://localhost:4379
 ```
 
-### 3. Frontend Setup
+### 3. Frontend
 
 ```bash
-cd ../frontend
-npm install
-
-# Start development server
-npm run dev
-```
-
-### 4. Environment Configuration
-
-#### Backend (.env)
-
-```env
-NODE_ENV=development
-PORT=4379
-JWT_SECRET=your_secure_jwt_secret_key_here
-JWT_EXPIRES_IN=1h
-
-# AWS Configuration
-AWS_ACCESS_KEY_ID=your_access_key
-AWS_SECRET_ACCESS_KEY=your_secret_key
-AWS_REGION=us-east-1
-
-# Security
-ENCRYPTION_KEY=your_32_character_encryption_key_here
-RATE_LIMIT_WINDOW_MS=900000
-RATE_LIMIT_MAX_REQUESTS=100
-```
-
-#### Frontend (next.config.js)
-
-```javascript
-env: {
-  API_BASE_URL: 'http://localhost:4379/api',
-  NEXT_PUBLIC_APP_NAME: 'Clinic Management System',
-}
-```
-
-## 📊 Database Schema
-
-### Core Tables
-
-- **clinic_users**: User accounts with role-based access
-- **clinic_patients**: Patient records with encrypted PHI
-- **clinic_appointments**: Appointment scheduling and management
-- **clinic_inventory**: Product and supply tracking
-- **clinic_invoices**: Billing and payment processing
-- **clinic_payments**: Payment transaction records
-- **clinic_expenses**: Expense tracking and reporting
-- **clinic_audit_logs**: Comprehensive activity logging
-
-### Indexes
-
-- Email-based user lookup
-- Role-based user queries
-- Clinic-specific data access
-- Date-range appointment queries
-- Audit log analysis
-
-## 🔧 Development
-
-### Running Tests
-
-```bash
-# Backend tests
-cd backend
-npm test
-
-# Frontend tests
 cd frontend
-npm test
+npm install
+cp .env.example .env.local
+npm run dev               # starts the app on http://localhost:3000
 ```
 
-### Code Quality
+## Configuration
 
-```bash
-# Linting
-npm run lint
+All configuration is done through environment variables. See [`backend/.env.example`](backend/.env.example) and [`frontend/.env.example`](frontend/.env.example) for the full list.
 
-# Type checking
-npm run type-check
-```
+| Variable                                       | Description                                         |
+| ---------------------------------------------- | --------------------------------------------------- |
+| `PORT`                                         | API port (default `4379`)                           |
+| `JWT_SECRET`                                   | Secret used to sign JWTs – use a long random value  |
+| `ENCRYPTION_KEY`                               | 32-character key used to encrypt PHI fields         |
+| `AWS_REGION`, `AWS_S3_BUCKET`                  | AWS region and S3 bucket for file uploads           |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`   | Only needed when not using an IAM role/profile      |
+| `FRONTEND_URL`, `ALLOWED_ORIGINS`              | Allowed CORS origins                                |
+| `SMTP_*`, `FROM_EMAIL`                         | Outgoing email settings                             |
+| `NEXT_PUBLIC_API_BASE_URL` (frontend)          | URL of the API, e.g. `http://localhost:4379/api`    |
 
-### Database Management
+> ⚠️ **Never commit real credentials.** `.env` files are git-ignored. Prefer IAM roles or AWS profiles over long-lived access keys, and grant only the permissions the app needs.
 
-```bash
-# Create all tables
-npm run create-tables
+## Scripts
 
-# Reset development data
-npm run reset-dev-data
+**Backend** (`backend/`)
 
-# Backup production data
-npm run backup-data
-```
+| Command                 | Description                                  |
+| ----------------------- | -------------------------------------------- |
+| `npm run dev`           | Start the API with auto-reload               |
+| `npm start`             | Start the API                                |
+| `npm run create-tables` | Create DynamoDB tables                       |
+| `npm run seed-data`     | Seed sample data                             |
+| `npm run setup`         | `create-tables` + `seed-data`                |
+| `npm run dynamodb-local`| Run DynamoDB Local                           |
+| `npm test`              | Run backend tests                            |
 
-## 📱 API Documentation
+**Frontend** (`frontend/`)
 
-### Authentication Endpoints
+| Command              | Description                 |
+| -------------------- | --------------------------- |
+| `npm run dev`        | Start the dev server        |
+| `npm run build`      | Production build            |
+| `npm start`          | Serve the production build  |
+| `npm run lint`       | Lint                        |
+| `npm run type-check` | TypeScript type checking    |
 
-- `POST /api/auth/register` - User registration
-- `POST /api/auth/login` - User login
-- `POST /api/auth/logout` - User logout
-- `POST /api/auth/refresh` - Token refresh
-- `GET /api/auth/profile` - Get user profile
+## API Overview
 
-### User Management
+All endpoints are prefixed with `/api`. Main resources:
 
-- `GET /api/users` - List users (Admin)
-- `GET /api/users/:id` - Get user details
-- `PUT /api/users/:id` - Update user
-- `DELETE /api/users/:id` - Deactivate user
+`auth`, `users`, `staff`, `staff-availability`, `patients`, `patient-medical-records`, `treatment-notes`, `patient-files`, `cases`, `recalls`, `communications`, `appointments`, `soap-templates`, `soap-notes`, `inventory`, `invoices`, `payments`, `expenses`, `alerts`, `clinic-configuration`
 
-### Appointments
+See `backend/routes/` for the full set of routes and request validation.
 
-- `GET /api/appointments` - List appointments
-- `POST /api/appointments` - Create appointment
-- `PUT /api/appointments/:id` - Update appointment
-- `DELETE /api/appointments/:id` - Cancel appointment
+## Contributing
 
-## 🚀 Deployment
-
-### Production Checklist
-
-- [ ] Update security headers and CSP policies
-- [ ] Configure SSL/TLS certificates
-- [ ] Set up monitoring and alerting
-- [ ] Configure automated backups
-- [x] ✅ CORS Configuration Implemented - See CORS_CONFIGURATION.md
-- [ ] Enable DynamoDB encryption at rest
-- [ ] Set up WAF rules and rate limiting
-- [ ] Configure log aggregation and analysis
-
-### Environment Variables
-
-Ensure all production environment variables are properly configured:
-
-- Database connection strings
-- JWT secrets (use strong, unique keys)
-- Encryption keys for PHI data
-- AWS credentials with minimal required permissions
-- ✅ CORS origins configured with environment variables (see CORS_CONFIGURATION.md)
-
-## 🔍 Monitoring & Analytics
-
-### Audit Logging
-
-- All user actions are logged with HIPAA compliance
-- Failed login attempts and security events
-- Data access patterns and unusual activities
-- Automatic alerting for high-risk activities
-
-### Performance Monitoring
-
-- API response times and error rates
-- Database query performance
-- User session analytics
-- System resource utilization
-
-## 🤝 Contributing
+Contributions are welcome!
 
 1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+2. Create a feature branch (`git checkout -b feature/my-feature`)
+3. Commit your changes
+4. Open a pull request
 
-### Development Guidelines
+Please open an issue first for larger changes. Never include real patient data or credentials in issues, commits or pull requests.
 
-- Follow TypeScript best practices
-- Maintain HIPAA compliance in all features
-- Add comprehensive tests for new functionality
-- Update documentation for API changes
-- Follow security-first development principles
+## Security
 
-## 📄 License
+If you find a security vulnerability, please report it privately via GitHub's **Security → Report a vulnerability** on this repository rather than opening a public issue.
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+## License
 
-## ⚠️ Security Notice
-
-This system handles Protected Health Information (PHI). Ensure proper security measures:
-
-- Regular security audits and penetration testing
-- Keep all dependencies updated
-- Use secure hosting with proper access controls
-- Implement proper backup and disaster recovery
-- Train all users on HIPAA compliance requirements
-
-## 📞 Support
-
-For technical support or questions:
-
-- Create an issue in this repository
-- Contact the development team
-- Review the documentation and FAQ
-
-## 🎯 Roadmap
-
-### Version 2.0 Features
-
-- [ ] Mobile application (React Native)
-- [ ] Telemedicine integration
-- [ ] Advanced analytics and reporting
-- [ ] Integration with EHR systems
-- [ ] Multi-language support
-- [ ] Advanced appointment scheduling with AI
-- [ ] Real-time notifications and messaging
-
----
-
-**Note**: This system is designed for healthcare environments and includes comprehensive security features. Always ensure compliance with local healthcare regulations and consult with legal and compliance teams before deployment.
+Released under the [MIT License](LICENSE).

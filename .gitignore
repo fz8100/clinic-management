@@ -110,3 +110,11 @@ pids
 # Local development files
 /backend/scripts/seedDataLocal.js
 /backend/config/devDatabase.js
+# Claude Code local settings
+.claude/
+
+# Local-only scripts
+delete-aws-resources.sh
+
+# TypeScript build info
+*.tsbuildinfo

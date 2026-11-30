@@ -43,7 +43,7 @@ export interface SOAPTemplate {
   templateId: string;
   templateName: string;
   description?: string;
-  sections: SOAPTemplateSections;
+  sections?: SOAPTemplateSections; // Optional - not included in list views for performance
   bodyChartConfig?: BodyChartConfig;
   clinicId: string;
   createdBy: string;
@@ -53,6 +53,9 @@ export interface SOAPTemplate {
   createdAt: string;
   updatedAt: string;
   version?: number;
+  // Fields from optimized list view
+  questionCount?: number; // Pre-calculated total questions across all sections
+  hasBodyChart?: boolean; // Whether body chart is enabled
 }
 
 export interface CreateSOAPTemplateRequest {

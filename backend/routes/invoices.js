@@ -123,14 +123,35 @@ router.get('/:invoiceId/pdf', [
       return next(error);
     }
 
-    // Get clinic details (basic info for header)
-    const clinic = {
-      name: 'Medical Clinic', // You can enhance this by storing clinic details
+    // Get clinic business details
+    let clinic = {
+      name: 'Medical Clinic',
       address: '123 Medical Center Drive, City, State 12345',
       phone: '(555) 123-4567',
       email: 'info@medicalclinic.com',
       website: 'www.medicalclinic.com'
     };
+
+    try {
+      const clinicConfigParams = {
+        TableName: 'clinic_configuration',
+        Key: { clinicId: invoice.clinicId }
+      };
+
+      const configResult = await docClient.send(new GetCommand(clinicConfigParams));
+      if (configResult.Item && configResult.Item.businessDetails) {
+        const businessDetails = configResult.Item.businessDetails;
+        clinic = {
+          name: businessDetails.businessName || 'Medical Clinic',
+          address: `${businessDetails.address?.street || ''}, ${businessDetails.address?.city || ''}, ${businessDetails.address?.state || ''} ${businessDetails.address?.zipCode || ''}`.trim().replace(/^,\s*|,\s*$/g, '') || '123 Medical Center Drive, City, State 12345',
+          phone: businessDetails.contact?.phone || '(555) 123-4567',
+          email: businessDetails.contact?.email || 'info@medicalclinic.com',
+          website: businessDetails.contact?.website || 'www.medicalclinic.com'
+        };
+      }
+    } catch (businessDetailsError) {
+      console.warn('Could not fetch clinic configuration, using defaults:', businessDetailsError.message);
+    }
 
     // Prepare data for PDF generation
     const pdfData = {
@@ -224,14 +245,35 @@ router.post('/:invoiceId/send-email', [
       return next(error);
     }
 
-    // Get clinic details
-    const clinic = {
+    // Get clinic business details
+    let clinic = {
       name: 'Medical Clinic',
       address: '123 Medical Center Drive, City, State 12345',
       phone: '(555) 123-4567',
       email: 'info@medicalclinic.com',
       website: 'www.medicalclinic.com'
     };
+
+    try {
+      const clinicConfigParams = {
+        TableName: 'clinic_configuration',
+        Key: { clinicId: invoice.clinicId }
+      };
+
+      const configResult = await docClient.send(new GetCommand(clinicConfigParams));
+      if (configResult.Item && configResult.Item.businessDetails) {
+        const businessDetails = configResult.Item.businessDetails;
+        clinic = {
+          name: businessDetails.businessName || 'Medical Clinic',
+          address: `${businessDetails.address?.street || ''}, ${businessDetails.address?.city || ''}, ${businessDetails.address?.state || ''} ${businessDetails.address?.zipCode || ''}`.trim().replace(/^,\s*|,\s*$/g, '') || '123 Medical Center Drive, City, State 12345',
+          phone: businessDetails.contact?.phone || '(555) 123-4567',
+          email: businessDetails.contact?.email || 'info@medicalclinic.com',
+          website: businessDetails.contact?.website || 'www.medicalclinic.com'
+        };
+      }
+    } catch (businessDetailsError) {
+      console.warn('Could not fetch clinic configuration, using defaults:', businessDetailsError.message);
+    }
 
     // Generate PDF
     const pdfData = { invoice, patient, clinic };

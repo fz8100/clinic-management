@@ -179,7 +179,7 @@ router.post('/', [
   authenticate,
   authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['inventory:write']),
   body('productName').isString().isLength({ min: 1, max: 100 }),
-  body('category').isString().isIn(['medical_devices', 'medications', 'supplies', 'equipment', 'consumables', 'other']),
+  body('category').isString(), // Category validation will be done dynamically in the handler
   body('description').optional().isString().isLength({ max: 500 }),
   body('quantity').isInt({ min: 0 }),
   body('unitPrice').isFloat({ min: 0 }),
@@ -208,6 +208,44 @@ router.post('/', [
       minimumStock,
       imageUrl
     } = req.body;
+
+    // Validate category against clinic's configured categories
+    const clinicId = req.user.clinicId;
+    const configParams = {
+      TableName: 'clinic_configuration',
+      Key: { clinicId }
+    };
+
+    const configResult = await docClient.send(new GetCommand(configParams));
+    
+    if (configResult.Item && configResult.Item.clinicOfferings) {
+      const offerings = configResult.Item.clinicOfferings;
+      
+      // Get all enabled category IDs (default + custom)
+      const enabledDefaultCategoryIds = offerings.inventoryCategories.enabledCategories
+        .filter(cat => cat.enabled)
+        .map(cat => cat.id);
+
+      const enabledCustomCategoryIds = offerings.inventoryCategories.customCategories
+        .filter(cat => cat.enabled)
+        .map(cat => cat.id);
+
+      const allEnabledCategoryIds = [...enabledDefaultCategoryIds, ...enabledCustomCategoryIds];
+
+      if (!allEnabledCategoryIds.includes(category)) {
+        const error = new Error('Invalid category. Category must be one of the enabled categories for this clinic.');
+        error.statusCode = 400;
+        return next(error);
+      }
+    } else {
+      // Fallback validation for clinics without configuration
+      const defaultCategories = ['medical_devices', 'medications', 'supplies', 'equipment', 'consumables', 'other'];
+      if (!defaultCategories.includes(category)) {
+        const error = new Error('Invalid category. Please use one of the default categories.');
+        error.statusCode = 400;
+        return next(error);
+      }
+    }
 
     const productId = uuidv4();
     const now = new Date().toISOString();
@@ -249,7 +287,7 @@ router.put('/:productId', [
   authenticate,
   authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['inventory:write']),
   body('productName').optional().isString().isLength({ min: 1, max: 100 }),
-  body('category').optional().isString().isIn(['medical_devices', 'medications', 'supplies', 'equipment', 'consumables', 'other']),
+  body('category').optional().isString(), // Category validation will be done dynamically in the handler
   body('description').optional().isString().isLength({ max: 500 }),
   body('quantity').optional().isInt({ min: 0 }),
   body('unitPrice').optional().isFloat({ min: 0 }),
@@ -288,6 +326,46 @@ router.put('/:productId', [
       const error = new Error('Access denied');
       error.statusCode = 403;
       return next(error);
+    }
+
+    // Validate category if being updated
+    if (req.body.category) {
+      const clinicId = req.user.clinicId;
+      const configParams = {
+        TableName: 'clinic_configuration',
+        Key: { clinicId }
+      };
+
+      const configResult = await docClient.send(new GetCommand(configParams));
+      
+      if (configResult.Item && configResult.Item.clinicOfferings) {
+        const offerings = configResult.Item.clinicOfferings;
+        
+        // Get all enabled category IDs (default + custom)
+        const enabledDefaultCategoryIds = offerings.inventoryCategories.enabledCategories
+          .filter(cat => cat.enabled)
+          .map(cat => cat.id);
+
+        const enabledCustomCategoryIds = offerings.inventoryCategories.customCategories
+          .filter(cat => cat.enabled)
+          .map(cat => cat.id);
+
+        const allEnabledCategoryIds = [...enabledDefaultCategoryIds, ...enabledCustomCategoryIds];
+
+        if (!allEnabledCategoryIds.includes(req.body.category)) {
+          const error = new Error('Invalid category. Category must be one of the enabled categories for this clinic.');
+          error.statusCode = 400;
+          return next(error);
+        }
+      } else {
+        // Fallback validation for clinics without configuration
+        const defaultCategories = ['medical_devices', 'medications', 'supplies', 'equipment', 'consumables', 'other'];
+        if (!defaultCategories.includes(req.body.category)) {
+          const error = new Error('Invalid category. Please use one of the default categories.');
+          error.statusCode = 400;
+          return next(error);
+        }
+      }
     }
 
     // Update only provided fields
@@ -380,22 +458,49 @@ router.delete('/:productId', [
   }
 });
 
-// Get inventory categories
+// Get inventory categories (now uses configured categories)
 router.get('/categories/list', [
   authenticate, 
   authorizeRoleOrPermission(['super_admin', 'clinic_admin'], ['inventory:read', 'inventory:write'])
 ], async (req, res, next) => {
   try {
-    const categories = [
-      { value: 'medical_devices', label: 'Medical Devices' },
-      { value: 'medications', label: 'Medications' },
-      { value: 'supplies', label: 'Medical Supplies' },
-      { value: 'equipment', label: 'Equipment' },
-      { value: 'consumables', label: 'Consumables' },
-      { value: 'other', label: 'Other' }
-    ];
+    const clinicId = req.user.clinicId;
+
+    // Get clinic configuration to get enabled categories
+    const params = {
+      TableName: 'clinic_configuration',
+      Key: { clinicId }
+    };
+
+    const result = await docClient.send(new GetCommand(params));
     
-    res.json({ categories });
+    if (!result.Item || !result.Item.clinicOfferings) {
+      // Fallback to default categories if no configuration exists
+      const categories = [
+        { value: 'medical_devices', label: 'Medical Devices' },
+        { value: 'medications', label: 'Medications' },
+        { value: 'supplies', label: 'Medical Supplies' },
+        { value: 'equipment', label: 'Equipment' },
+        { value: 'consumables', label: 'Consumables' },
+        { value: 'other', label: 'Other' }
+      ];
+      return res.json({ categories });
+    }
+
+    const offerings = result.Item.clinicOfferings;
+    
+    // Get all enabled categories (default + custom)
+    const enabledDefaultCategories = offerings.inventoryCategories.enabledCategories
+      .filter(cat => cat.enabled)
+      .map(cat => ({ value: cat.id, label: cat.name }));
+
+    const enabledCustomCategories = offerings.inventoryCategories.customCategories
+      .filter(cat => cat.enabled)
+      .map(cat => ({ value: cat.id, label: cat.name }));
+
+    const allEnabledCategories = [...enabledDefaultCategories, ...enabledCustomCategories];
+
+    res.json({ categories: allEnabledCategories });
   } catch (error) {
     console.error('Get categories error:', error);
     next(error);

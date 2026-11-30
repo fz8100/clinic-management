@@ -7,6 +7,7 @@ import { useEventStyleGetter } from "../../styles/eventStyles";
 import { injectCalendarStyles, removeCalendarStyles } from "../../styles/calendarStyles";
 import { calendarFormats } from "../../utils/calendarHelpers";
 import { CalendarWrapperProps } from "../../types";
+import { useGetCalendarBoundsQuery } from "@/store/api/clinicConfigurationApi";
 
 const localizer = momentLocalizer(moment);
 
@@ -24,6 +25,31 @@ export const CalendarWrapper: React.FC<CalendarWrapperProps> = ({
 }) => {
   const components = useCustomCalendarComponents(staffMembers);
   const eventStyleGetter = useEventStyleGetter(currentView);
+  const { data: calendarBounds } = useGetCalendarBoundsQuery();
+  
+  // Parse operating hours for min/max times
+  const getCalendarTimes = () => {
+    if (calendarBounds?.calendarBounds) {
+      const { minTime, maxTime } = calendarBounds.calendarBounds;
+      
+      // Parse time strings (HH:mm) to create Date objects
+      const [minHour, minMinute] = minTime.split(':').map(Number);
+      const [maxHour, maxMinute] = maxTime.split(':').map(Number);
+      
+      return {
+        min: new Date(2024, 0, 1, minHour, minMinute),
+        max: new Date(2024, 0, 1, maxHour, maxMinute)
+      };
+    }
+    
+    // Default to full day if no operating hours set
+    return {
+      min: new Date(2024, 0, 1, 0, 0),
+      max: new Date(2024, 0, 1, 23, 59)
+    };
+  };
+  
+  const { min: calendarMin, max: calendarMax } = getCalendarTimes();
 
   useEffect(() => {
     injectCalendarStyles();
@@ -76,8 +102,8 @@ export const CalendarWrapper: React.FC<CalendarWrapperProps> = ({
         formats={calendarFormats}
         step={15}
         timeslots={4}
-        min={new Date(2024, 0, 1, 0, 0)} // 12:00 AM (midnight)
-        max={new Date(2024, 0, 1, 23, 59)} // 11:59 PM
+        min={calendarMin}
+        max={calendarMax}
         views={["month", "week", "day"]}
         toolbar={false}
         components={components}
